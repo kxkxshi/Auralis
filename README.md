@@ -1,168 +1,96 @@
-# 🌌 AURALIS
+<div align="center">
+  <img src="app/src/main/res/mipmap-xxxhdpi/auralis_launcher.png" width="112" alt="Auralis app icon">
 
-### Music without boundaries.
+  <h1>Auralis</h1>
+  <p><strong>Find your next favorite. Stay for the feeling.</strong></p>
+  <p>An open-source Android music experience for discovery, lyrics, your library, and listening together.</p>
 
-A beautiful, powerful music experience designed for people who believe listening to music should feel effortless.
+  <p>
+    <a href="https://github.com/kxkxshi/Auralis/releases">
+      <img src="https://img.shields.io/badge/GET%20THE%20APP-Releases-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get Auralis from GitHub Releases">
+    </a>
+    <a href="https://github.com/kxkxshi/Auralis/issues">
+      <img src="https://img.shields.io/badge/FEEDBACK-Open%20an%20issue-20232A?style=for-the-badge&logo=github" alt="Give feedback">
+    </a>
+  </p>
 
-Auralis brings your music discovery, playback, lyrics, and personal listening experience together in one elegant Android application.
-
-\<p align="center">   \<img src="assets/auralis-logo.png" width="120" alt="Auralis Logo"/> \</p>
-
-\<p align="center">
-&#x20; \*\*Discover. Listen. Feel. Repeat.\*\*
-\</p>
-
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square\&logo=android\&logoColor=white)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Experience-Music-8B5CF6?style=flat-square](https://img.shields.io/badge/Experience-Music-8B5CF6?style=flat-square)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Status-Active-22C55E?style=flat-square](https://img.shields.io/badge/Status-Active-22C55E?style=flat-square)"/>
-\</p>
+  <p>
+    <img src="https://img.shields.io/github/v/release/kxkxshi/Auralis?label=latest%20release&style=flat-square&color=8B5CF6" alt="Latest release">
+    <img src="https://img.shields.io/github/stars/kxkxshi/Auralis?style=flat-square&color=F4B942" alt="GitHub stars">
+    <img src="https://img.shields.io/github/license/kxkxshi/Auralis?style=flat-square&color=22C55E" alt="License">
+    <img src="https://img.shields.io/github/last-commit/kxkxshi/Auralis?style=flat-square&color=38BDF8" alt="Latest commit">
+  </p>
+</div>
 
 ---
 
-## 🎼 Welcome to Auralis
+## Your music, your way
 
-Your music deserves more than an ordinary player.
+Auralis brings music discovery and playback together with a personal library, synchronized lyrics, listening history, and a clean Android interface. Put on a track, explore what comes next, and make the listening experience your own.
 
-Auralis is an Android music application focused on delivering a clean interface, seamless playback, powerful audio features, and an enjoyable listening experience.
+## Take a look
 
-Whether you're exploring new tracks, revisiting your favourites, or listening in the background, Auralis is designed to keep the music flowing.
+<div align="center">
+  <img src="screenshots/Now%20Playing.png" width="260" alt="Auralis Now Playing screen">
+  &nbsp;&nbsp;
+  <img src="screenshots/Lyrics.png" width="260" alt="Synchronized lyrics in Auralis">
+</div>
 
-## ✨ What makes Auralis special?
+## Made for the moments around the music
 
-- 🎧 **Distraction-free listening** – Enjoy music without unnecessary interruptions.
-- 🎨 **Beautiful interface** – A modern design with a refined visual experience.
-- 🎤 **Synchronized lyrics** – Follow along with lyrics while listening.
-- ⚡ **Smooth playback** – Enjoy a responsive and seamless music experience.
-- 📚 **Music library** – Access your listening history and saved music.
-- 🌙 **Background playback** – Keep your music playing while using other apps.
-- 🔊 **Enhanced audio controls** – Customize the way you listen.
+| Discover | Listen | Keep close | Share the moment |
+| --- | --- | --- | --- |
+| Explore music, recommendations, and playlists. | Enjoy background playback and a full-featured player. | Organize your library, downloads, history, and stats. | Join a Listen Together session with friends. |
 
-## 📱 The Auralis Experience
+### A few highlights
 
-\<p align="center">
-&#x20; \<img src="screenshots/Home.png" width="155" alt="Auralis Home"/>
-&#x20; \<img src="screenshots/Now Playing.png" width="155" alt="Now Playing"/>
-&#x20; \<img src="screenshots/Library.png" width="155" alt="Music Library"/>
-\</p>
+- **Lyrics in sync** — follow along while a track plays.
+- **Your listening history** — revisit recent plays and see listening stats.
+- **A library that feels like yours** — manage playlists, liked tracks, downloads, and cached music.
+- **Listen Together** — host or join a shared session. LAN sessions work on the same network; sessions over the internet require the companion server to be deployed. See the [server setup guide](server/README.md).
+- **A modern Android interface** — built with Jetpack Compose and Material 3.
 
-\<p align="center">
-&#x20; \<img src="screenshots/History.png" width="155" alt="Listening History"/>
-&#x20; \<img src="screenshots/Stats.png" width="155" alt="Listening Statistics"/>
-&#x20; \<img src="screenshots/Settings.png" width="155" alt="Settings"/>
-\</p>
+## Get Auralis
 
-## 🎵 Features at a Glance
+Download APKs from [GitHub Releases](https://github.com/kxkxshi/Auralis/releases). If the Releases page has no published build, there is no official GitHub APK available yet.
 
-| Category        | Capabilities                      |
-| --------------- | --------------------------------- |
-| Music           | Music discovery and playback      |
-| Lyrics          | Real-time synchronized lyrics     |
-| Player          | Background playback               |
-| Audio           | Playback customization            |
-| Library         | Listening history and saved music |
-| Interface       | Modern Android UI                 |
-| Personalization | Customizable settings             |
+To install a release APK:
 
-*Some features may depend on the application version and available music services.*
+1. Download the APK for your device from the release page.
+2. Open it on Android and allow your browser or file manager to install apps if prompted.
+3. Confirm installation and launch Auralis.
 
-## 🧩 Under the Hood
+Only install APKs from sources you trust. To receive future updates as an in-place install, each release must use the same application ID and signing key.
 
-Auralis is designed around a modular Android architecture, with a focus on maintainability, performance, and a responsive user experience.
+## For developers
 
-**Technology stack**
+Auralis is an Android project written in Kotlin. The app uses Jetpack Compose, Material 3, AndroidX Media3, Room, Hilt, and Ktor.
 
-| Component               | Technology               |
-| ----------------------- | ------------------------ |
-| Programming Language    | Kotlin                   |
-| UI Framework            | Jetpack Compose          |
-| Design System           | Material 3               |
-| Audio Playback          | Media3 / ExoPlayer       |
-| Architecture            | MVVM                     |
-| Database                | Room                     |
-| Networking              | Ktor / Retrofit          |
-| Asynchronous Operations | Kotlin Coroutines & Flow |
-| Dependency Injection    | Hilt                     |
-| Build System            | Gradle                   |
-
-*Verify this stack against the actual Auralis source code before publishing.*
-
-## 📥 Get Auralis
-
-Ready to experience music differently?
-
-\<p align="center">
-&#x20; \<a href="YOUR_GITHUB_RELEASES_URL">
-&#x20;   \<img src="[https://img.shields.io/badge/Download-AURALIS-8B5CF6?style=for-the-badge&logo=android&logoColor=white](https://img.shields.io/badge/Download-AURALIS-8B5CF6?style=for-the-badge\&logo=android\&logoColor=white)" alt="Download Auralis"/>
-&#x20; \</a>
-\</p>
-
-**Installation**
-
-1. Visit the official Auralis release page.
-2. Download the latest Android APK.
-3. Open the downloaded APK on your Android device.
-4. Allow installation from the relevant source if Android asks.
-5. Complete installation and start listening.
-
-> Always download Auralis from its official distribution channels.
-
-## 🛠️ Developers
-
-Want to explore the project or build it locally?
-
-**Requirements**
+**Build environment**
 
 - Android Studio
-- JDK 17
-- Android SDK compatible with the project
-- Git
+- JDK 21
+- Android SDK Platform 36
+- Gradle 9.3.1 (required by the Android Gradle Plugin configured in this project)
 
-**Clone the repository**
+Open the repository in Android Studio and use the `app` module. ABI build variants are configured for universal, ARM, and x86 devices.
 
-```bash
-git clone https://github.com/kxkxshi/Auralis.git
-cd Auralis
-```
+## Contributing
 
-Open the project in Android Studio, allow Gradle synchronization to finish, and run the application on an Android device or emulator.
+Ideas, bug reports, and pull requests are welcome:
 
-*Repository URL and build requirements should be updated once the source repository is published.*
+- [Report a bug or request a feature](https://github.com/kxkxshi/Auralis/issues)
+- [Browse the source](https://github.com/kxkxshi/Auralis)
 
-## 🗺️ Project Roadmap
+Please include the device model, Android version, app version, and clear reproduction steps when reporting a problem. Never post account credentials, private tokens, or personal data in an issue.
 
-Auralis is an evolving project. Future improvements may include:
+## Credits, license, and independence
 
-- [ ] Further playback optimizations
-- [ ] Improved music discovery
-- [ ] Enhanced lyrics experience
-- [ ] Additional personalization options
-- [ ] UI and performance refinements
-- [ ] Expanded device compatibility
+Auralis is an independent community fork based on [Velune](https://github.com/nikhilvishwakarma00/Velune). It is not the official Velune project and is not affiliated with YouTube, Google, or any music rights holder. Music and other media remain the property of their respective owners.
 
-## 💬 Connect & Contribute
+This repository is licensed under **GPL-3.0**. See [LICENSE](LICENSE) and retain the original copyright and license notices when redistributing or modifying the project.
 
-Have an idea, discovered an issue, or want to contribute?
-
-We welcome feedback and suggestions that help make Auralis better.
-
-- **Source Code:** [Auralis on GitHub](https://github.com/kxkxshi/Auralis)
-- **Issues:** [Report a problem](https://github.com/kxkxshi/Auralis/issues)
-
-## ⚖️ Credits & Licensing
-
-Auralis may incorporate or build upon open-source technologies and projects.
-
-We appreciate the developers and communities whose work contributes to the Android and open-source ecosystem.
-
-All applicable third-party licenses and original copyright notices must be retained.
-
-Music and other content remain subject to the rights of their respective owners. Auralis is an independent application and is not affiliated with YouTube, Google, or any music rights holder unless explicitly stated.
-
-Check the repository's LICENSE file for the applicable licensing terms.
-
----
-
-\<p align="center">   Made with 💜 by \<b>Pradeep A V A\</b> \</p>
-
-\<p align="center">   \*\*AURALIS — Let the music speak.\*\* 🌌 \</p>
+<div align="center">
+  <br>
+  <strong>Made for people who love to listen. 💜</strong>
+</div>
