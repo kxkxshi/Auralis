@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_black">#0B0B0D</color>
+    <color name="deep_night_black">#060608</color>
+    <color name="elevated_charcoal">#161416</color>
+    <color name="aurora_dark">#24040F</color>
+    <color name="velvet_wine">#4D081F</color>
+    <color name="maroon_aurora">#7D122B</color>
+    <color name="champagne_gold">#C6A46A</color>
+    <color name="warm_ivory">#F2EBDD</color>
+    <color name="ethereal_silver">#A6A19A</color>
+    <color name="eclipse_border">#301A20</color>
+    <color name="secondary_text">@color/ethereal_silver</color>
+    <color name="auralis_divider">@color/eclipse_border</color>
+</resources>

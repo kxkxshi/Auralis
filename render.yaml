@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: auralis-together
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: PUBLIC_URL
+        value: https://auralis-together.onrender.com

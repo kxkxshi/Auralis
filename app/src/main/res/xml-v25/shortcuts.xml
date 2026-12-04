@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_search"
+        android:shortcutId="search"
+        android:shortcutShortLabel="@string/search">
+        <intent
+            android:action="com.pradeep.auralis.action.SEARCH"
+            android:targetClass="com.pradeep.auralis.MainActivity"
+            android:targetPackage="com.pradeep.auralis" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_library"
+        android:shortcutId="library"
+        android:shortcutShortLabel="@string/filter_library">
+        <intent
+            android:action="com.pradeep.auralis.action.LIBRARY"
+            android:targetClass="com.pradeep.auralis.MainActivity"
+            android:targetPackage="com.pradeep.auralis" />
+    </shortcut>
+</shortcuts>
