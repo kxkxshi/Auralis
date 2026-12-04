@@ -1,287 +1,168 @@
+# 🌌 AURALIS
 
-<div align="center">
+### Music without boundaries.
 
- <img src="https://raw.githubusercontent.com/nikhilvishwakarma00/Velune/main/fastlane/metadata/android/en-US/images/icon.png" width="110" />
+A beautiful, powerful music experience designed for people who believe listening to music should feel effortless.
 
-</div>
+Auralis brings your music discovery, playback, lyrics, and personal listening experience together in one elegant Android application.
 
-# 🌌 Velune
-<div align="center">
+\<p align="center">   \<img src="assets/auralis-logo.png" width="120" alt="Auralis Logo"/> \</p>
 
-<pre>
-██╗   ██╗███████╗██╗     ██╗   ██╗███╗   ██╗███████╗
-██║   ██║██╔════╝██║     ██║   ██║████╗  ██║██╔════╝
-██║   ██║█████╗  ██║     ██║   ██║██╔██╗ ██║█████╗
-╚██╗ ██╔╝██╔══╝  ██║     ██║   ██║██║╚██╗██║██╔══╝
- ╚████╔╝ ███████╗███████╗╚██████╔╝██║ ╚████║███████╗
-  ╚═══╝  ╚══════╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝╚══════╝
-</pre>
+\<p align="center">
+&#x20; \*\*Discover. Listen. Feel. Repeat.\*\*
+\</p>
 
-</div>
-
-### 🎧 The YouTube Music app you always wanted
-
-🚫 No Ads • 💰 No Subscription • ⚡ Full Control  
-
-<div align="center">
-
-![Release](https://img.shields.io/github/v/release/nikhilvishwakarma00/Velune?style=for-the-badge&logo=github&logoColor=white&labelColor=18181B&color=3B82F6)
-![Downloads](https://img.shields.io/github/downloads/nikhilvishwakarma00/Velune/total?style=for-the-badge&logo=github&logoColor=white&labelColor=18181B&color=10B981)
-![Stars](https://img.shields.io/github/stars/nikhilvishwakarma00/Velune?style=for-the-badge&logo=github&logoColor=white&labelColor=18181B&color=F59E0B)
-![License](https://img.shields.io/github/license/nikhilvishwakarma00/Velune?style=for-the-badge&labelColor=18181B&color=EF4444)
-
-<br>
-
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Architecture](https://img.shields.io/badge/Architecture-MVVM-52525B?style=for-the-badge)
-
-</div>
-
-
-<br>
-<hr>
-
-⚠️ Official Velune Notice
-
-This is the official Velune repository, maintained by Nikhil Vishwakarma.
-
-Official source code & releases:
-https://github.com/nikhilvishwakarma00/Velune
-
-Please be cautious of third-party websites or downloads using the Velune name that are not linked from this repository.
-
-In particular, https://velune.cc  is not operated or maintained by me, and I am not affiliated with that website.
-
-For your safety, download Velune only from the official GitHub releases
-
-<hr>
-<br>
-
-## 📥 Download Now
-
-
-<div align="center">
-
-<h2>Stable Release</h2>
-
-<table>
-  <thead>
-    <tr>
-      <th align="center">Obtainium</th>
-      <th align="center">IzzyOnDroid</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">
-        <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/nikhilvishwakarma00/Velune">
-          <img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="50" alt="Get Velune on Obtainium">
-        </a>
-      </td>
-      <td align="center">
-        <a href="https://apt.izzysoft.de/fdroid/index/apk/com.nikhil.yt">
-          <img src="assets/IzzyOnDroidButtonBorder.svg" height="50" alt="Get Velune on IzzyOnDroid">
-        </a>
-      </td>
-    </tr>
-    <tr>
-      <th align="center" colspan="2">GitHub</th>
-    </tr>
-    <tr>
-      <td align="center" colspan="2">
-        <a href="https://github.com/nikhilvishwakarma00/Velune/releases/latest">
-          <img src="assets/badge_github.png" height="50" alt="Get Velune on GitHub">
-        </a>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-</div>
-
-
-## 🚀 Why Velune?
-
-Velune is not just another music player — it's a **complete reimagination of YouTube Music**.
-
-* ⚡ **Faster** than the official app
-* 🎵 Built for audiophiles & power users
-* 📦 True offline-first experience
-* 🎨 Stunning **Material You** interface
-
-> 💡 This is YouTube Music — *but unlocked*
+\<p align="center">
+&#x20; \<img src="[https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square\&logo=android\&logoColor=white)"/>
+&#x20; \<img src="[https://img.shields.io/badge/Experience-Music-8B5CF6?style=flat-square](https://img.shields.io/badge/Experience-Music-8B5CF6?style=flat-square)"/>
+&#x20; \<img src="[https://img.shields.io/badge/Status-Active-22C55E?style=flat-square](https://img.shields.io/badge/Status-Active-22C55E?style=flat-square)"/>
+\</p>
 
 ---
 
-## 🎯 Highlight Feature
+## 🎼 Welcome to Auralis
 
-### 🎤 Real-Time Synced Lyrics
+Your music deserves more than an ordinary player.
 
-Experience lyrics like never before:
+Auralis is an Android music application focused on delivering a clean interface, seamless playback, powerful audio features, and an enjoyable listening experience.
 
-- Word-by-word sync  
-- Smooth animations  
-- Translation support  
-- Fully immersive playback  
+Whether you're exploring new tracks, revisiting your favourites, or listening in the background, Auralis is designed to keep the music flowing.
 
----
+## ✨ What makes Auralis special?
 
-## 📸 Preview
+- 🎧 **Distraction-free listening** – Enjoy music without unnecessary interruptions.
+- 🎨 **Beautiful interface** – A modern design with a refined visual experience.
+- 🎤 **Synchronized lyrics** – Follow along with lyrics while listening.
+- ⚡ **Smooth playback** – Enjoy a responsive and seamless music experience.
+- 📚 **Music library** – Access your listening history and saved music.
+- 🌙 **Background playback** – Keep your music playing while using other apps.
+- 🔊 **Enhanced audio controls** – Customize the way you listen.
 
-<div align="center">
+## 📱 The Auralis Experience
 
-<img src="screenshots/Home.png" width="140"/>
-<img src="screenshots/Now Playing.png" width="140"/>
-<img src="screenshots/History.png" width="140"/>
-<img src="screenshots/Stats.png" width="140"/>
+\<p align="center">
+&#x20; \<img src="screenshots/Home.png" width="155" alt="Auralis Home"/>
+&#x20; \<img src="screenshots/Now Playing.png" width="155" alt="Now Playing"/>
+&#x20; \<img src="screenshots/Library.png" width="155" alt="Music Library"/>
+\</p>
 
-<br/>
+\<p align="center">
+&#x20; \<img src="screenshots/History.png" width="155" alt="Listening History"/>
+&#x20; \<img src="screenshots/Stats.png" width="155" alt="Listening Statistics"/>
+&#x20; \<img src="screenshots/Settings.png" width="155" alt="Settings"/>
+\</p>
 
-<img src="screenshots/Library.png" width="140"/>
-<img src="screenshots/Settings.png" width="140"/>
-<img src="screenshots/About.png" width="140"/>
+## 🎵 Features at a Glance
 
-</div>
+| Category        | Capabilities                      |
+| --------------- | --------------------------------- |
+| Music           | Music discovery and playback      |
+| Lyrics          | Real-time synchronized lyrics     |
+| Player          | Background playback               |
+| Audio           | Playback customization            |
+| Library         | Listening history and saved music |
+| Interface       | Modern Android UI                 |
+| Personalization | Customizable settings             |
 
+*Some features may depend on the application version and available music services.*
 
+## 🧩 Under the Hood
 
----
+Auralis is designed around a modular Android architecture, with a focus on maintainability, performance, and a responsive user experience.
 
-## ✨ Features
+**Technology stack**
 
-### 🎵 Core Experience
-- Ad-Free Playback  
-- Full Library Sync  
-- Offline Caching (Encrypted)  
-- Background Playback  
+| Component               | Technology               |
+| ----------------------- | ------------------------ |
+| Programming Language    | Kotlin                   |
+| UI Framework            | Jetpack Compose          |
+| Design System           | Material 3               |
+| Audio Playback          | Media3 / ExoPlayer       |
+| Architecture            | MVVM                     |
+| Database                | Room                     |
+| Networking              | Ktor / Retrofit          |
+| Asynchronous Operations | Kotlin Coroutines & Flow |
+| Dependency Injection    | Hilt                     |
+| Build System            | Gradle                   |
 
-### 🔊 Audio Engine
-- Gapless Playback  
-- Crossfade Engine  
-- Silence Skipping  
-- Loudness Normalization (EBU R128)  
-- Tempo & Pitch Control  
-- System EQ Integration  
+*Verify this stack against the actual Auralis source code before publishing.*
 
-### 🎨 UI & Discovery
-- Material You (Dynamic Colors)  
-- Synced Lyrics + Translation  
-- Discord Rich Presence  
-- Personalized Home Feed  
-- Year in Review Stats  
-- Custom Animated Loader  
+## 📥 Get Auralis
 
----
+Ready to experience music differently?
 
-## 🧠 Architecture
+\<p align="center">
+&#x20; \<a href="YOUR_GITHUB_RELEASES_URL">
+&#x20;   \<img src="[https://img.shields.io/badge/Download-AURALIS-8B5CF6?style=for-the-badge&logo=android&logoColor=white](https://img.shields.io/badge/Download-AURALIS-8B5CF6?style=for-the-badge\&logo=android\&logoColor=white)" alt="Download Auralis"/>
+&#x20; \</a>
+\</p>
 
-Built using **modern Android engineering principles**:
+**Installation**
 
-- MVVM + Clean Architecture  
-- Unidirectional Data Flow (UDF)  
-- Modular & scalable codebase  
+1. Visit the official Auralis release page.
+2. Download the latest Android APK.
+3. Open the downloaded APK on your Android device.
+4. Allow installation from the relevant source if Android asks.
+5. Complete installation and start listening.
 
----
+> Always download Auralis from its official distribution channels.
 
-## 🛠 Tech Stack
+## 🛠️ Developers
 
-| Layer | Stack |
-|------|------|
-| Language | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Audio | Media3 / ExoPlayer |
-| DI | Hilt |
-| Database | Room (Encrypted) |
-| Networking | Ktor + Retrofit |
-| Async | Coroutines + Flow |
-| Build | Gradle KTS |
+Want to explore the project or build it locally?
 
----
+**Requirements**
 
-## 📂 Project Structure
+- Android Studio
+- JDK 17
+- Android SDK compatible with the project
+- Git
+
+**Clone the repository**
 
 ```bash
-velune/
-├── app/
-├── innertube/
-├── lrclib/
-├── kizzy/
-├── canvas/
-├── lastfm/
-├── kugou/
+git clone https://github.com/kxkxshi/Auralis.git
+cd Auralis
 ```
 
-Getting Started \
-Requirements\
-Android Studio Ladybug+\
-JDK 17
-Android SDK 34+ \
-Run Locally\
-Bash
-```
-git clone https://github.com/nikhilvishwakarma00/Velune.git\
-cd Velune\
+Open the project in Android Studio, allow Gradle synchronization to finish, and run the application on an Android device or emulator.
 
-```
-Open in Android Studio → Sync → Run ▶ \
-📦 Download
- 
+*Repository URL and build requirements should be updated once the source repository is published.*
 
-🚀 Get Latest Release⁠ 
+## 🗺️ Project Roadmap
 
--------------------------------------------------------------------------
+Auralis is an evolving project. Future improvements may include:
 
-## 💬 Community
+- [ ] Further playback optimizations
+- [ ] Improved music discovery
+- [ ] Enhanced lyrics experience
+- [ ] Additional personalization options
+- [ ] UI and performance refinements
+- [ ] Expanded device compatibility
 
-Have a feature request, found a bug,
-or just want to share your favorite music setups? Join the official Velune community!
+## 💬 Connect & Contribute
 
-* *Discord:* [Join the Velune Server](https://discord.gg/cJNHTdpP6H)
-* *GitHub Discussions:* [Open a Discussion](https://github.com/nikhilvishwakarma00/Velune/discussions)
+Have an idea, discovered an issue, or want to contribute?
 
+We welcome feedback and suggestions that help make Auralis better.
 
+- **Source Code:** [Auralis on GitHub](https://github.com/kxkxshi/Auralis)
+- **Issues:** [Report a problem](https://github.com/kxkxshi/Auralis/issues)
 
---------------------------------------------------------------------------------------------------------------
+## ⚖️ Credits & Licensing
 
+Auralis may incorporate or build upon open-source technologies and projects.
 
-🙌 Credits\
-Huge respect to these projects:
+We appreciate the developers and communities whose work contributes to the Android and open-source ecosystem.
 
-Archivetune -base framework
+All applicable third-party licenses and original copyright notices must be retained.
 
-Metrolist
+Music and other content remain subject to the rights of their respective owners. Auralis is an independent application and is not affiliated with YouTube, Google, or any music rights holder unless explicitly stated.
 
-InnerTune
+Check the repository's LICENSE file for the applicable licensing terms.
 
-Kizzy
+---
 
-SimpMusic
+\<p align="center">   Made with 💜 by \<b>Pradeep A V A\</b> \</p>
 
-BetterLyrics
-
-⚖️ Legal
-Velune is an independent client and is not affiliated with YouTube or Google.\
-Please support artists through official platforms ❤️\
-Licensed under GPL-3.0
- 
-
-💙 Built with passion by Nikhil\
-⭐ Star the repo if Velune impressed you\
-o
-## 🔗 Star History
-
-<div align="center">
-  <a href="https://star-history.com/nikhilvishwakarma00/velune&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=nikhilvishwakarma00/velune&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=nikhilvishwakarma00/velune&type=Date" />
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=nikhilvishwakarma00/velune&type=Date" />
-    </picture>
-  </a>
-
-  <br/>
-  <br/><br/>
-</div>
- 
+\<p align="center">   \*\*AURALIS — Let the music speak.\*\* 🌌 \</p>
