@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.component
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,10 +51,11 @@ fun Material3SettingsGroup(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .glassPanel(RoundedCornerShape(24.dp))
                 .animateContentSize(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                containerColor = Color.Transparent
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {

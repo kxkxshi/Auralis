@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,6 +110,8 @@ fun MoodAndGenresScreen(
     }
 
     TopAppBar(
+        modifier = Modifier.topBarScrim(),
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.mood_and_genres)) },
         navigationIcon = {
             IconButton(
