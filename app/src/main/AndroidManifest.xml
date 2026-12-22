@@ -73,6 +73,18 @@
                     android:scheme="auralis" />
             </intent-filter>
 
+            <!-- Opened by the page that Listen Together links lead to -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="join"
+                    android:scheme="auralis" />
+            </intent-filter>
+
             <!-- Opened by the song page that Snapchat shares link to -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

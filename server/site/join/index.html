@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0D0A0C">
+  <title>Listen together on Auralis</title>
+  <meta property="og:title" content="Listen together on Auralis">
+  <meta property="og:description" content="Tap to join the session in Auralis.">
+  <meta property="og:image" content="https://auralisplay.me/Auralis.png">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      background: linear-gradient(#5C0125, #0D0A0C 70%); color: #EAE0E3;
+      font: 16px/1.5 Raleway, system-ui, sans-serif; text-align: center;
+    }
+    img { width: 120px; border-radius: 24px; }
+    h1 { margin: 8px 0 0; font-size: 24px; line-height: 1.3; }
+    p { margin: 0; max-width: 320px; color: #D4C2C7; }
+    a { color: #E8C17A; padding: 8px; }
+    .open {
+      width: min(100%, 320px); padding: 16px; border-radius: 999px;
+      background: #E8C17A; color: #271900; font-weight: 700; font-size: 18px; text-decoration: none;
+    }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <img src="/Auralis.png" alt="">
+  <h1>Listen together on Auralis</h1>
+  <p id="code"></p>
+  <a id="open" class="open" hidden>Join in Auralis</a>
+  <p id="help" role="status"></p>
+  <a href="/">Get Auralis for Android</a>
+
+  <script>
+    // The server only sends this page for /join/<code>.
+    const code = location.pathname.split('/').filter(Boolean).pop().toUpperCase();
+    const appLink = 'auralis://join?code=' + code;
+    const help = document.getElementById('help');
+    const open = document.getElementById('open');
+    document.getElementById('code').textContent = 'Session code: ' + code;
+
+    if (/Android/i.test(navigator.userAgent)) {
+      open.href = appLink;
+      open.hidden = false;
+      open.addEventListener('click', () => {
+        // The page stays in view when no app answered the link.
+        setTimeout(() => {
+          if (!document.hidden) help.textContent = "Didn't open? Install or update Auralis, then try again.";
+        }, 2000);
+      });
+      // Some browsers only open an app after a tap, so the button stays as the way in.
+      addEventListener('load', () => { location.href = appLink; });
+    } else {
+      help.textContent = 'Auralis is an Android app. Open this link on an Android phone to join.';
+    }
+  </script>
+</body>
+</html>

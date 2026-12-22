@@ -21,7 +21,7 @@ When someone shares a song to Snapchat, the app uploads the picture of the card 
 
 The server also serves the files in `site/`: the download page at `/` and the page that opens a song in the app at `/song/`. The same pages answer under `/Auralis-Play/`, because GitHub Pages sends visitors of `kxkxshi.github.io/Auralis-Play` there. The Download button turns on by itself once a published release of this repository contains `Auralis.apk`.
 
-The app links to song pages at `https://auralisplay.me`, a custom domain on this same Render service, because Snapchat shows the address on the snap. If the domain expires, links in snaps that were already sent stop working, and `PAGE_URL` in `ShareCardServer.kt` has to change.
+The app links to song pages, and to `/join/<code>` for Listen Together sessions, at `https://auralisplay.me`, a custom domain on this same Render service, because Snapchat shows the address on the snap. If the domain expires, links that were already sent stop working, and `WEBSITE_URL` in `TogetherOnlineEndpoint.kt` has to change.
 
 ## Run locally
 

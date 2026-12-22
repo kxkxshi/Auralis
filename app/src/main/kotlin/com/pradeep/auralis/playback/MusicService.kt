@@ -2406,8 +2406,14 @@ class MusicService :
         displayName: String,
     ) {
         ensureScopesActive()
+        val trimmedCode = com.pradeep.auralis.together.TogetherOnlineLink.decode(code) ?: code.trim()
+        val currentState = togetherSessionState.value
+        // Opening your own link must not end your session, and a second tap must not restart joining.
+        val isAlreadyThere =
+            (currentState as? com.pradeep.auralis.together.TogetherSessionState.HostingOnline)?.code == trimmedCode ||
+                (currentState as? com.pradeep.auralis.together.TogetherSessionState.JoiningOnline)?.code == trimmedCode
+        if (isAlreadyThere) return
         togetherOnlineStartJob?.cancel()
-        val trimmedCode = code.trim()
         if (trimmedCode.isBlank()) {
             scope.launch(SilentHandler) {
                 togetherSessionState.value =

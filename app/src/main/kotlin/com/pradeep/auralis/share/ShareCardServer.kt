@@ -13,9 +13,6 @@ import java.net.URL
 
 /** Puts a card online for an hour, because Snapchat only shows a picture with a link from a web page. */
 object ShareCardServer {
-    // Points at the same server as HTTP_URL. Snapchat prints this address on the snap.
-    private const val PAGE_URL = "https://auralisplay.me"
-
     private const val CONNECT_TIMEOUT_MS = 15_000
 
     private val YOUTUBE_ID = Regex("[\\w-]{11}")
@@ -49,7 +46,7 @@ object ShareCardServer {
         } catch (e: JSONException) {
             throw IOException("Card upload gave an unexpected answer", e)
         }
-        return "$PAGE_URL/song/$songId/$cardId"
+        return "${TogetherOnlineEndpoint.WEBSITE_URL}/song/$songId/$cardId"
     }
 
     private suspend fun <T> request(path: String, block: HttpURLConnection.() -> T): T =
