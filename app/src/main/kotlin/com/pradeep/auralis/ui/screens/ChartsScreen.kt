@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens
 
+import androidx.compose.ui.graphics.Color
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -81,8 +83,10 @@ fun ChartsScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = glassTopAppBarColors(),
                 title = { Text(stringResource(R.string.charts)) },
                 navigationIcon = {
                     IconButton(
