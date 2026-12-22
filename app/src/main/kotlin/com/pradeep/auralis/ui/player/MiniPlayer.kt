@@ -18,7 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,6 +82,8 @@ import com.pradeep.auralis.constants.CropThumbnailToSquareKey
 import com.pradeep.auralis.db.entities.ArtistEntity
 import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.models.MediaMetadata
+import com.pradeep.auralis.ui.component.glassPanel
+import com.pradeep.auralis.ui.component.liquidGlass
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -92,8 +93,8 @@ import com.pradeep.auralis.playback.PlayerConnection
 
 @Composable
 fun MiniPlayer(
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     modifier: Modifier = Modifier,
     pureBlack: Boolean,
 ) {
@@ -116,10 +117,13 @@ fun MiniPlayer(
     }
 }
 
+private fun playbackFraction(position: Long, duration: Long): Float =
+    if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+
 @Composable
 private fun NewMiniPlayer(
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     modifier: Modifier = Modifier,
     pureBlack: Boolean,
 ) {
@@ -143,17 +147,9 @@ private fun NewMiniPlayer(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .offset { IntOffset(offsetX.roundToInt(), 0) }
-                .clip(RoundedCornerShape(32.dp))
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(32.dp)
-                )
+                .height(MiniPlayerHeight)
+                .offset { IntOffset(offsetX().roundToInt(), 0) }
+                .liquidGlass(RoundedCornerShape(50))
         ) {
             FloatingMiniPlayerContent(
                 pureBlack = pureBlack,
@@ -167,8 +163,8 @@ private fun NewMiniPlayer(
 
 @Composable
 private fun LegacyMiniPlayer(
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     modifier: Modifier = Modifier,
     pureBlack: Boolean,
 ) {
@@ -284,7 +280,7 @@ private fun LegacyMiniPlayer(
             }
     ) {
         LinearProgressIndicator(
-            progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+            progress = { playbackFraction(position(), duration()) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.dp)
@@ -481,8 +477,8 @@ private fun LegacyMiniMediaInfo(
 @Composable
 private fun FloatingMiniPlayerContent(
     pureBlack: Boolean,
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     playerConnection: PlayerConnection
 ) {
     val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -509,7 +505,7 @@ private fun FloatingMiniPlayerContent(
             contentAlignment = Alignment.Center
         ) {
             androidx.compose.material3.CircularProgressIndicator(
-                progress = { (position.toFloat() / duration.coerceAtLeast(1L)).coerceIn(0f, 1f) },
+                progress = { playbackFraction(position(), duration()) },
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
@@ -578,8 +574,7 @@ private fun FloatingMiniPlayerContent(
         ) {
             val buttonModifier = Modifier
                 .size(36.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), CircleShape)
-                .clip(CircleShape)
+                .glassPanel(CircleShape)
 
             Box(
                 modifier = buttonModifier.clickable {

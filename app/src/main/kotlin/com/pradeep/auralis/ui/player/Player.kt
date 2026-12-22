@@ -61,7 +61,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
@@ -99,7 +98,6 @@ import com.pradeep.auralis.constants.PlayerDesignStyleKey
 import com.pradeep.auralis.constants.QueuePeekHeight
 import com.pradeep.auralis.constants.SliderStyle
 import com.pradeep.auralis.constants.SliderStyleKey
-import com.pradeep.auralis.constants.UseNewMiniPlayerDesignKey
 import com.pradeep.auralis.extensions.metadata
 import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.innertube.toHighResThumbnail
@@ -109,6 +107,7 @@ import com.pradeep.auralis.ui.component.BottomSheetState
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.menu.showShareSong
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.glassBorder
 import com.pradeep.auralis.ui.component.rememberBottomSheetState
 import com.pradeep.auralis.ui.menu.PlayerMenu
 import com.pradeep.auralis.ui.screens.settings.DarkMode
@@ -141,11 +140,6 @@ fun BottomSheetPlayer(
     val playerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,
         defaultValue = PlayerDesignStyle.V3
-    )
-
-    val (useNewMiniPlayerDesign) = rememberPreference(
-        UseNewMiniPlayerDesignKey,
-        defaultValue = true
     )
 
     val playerBackground by rememberEnumPreference(
@@ -188,26 +182,6 @@ fun BottomSheetPlayer(
                 if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
             useDarkTheme && pureBlack
         }
-    if (useNewMiniPlayerDesign) {
-        if (useBlackBackground && state.value > state.collapsedBound) {
-            val progress =
-                ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                    .coerceIn(0f, 1f)
-            Color.Black.copy(alpha = progress)
-        } else {
-            val progress =
-                ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                    .coerceIn(0f, 1f)
-            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = progress)
-        }
-    } else {
-        if (useBlackBackground) {
-            lerp(MaterialTheme.colorScheme.surfaceContainer, Color.Black, state.progress)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        }
-    }
-
     val playbackState by playerConnection.playbackState.collectAsState()
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -493,46 +467,24 @@ fun BottomSheetPlayer(
     BottomSheet(
         state = state,
         modifier = modifier,
-        backgroundColor = when (playerBackground) {
-            PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT -> {
-                val progress =
-                    ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                        .coerceIn(0f, 1f)
-
-                val fadeProgress = if (progress < 0.2f) {
-                    ((0.2f - progress) / 0.2f).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-
-                MaterialTheme.colorScheme.surface.copy(alpha = 1f - fadeProgress)
-            }
-
-            else -> {
-                val progress =
-                    ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                        .coerceIn(0f, 1f)
-
-                val fadeProgress = if (progress < 0.2f) {
-                    ((0.2f - progress) / 0.2f).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-
-                if (useBlackBackground) {
-                    Color.Black.copy(alpha = 1f - fadeProgress)
-                } else {
-                    MaterialTheme.colorScheme.surface.copy(alpha = 1f - fadeProgress)
-                }
-            }
-        },
+        backgroundColor =
+            if (useBlackBackground &&
+                playerBackground != PlayerBackgroundStyle.BLUR &&
+                playerBackground != PlayerBackgroundStyle.GRADIENT
+            ) {
+                Color.Black
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        // Fade in over the first fifth of the drag.
+        backgroundAlpha = { state.progress / 0.2f },
         onDismiss = {
             playerConnection.service.stopAndClearPlayback()
         },
         collapsedContent = {
             MiniPlayer(
-                position = position,
-                duration = duration,
+                position = { position },
+                duration = { duration },
                 pureBlack = pureBlack,
             )
         },
@@ -1007,7 +959,8 @@ private fun MetroPlayerContent(
                 Surface(
                     onClick = playerConnection::seekToPrevious,
                     shape = RoundedCornerShape(50),
-                    color = textColor.copy(alpha = 0.08f),
+                    color = textColor.copy(alpha = 0.10f),
+                    border = glassBorder(textColor),
                     modifier = Modifier
                         .width(sideButtonWidth)
                         .height(64.dp)
@@ -1062,7 +1015,8 @@ private fun MetroPlayerContent(
                 Surface(
                     onClick = playerConnection::seekToNext,
                     shape = RoundedCornerShape(50),
-                    color = textColor.copy(alpha = 0.08f),
+                    color = textColor.copy(alpha = 0.10f),
+                    border = glassBorder(textColor),
                     modifier = Modifier
                         .width(sideButtonWidth)
                         .height(64.dp)

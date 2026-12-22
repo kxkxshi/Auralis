@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import android.annotation.SuppressLint
 import android.view.View
 import android.view.ViewGroup
@@ -197,6 +199,8 @@ fun DiscordLoginScreen(navController: NavController) {
     )
 
     TopAppBar(
+        modifier = Modifier.topBarScrim(),
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.action_login)) },
         navigationIcon = {
             IconButton(
