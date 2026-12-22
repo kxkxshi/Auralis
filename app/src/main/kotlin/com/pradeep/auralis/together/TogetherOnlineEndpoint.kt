@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.Preferences
 object TogetherOnlineEndpoint {
     const val HTTP_URL = "https://auralis-together.onrender.com"
 
+    /** The same server under the address that people see in shared links. */
+    const val WEBSITE_URL = "https://auralisplay.me"
+
     @Suppress("UNUSED_PARAMETER")
     fun baseUrlOrNull(
         dataStore: DataStore<Preferences>,
