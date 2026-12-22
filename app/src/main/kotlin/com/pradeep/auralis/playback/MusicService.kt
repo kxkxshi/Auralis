@@ -407,6 +407,7 @@ class MusicService :
     private var togetherClient: com.pradeep.auralis.together.TogetherClient? = null
     private var togetherBroadcastJob: Job? = null
     private var togetherOnlineConnectJob: Job? = null
+    private var togetherOnlineStartJob: Job? = null
     private var togetherClientEventsJob: Job? = null
     private var togetherHeartbeatJob: Job? = null
     private var togetherClock: com.pradeep.auralis.together.TogetherClock? = null
@@ -1995,6 +1996,7 @@ class MusicService :
         settings: com.pradeep.auralis.together.TogetherRoomSettings,
     ) {
         ensureScopesActive()
+        togetherOnlineStartJob?.cancel()
         scope.launch(SilentHandler) {
             togetherSessionState.value = com.pradeep.auralis.together.TogetherSessionState.Idle
         }
@@ -2093,11 +2095,12 @@ class MusicService :
         settings: com.pradeep.auralis.together.TogetherRoomSettings,
     ) {
         ensureScopesActive()
+        togetherOnlineStartJob?.cancel()
         scope.launch(SilentHandler) {
-            togetherSessionState.value = com.pradeep.auralis.together.TogetherSessionState.Idle
+            togetherSessionState.value = com.pradeep.auralis.together.TogetherSessionState.StartingOnline
         }
 
-        ioScope.launch(SilentHandler) {
+        togetherOnlineStartJob = ioScope.launch(SilentHandler) {
             stopTogetherInternal()
             togetherIsOnlineSession = true
 
@@ -2123,6 +2126,7 @@ class MusicService :
                         settings = settings,
                     )
                 }.getOrElse { t ->
+                    if (t is kotlinx.coroutines.CancellationException) throw t
                     scope.launch(SilentHandler) {
                         togetherSessionState.value =
                             com.pradeep.auralis.together.TogetherSessionState.Error(
@@ -2222,6 +2226,7 @@ class MusicService :
         displayName: String,
     ) {
         ensureScopesActive()
+        togetherOnlineStartJob?.cancel()
         val joinInfo = com.pradeep.auralis.together.TogetherLink.decode(rawLink)
         if (joinInfo == null) {
             scope.launch(SilentHandler) {
@@ -2403,6 +2408,7 @@ class MusicService :
         displayName: String,
     ) {
         ensureScopesActive()
+        togetherOnlineStartJob?.cancel()
         val trimmedCode = code.trim()
         if (trimmedCode.isBlank()) {
             scope.launch(SilentHandler) {
@@ -2419,7 +2425,7 @@ class MusicService :
             togetherSessionState.value = com.pradeep.auralis.together.TogetherSessionState.JoiningOnline(trimmedCode)
         }
 
-        ioScope.launch(SilentHandler) {
+        togetherOnlineStartJob = ioScope.launch(SilentHandler) {
             stopTogetherInternal()
             togetherIsOnlineSession = true
 
@@ -2439,6 +2445,7 @@ class MusicService :
             val resolved =
                 runCatching { api.resolveCode(trimmedCode) }
                     .getOrElse { t ->
+                        if (t is kotlinx.coroutines.CancellationException) throw t
                         scope.launch(SilentHandler) {
                             togetherSessionState.value =
                                 com.pradeep.auralis.together.TogetherSessionState.Error(
@@ -2631,6 +2638,7 @@ class MusicService :
 
     fun leaveTogether() {
         ensureScopesActive()
+        togetherOnlineStartJob?.cancel()
         scope.launch(SilentHandler) {
             togetherSessionState.value = com.pradeep.auralis.together.TogetherSessionState.Idle
         }
