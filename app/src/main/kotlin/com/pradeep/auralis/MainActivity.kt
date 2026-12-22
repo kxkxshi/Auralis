@@ -244,8 +244,8 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var syncUtils: SyncUtils
 
-    private lateinit var navController: NavHostController
-    private var pendingIntent: Intent? = null
+    /** The newest link sent to the app, until the UI has opened it. */
+    private var pendingIntent by mutableStateOf<Intent?>(null)
     private var pendingDeepLinkSong: PendingDeepLinkSong? = null
     private var pendingTogetherJoinLink: String? = null
 
@@ -401,17 +401,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (::navController.isInitialized) {
-            handleDeepLinkIntent(intent, navController)
-        } else {
-            pendingIntent = intent
-        }
+        pendingIntent = intent
     }
 
     @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingIntent = intent
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
         preferHighestRefreshRate()
@@ -917,13 +914,10 @@ class MainActivity : ComponentActivity() {
                         mutableStateOf(null)
                     }
 
-                    LaunchedEffect(Unit) {
-                        if (pendingIntent != null) {
-                            handleDeepLinkIntent(pendingIntent!!, navController)
-                            pendingIntent = null
-                        } else {
-                            handleDeepLinkIntent(intent, navController)
-                        }
+                    LaunchedEffect(pendingIntent) {
+                        val link = pendingIntent ?: return@LaunchedEffect
+                        pendingIntent = null
+                        handleDeepLinkIntent(link, navController)
                     }
 
                     remember(navBackStackEntry) {
@@ -1522,7 +1516,7 @@ class MainActivity : ComponentActivity() {
 
             else -> {
                 val videoId = when {
-                    path == "watch" -> uri.getQueryParameter("v")
+                    path == "watch" || (isAppLink && authority == "song") -> uri.getQueryParameter("v")
                     uri.host == "youtube" -> uri.pathSegments.firstOrNull()
                     else -> null
                 }
