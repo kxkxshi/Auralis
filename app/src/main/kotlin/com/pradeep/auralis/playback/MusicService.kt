@@ -208,6 +208,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -901,41 +902,7 @@ class MusicService :
 
         scope.launch(Dispatchers.IO) {
             if (dataStore.get(PersistentQueueKey, true)) {
-                readPersistentObject<PersistQueue>(PERSISTENT_QUEUE_FILE)
-                    ?.let { persistedQueue ->
-                    val restoredQueue = persistedQueue.toQueue()
-                    withContext(Dispatchers.Main) {
-                        playQueue(
-                            queue = restoredQueue,
-                            playWhenReady = false,
-                        )
-                    }
-                }
-                readPersistentObject<PersistQueue>(PERSISTENT_AUTOMIX_FILE)
-                    ?.let { persistedAutomix ->
-                    val items = persistedAutomix.items.map { it.toMediaItem() }
-                    withContext(Dispatchers.Main) {
-                        automixItems.value = items
-                        automixSeedMediaId = player.currentMetadata?.id?.trim()?.takeIf { it.isNotBlank() }
-                    }
-                }
-                
-                readPersistentObject<PersistPlayerState>(PERSISTENT_PLAYER_STATE_FILE)
-                    ?.let { playerState ->
-                    delay(1000)
-                    withContext(Dispatchers.Main) {
-                        player.repeatMode = playerState.repeatMode
-                        player.shuffleModeEnabled = playerState.shuffleModeEnabled
-                        playerVolume.value = playerState.volume
-                        
-                        if (playerState.currentMediaItemIndex < player.mediaItemCount) {
-                            player.seekTo(playerState.currentMediaItemIndex, playerState.currentPosition)
-                        }
-                        
-                        currentMediaMetadata.value = player.currentMetadata
-                        updateNotification()
-                    }
-                }
+                restoreLastSession()
             }
             withContext(Dispatchers.Main) {
                 queueRestoreCompleted.value = true
@@ -953,6 +920,37 @@ class MusicService :
             }
         }
 
+    }
+
+    private suspend fun restoreLastSession() {
+        // Read everything first: loading the queue triggers a save that overwrites these files.
+        val persistedQueue = readPersistentObject<PersistQueue>(PERSISTENT_QUEUE_FILE) ?: return
+        val persistedAutomix = readPersistentObject<PersistQueue>(PERSISTENT_AUTOMIX_FILE)
+        val persistedState = readPersistentObject<PersistPlayerState>(PERSISTENT_PLAYER_STATE_FILE)
+        val restoredQueue = persistedQueue.toQueue()
+
+        withContext(Dispatchers.Main) {
+            // Don't replace something the user already started while the files were being read.
+            if (currentQueue != EmptyQueue || player.mediaItemCount > 0) return@withContext
+
+            playQueue(queue = restoredQueue, playWhenReady = false)
+            // playQueue loads its items asynchronously.
+            withTimeoutOrNull(5.seconds) { currentMediaMetadata.first { it != null } }
+            if (currentQueue !== restoredQueue) return@withContext
+
+            persistedAutomix?.let { automix ->
+                automixItems.value = automix.items.map { it.toMediaItem() }
+                automixSeedMediaId = player.currentMetadata?.id?.trim()?.takeIf { it.isNotBlank() }
+            }
+            // The queue already carries the song index and position. Seeking to the saved index here
+            // would land on the wrong song, because playQueue first loads only part of a long queue.
+            persistedState?.let { state ->
+                player.repeatMode = state.repeatMode
+                player.shuffleModeEnabled = state.shuffleModeEnabled
+                playerVolume.value = state.volume
+            }
+            updateNotification()
+        }
     }
 
     private fun ensureScopesActive() {
@@ -3650,6 +3648,14 @@ class MusicService :
             }
         }
     }
+    if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && !this.player.playWhenReady) {
+        scope.launch {
+            val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
+            if (shouldSave) {
+                saveQueueToDisk()
+            }
+        }
+    }
     if (events.contains(Player.EVENT_DEVICE_VOLUME_CHANGED)) {
         handleDeviceMuteStateChanged()
     }
@@ -4441,9 +4447,7 @@ class MusicService :
                     fos.fd.sync()
                 }
 
-                if (persistentFile.exists() && !persistentFile.delete()) {
-                    error("Could not replace $fileName")
-                }
+                // renameTo replaces the old file in one step, so a kill here can't lose both copies.
                 if (!tempFile.renameTo(persistentFile)) {
                     error("Could not atomically move $fileName")
                 }
@@ -4455,8 +4459,6 @@ class MusicService :
     }
 
     private suspend fun saveQueueToDisk() {
-        if (currentQueue == EmptyQueue) return
-
         val mediaItemsSnapshot = player.mediaItems.mapNotNull { it.metadata }
         if (mediaItemsSnapshot.isEmpty()) return
 
@@ -4590,6 +4592,12 @@ class MusicService :
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // Save before super, which may stop the service when playback is paused.
+        try {
+            if (dataStore.get(PersistentQueueKey, true)) {
+                runBlocking { saveQueueToDisk() }
+            }
+        } catch (_: Exception) {}
         super.onTaskRemoved(rootIntent)
         try {
             scope.launch {
@@ -4627,9 +4635,6 @@ class MusicService :
                 }
 
                 if (stopMusicOnTaskClearEnabled) {
-                    if (dataStore.get(PersistentQueueKey, true) && player.mediaItemCount > 0) {
-                        runBlocking { saveQueueToDisk() }
-                    }
                     runCatching { stopAndClearPlayback() }
                     runCatching {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
