@@ -1,10 +1,15 @@
 package com.pradeep.auralis.ui.component
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,9 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -66,21 +72,23 @@ fun UpdateDialog() {
         }
     }
 
-    AlertDialog(
-        onDismissRequest = skip,
-        // A stray tap outside must not hide the update for good.
-        properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text(stringResource(R.string.update_notification_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.update_notification_text, available.versionName))
-                if (available.notes.isNotBlank()) {
-                    Text(available.notes, Modifier.padding(top = 12.dp))
-                }
-            }
+    DefaultDialog(
+        onDismiss = skip,
+        modifier = Modifier.widthIn(max = 400.dp),
+        icon = {
+            Image(
+                painter = painterResource(R.drawable.auralis_favicon),
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+            )
         },
-        confirmButton = {
-            TextButton(
+        title = { Text(stringResource(R.string.update_notification_title)) },
+        buttons = {
+            TextButton(onClick = skip) {
+                Text(stringResource(R.string.update_later))
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(
                 onClick = {
                     openedVersionCode = available.versionCode
                     update = null
@@ -90,10 +98,24 @@ fun UpdateDialog() {
                 Text(stringResource(R.string.download))
             }
         },
-        dismissButton = {
-            TextButton(onClick = skip) {
-                Text(stringResource(R.string.update_later))
-            }
-        },
-    )
+        contentScrollable = true,
+    ) {
+        Text(
+            text = stringResource(R.string.update_notification_text, available.versionName),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (available.notes.isNotBlank()) {
+            Text(
+                text = available.notes,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .fillMaxWidth()
+                    .glassPanel(RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+            )
+        }
+    }
 }
