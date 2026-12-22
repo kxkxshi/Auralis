@@ -215,6 +215,7 @@ import com.pradeep.auralis.ui.theme.VeluneTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
+import com.pradeep.auralis.together.TogetherOnlineLink
 import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
@@ -297,7 +298,12 @@ class MainActivity : ComponentActivity() {
                     .orEmpty()
                     .ifBlank { Build.MODEL ?: getString(R.string.app_name) }
             withContext(Dispatchers.Main) {
-                connection.service.joinTogether(pending, displayName)
+                val code = TogetherOnlineLink.decode(pending)
+                if (code != null) {
+                    connection.service.joinTogetherOnline(code, displayName)
+                } else {
+                    connection.service.joinTogether(pending, displayName)
+                }
             }
         }
     }
@@ -1484,7 +1490,10 @@ class MainActivity : ComponentActivity() {
         val authority = uri.authority?.lowercase()
         val isAppLink =
             uri.scheme.equals("auralis", ignoreCase = true) || uri.scheme.equals("velune", ignoreCase = true)
-        if (isAppLink && authority == "together") {
+        val isOnlineJoin = isAppLink && authority == "join"
+        if (isOnlineJoin || (isAppLink && authority == "together")) {
+            // The Listen Together screen shows whether joining worked or needs the host's approval.
+            if (isOnlineJoin) navController.navigate("settings/music_together") { launchSingleTop = true }
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()
