@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import android.annotation.TargetApi
 import android.content.Context
 import android.content.Intent
@@ -323,6 +324,7 @@ fun ContentSettings(
     }
 
     TopAppBar(
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.content)) },
         navigationIcon = {
             IconButton(

@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -39,6 +40,7 @@ fun DiscordExperimental(
     Scaffold { inner ->
         Column(Modifier.fillMaxSize()) {
             TopAppBar(
+                colors = glassTopAppBarColors(),
                 title = { Text(stringResource(R.string.experiment_settings)) },
                 navigationIcon = {
                     IconButton(onClick = navController::navigateUp) {

@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.screens
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -129,6 +130,7 @@ fun LoginScreen(
     )
 
     TopAppBar(
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.login)) },
         navigationIcon = {
             IconButton(

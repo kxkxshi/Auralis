@@ -8,7 +8,6 @@
 
 package com.pradeep.auralis
 
-import com.pradeep.auralis.ui.component.FluidSlidingNavigationBar
 import android.annotation.SuppressLint
 import android.Manifest
 import android.app.ActivityManager
@@ -25,6 +24,8 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -36,11 +37,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -96,7 +94,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -129,6 +126,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -159,6 +157,7 @@ import com.pradeep.auralis.constants.DynamicThemeKey
 import com.pradeep.auralis.constants.MiniPlayerBottomSpacing
 import com.pradeep.auralis.constants.MiniPlayerHeight
 import com.pradeep.auralis.constants.NavigationBarAnimationSpec
+import com.pradeep.auralis.constants.LiquidGlassKey
 import com.pradeep.auralis.constants.NavigationBarHeight
 import com.pradeep.auralis.constants.PauseSearchHistoryKey
 import com.pradeep.auralis.constants.PureBlackKey
@@ -192,11 +191,19 @@ import com.pradeep.auralis.ui.component.IconButton
 
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.FrostedWhileCovered
+import com.pradeep.auralis.ui.component.LiquidNavigationBar
+import com.pradeep.auralis.ui.component.LocalGlassBackdrop
+import com.pradeep.auralis.ui.component.LocalLiquidGlassEnabled
 import com.pradeep.auralis.ui.component.TopSearch
+import com.pradeep.auralis.ui.component.ambientBackground
+import com.pradeep.auralis.ui.component.liquidGlass
+import com.pradeep.auralis.ui.component.supportsGlassBlur
 import com.pradeep.auralis.ui.component.rememberBottomSheetState
 import com.pradeep.auralis.ui.component.shimmer.ShimmerTheme
 import com.pradeep.auralis.ui.menu.YouTubeSongMenu
 import com.pradeep.auralis.ui.player.BottomSheetPlayer
+import com.pradeep.auralis.ui.screens.NavTransitions
 import com.pradeep.auralis.ui.screens.Screens
 import com.pradeep.auralis.ui.screens.navigationBuilder
 import com.pradeep.auralis.ui.screens.search.LocalSearchScreen
@@ -407,6 +414,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        preferHighestRefreshRate()
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             val initialLocale = PreferenceStore.get(AppLanguageKey)
@@ -600,6 +608,10 @@ class MainActivity : ComponentActivity() {
                     val isYearInMusicScreen = currentRoute == "year_in_music"
 
                     val navigationItems = remember { Screens.MainScreens }
+                    val glassEnabled by rememberPreference(LiquidGlassKey, defaultValue = true)
+                    val glassBackdrop = rememberLayerBackdrop()
+                    // Web pages draw through their own surface, so they aren't recorded for the glass.
+                    val isWebScreen = currentRoute == "login" || currentRoute == "settings/discord/login"
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                     val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                     val defaultOpenTab by rememberEnumPreference(DefaultOpenTabKey, NavigationTab.HOME)
@@ -933,399 +945,52 @@ class MainActivity : ComponentActivity() {
                         LocalSyncUtils provides syncUtils,
                         LocalBottomSheetPageState provides bottomSheetPageState,
                         LocalMenuState provides menuState,
+                        LocalLiquidGlassEnabled provides glassEnabled,
                     ) {
-                        Row {
-                            AnimatedVisibility(useRail && shouldShowNavigationBar) {
-                                NavigationRail(
-                                    containerColor = if(pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
-                                    contentColor = if(pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    header = { Spacer(Modifier.height(24.dp)) }
-                                ) {
-                                    navigationItems.fastForEach { screen ->
-                                        val isSelected =
-                                            navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                        FrostedWhileCovered(
+                            overlayVisible = { menuState.isVisible || bottomSheetPageState.isVisible }
+                        ) {
+                            Row {
+                                AnimatedVisibility(useRail && shouldShowNavigationBar) {
+                                    NavigationRail(
+                                        containerColor = if(pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = if(pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        header = { Spacer(Modifier.height(24.dp)) }
+                                    ) {
+                                        navigationItems.fastForEach { screen ->
+                                            val isSelected =
+                                                navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
 
-                                        NavigationRailItem(
-                                            selected = isSelected,
-                                            icon = {
-                                                Icon(
-                                                    painter = painterResource(
-                                                        id = if (isSelected) screen.iconIdActive else screen.iconIdInactive
-                                                    ),
-                                                    contentDescription = stringResource(screen.titleId),
-                                                )
-                                            },
-                                            label = {
-                                                if (!slimNav) {
-                                                    Text(
-                                                        text = stringResource(screen.titleId),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                            NavigationRailItem(
+                                                selected = isSelected,
+                                                icon = {
+                                                    Icon(
+                                                        painter = painterResource(
+                                                            id = if (isSelected) screen.iconIdActive else screen.iconIdInactive
+                                                        ),
+                                                        contentDescription = stringResource(screen.titleId),
                                                     )
-                                                }
-
-                                            },
-                                            onClick = {
-                                                val wasPlayerActive = playerBottomSheetState.isExpanded
-
-                                                if(wasPlayerActive) {
-                                                    playerBottomSheetState.collapse(spring())
-                                                }
-
-                                                if (isSelected) {
-                                                    if(wasPlayerActive) return@NavigationRailItem
-
-                                                    navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
-                                                    coroutineScope.launch {
-                                                        searchBarScrollBehavior.state.resetHeightOffset()
-                                                    }
-                                                } else {
-                                                    navController.navigate(screen.route) {
-                                                        popUpTo(navController.graph.startDestinationId) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-
-                            Scaffold(
-                                topBar = {
-                                    if (shouldShowTopBar) {
-                                        val isTransparentTopBarScreen = navBackStackEntry?.destination?.route in listOf(
-                                            Screens.Home.route,
-                                            Screens.Library.route,
-                                            Screens.History.route,
-                                            Screens.Stats.route
-                                        )
-
-                                        val shouldShowBlurBackground = remember(navBackStackEntry) {
-                                            isTransparentTopBarScreen
-                                        }
-
-                                        val surfaceColor = MaterialTheme.colorScheme.surface
-                                        val currentScrollBehavior = if (isTransparentTopBarScreen) searchBarScrollBehavior else topAppBarScrollBehavior
-
-                                        Box(
-                                            modifier = Modifier.offset {
-                                                IntOffset(
-                                                    x = 0,
-                                                    y = currentScrollBehavior.state.heightOffset.toInt()
-                                                )
-                                            }
-                                        ) {
-                                            // Gradient shadow background
-                                            if (shouldShowBlurBackground) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(AppBarHeight + with(LocalDensity.current) {
-                                                            WindowInsets.systemBars.getTop(LocalDensity.current).toDp()
-                                                        })
-                                                        .background(
-                                                            Brush.verticalGradient(
-                                                                colors = listOf(
-                                                                    surfaceColor.copy(alpha = 0.95f),
-                                                                    surfaceColor.copy(alpha = 0.85f),
-                                                                    surfaceColor.copy(alpha = 0.6f),
-                                                                    Color.Transparent
-                                                                )
-                                                            )
-                                                        )
-                                                )
-                                            }
-
-                                            TopAppBar(
-                                                windowInsets = WindowInsets.safeDrawing.only((if(useRail) {
-                                                    WindowInsetsSides.Right
-                                                } else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top),
-                                                title = {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        // app icon
-                                                        Image(
-                                                            painter = painterResource(id = R.drawable.auralis_favicon),
-                                                            contentDescription = "Auralis logo",
-                                                            modifier = Modifier
-                                                                .size(35.dp)
-                                                                .padding(end = 6.dp)
-                                                        )
-
+                                                },
+                                                label = {
+                                                    if (!slimNav) {
                                                         Text(
-                                                            text = stringResource(R.string.app_name),
-                                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                                            text = stringResource(screen.titleId),
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
+
                                                 },
+                                                onClick = {
+                                                    val wasPlayerActive = playerBottomSheetState.isExpanded
 
-                                                actions = {
-                                                    IconButton(onClick = { onActiveChange(true) }) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.search),
-                                                            contentDescription = stringResource(R.string.search)
-                                                        )
+                                                    if(wasPlayerActive) {
+                                                        playerBottomSheetState.collapse(spring())
                                                     }
 
-                                                    IconButton(onClick = { navController.navigate("settings") }) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.settings),
-                                                            contentDescription = "Settings",
-                                                            modifier = Modifier.size(24.dp)
-                                                        )
-                                                    }
-                                                },
-                                                scrollBehavior = currentScrollBehavior,
-                                                colors = TopAppBarDefaults.topAppBarColors(
-                                                    containerColor = if (isTransparentTopBarScreen) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-                                                    scrolledContainerColor = if (isTransparentTopBarScreen) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-                                                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            )
-                                        }
-                                    }
-                                    AnimatedVisibility(
-                                        visible = active || navBackStackEntry?.destination?.route?.startsWith("search/") == true,
-                                        enter = fadeIn(animationSpec = tween(durationMillis = 300)),
-                                        exit = fadeOut(animationSpec = tween(durationMillis = 200))
-                                    ) {
-                                        TopSearch(
-                                            query = query,
-                                            onQueryChange = onQueryChange,
-                                            onSearch = onSearch,
-                                            active = active,
-                                            onActiveChange = onActiveChange,
-                                            placeholder = {
-                                                Text(
-                                                    text = stringResource(
-                                                        when (searchSource) {
-                                                            SearchSource.LOCAL -> R.string.search_library
-                                                            SearchSource.ONLINE -> R.string.search_yt_music
-                                                        }
-                                                    ),
-                                                )
-                                            },
-                                            leadingIcon = {
-                                                IconButton(
-                                                    onClick = {
-                                                        when {
-                                                            active -> onActiveChange(false)
-                                                            !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } -> {
-                                                                navController.navigateUp()
-                                                            }
+                                                    if (isSelected) {
+                                                        if(wasPlayerActive) return@NavigationRailItem
 
-                                                            else -> onActiveChange(true)
-                                                        }
-                                                    },
-                                                    onLongClick = {
-                                                        when {
-                                                            active -> {}
-                                                            !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } -> {
-                                                                navController.backToMain()
-                                                            }
-                                                            else -> {}
-                                                        }
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        painterResource(
-                                                            if (active ||
-                                                                !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }
-                                                            ) {
-                                                                R.drawable.arrow_back
-                                                            } else {
-                                                                R.drawable.search
-                                                            },
-                                                        ),
-                                                        contentDescription = if (active || !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) "Back" else "Search",
-                                                    )
-                                                }
-                                            },
-                                            trailingIcon = {
-                                                Row {
-                                                    if (active) {
-                                                        if (query.text.isNotEmpty()) {
-                                                            IconButton(
-                                                                onClick = {
-                                                                    onQueryChange(
-                                                                        TextFieldValue(
-                                                                            ""
-                                                                        )
-                                                                    )
-                                                                },
-                                                            ) {
-                                                                Icon(
-                                                                    painter = painterResource(R.drawable.close),
-                                                                    contentDescription = "Clear search",
-                                                                )
-                                                            }
-                                                        }
-                                                        IconButton(
-                                                            onClick = {
-                                                                searchSource =
-                                                                    if (searchSource == SearchSource.ONLINE) SearchSource.LOCAL else SearchSource.ONLINE
-                                                            },
-                                                        ) {
-                                                            Icon(
-                                                                painter = painterResource(
-                                                                    when (searchSource) {
-                                                                        SearchSource.LOCAL -> R.drawable.library_music
-                                                                        SearchSource.ONLINE -> R.drawable.language
-                                                                    },
-                                                                ),
-                                                                contentDescription = "Toggle search source",
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            modifier =
-                                                Modifier
-                                                    .focusRequester(searchBarFocusRequester)
-                                                    .let { with(this@BoxWithConstraints) { it.align(Alignment.TopCenter) } },
-                                            focusRequester = searchBarFocusRequester,
-                                            colors = if (pureBlack && active) {
-                                                SearchBarDefaults.colors(
-                                                    containerColor = Color.Black,
-                                                    dividerColor = Color.DarkGray,
-                                                    inputFieldColors = TextFieldDefaults.colors(
-                                                        focusedTextColor = Color.White,
-                                                        unfocusedTextColor = Color.Gray,
-                                                        focusedContainerColor = Color.Transparent,
-                                                        unfocusedContainerColor = Color.Transparent,
-                                                        cursorColor = Color.White,
-                                                        focusedIndicatorColor = Color.Transparent,
-                                                        unfocusedIndicatorColor = Color.Transparent,
-                                                    )
-                                                )
-                                            } else {
-                                                SearchBarDefaults.colors(
-                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                                )
-                                            }
-                                        ) {
-                                            Crossfade(
-                                                targetState = searchSource,
-                                                label = "",
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxSize()
-                                                        .padding(bottom = if(!playerBottomSheetState.isDismissed) MiniPlayerHeight else 0.dp)
-                                                        .navigationBarsPadding(),
-                                            ) { searchSource ->
-                                                when (searchSource) {
-                                                    SearchSource.LOCAL ->
-                                                        LocalSearchScreen(
-                                                            query = query.text,
-                                                            navController = navController,
-                                                            onDismiss = { onActiveChange(false) },
-                                                            pureBlack = pureBlack,
-                                                        )
-
-                                                    SearchSource.ONLINE ->
-                                                        OnlineSearchScreen(
-                                                            query = query.text,
-                                                            onQueryChange = onQueryChange,
-                                                            navController = navController,
-                                                            onSearch = {
-                                                                navController.navigate(
-                                                                    "search/${
-                                                                        URLEncoder.encode(
-                                                                            it,
-                                                                            "UTF-8"
-                                                                        )
-                                                                    }"
-                                                                )
-                                                                if (!pauseSearchHistory) {
-                                                                    database.query {
-                                                                        insert(SearchHistory(query = it))
-                                                                    }
-                                                                }
-                                                            },
-                                                            onDismiss = { onActiveChange(false) },
-                                                            pureBlack = pureBlack
-                                                        )
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                                bottomBar = {
-                                    Box {
-                                        BottomSheetPlayer(
-                                            state = playerBottomSheetState,
-                                            navController = navController,
-                                            pureBlack = pureBlack
-                                        )
-
-                                        if(useRail) return@Box
-
-                                        val navSlideDistance =
-                                            bottomInset + floatingBarsBottomPadding + navVisibleHeight
-
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .height(navSlideDistance)
-                                                    .offset {
-                                                        if (bottomNavigationBarHeight == 0.dp) {
-                                                            IntOffset(
-                                                                x = 0,
-                                                                y = navSlideDistance.roundToPx(),
-                                                            )
-                                                        } else {
-                                                            val slideOffset =
-                                                                navSlideDistance *
-                                                                        playerBottomSheetState.progress.coerceIn(
-                                                                            0f,
-                                                                            1f,
-                                                                        )
-                                                            val hideOffset =
-                                                                navSlideDistance *
-                                                                        (1 - bottomNavigationBarHeight / navVisibleHeight)
-                                                            IntOffset(
-                                                                x = 0,
-                                                                y = (slideOffset + hideOffset).roundToPx(),
-                                                            )
-                                                        }
-                                                    },
-                                        ) {
-                                            if (pureBlack) Color.Black
-                                            else MaterialTheme.colorScheme.surfaceContainer
-
-                                            FluidSlidingNavigationBar(
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .padding(
-                                                        start = 12.dp,
-                                                        end = 12.dp,
-                                                        bottom = bottomInset + floatingBarsBottomPadding,
-                                                    )
-                                                    .border(
-                                                        width = 1.dp,
-                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
-                                                        shape = RoundedCornerShape(24.dp)
-                                                    )
-                                                    .clip(RoundedCornerShape(24.dp))
-                                                    .fillMaxWidth()
-                                                    .height(navVisibleHeight),
-                                                items = navigationItems,
-                                                currentRoute = navBackStackEntry?.destination?.route ?: "",
-                                                pureBlack = pureBlack,
-                                                onTabSelected = { screen ->
-                                                    val isSelected = navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
-
-                                                    if (screen.route == Screens.Search.route) {
-                                                        onActiveChange(true)
-                                                    } else if (isSelected) {
                                                         navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
                                                         coroutineScope.launch {
                                                             searchBarScrollBehavior.state.resetHeightOffset()
@@ -1339,118 +1004,417 @@ class MainActivity : ComponentActivity() {
                                                             restoreState = true
                                                         }
                                                     }
-                                                }
+                                                },
                                             )
-
                                         }
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .nestedScroll(searchBarScrollBehavior.nestedScrollConnection)
-                            ) {
+                                }
 
-                                 NavHost(
-                                    navController = navController,
-                                    startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                        NavigationTab.HOME -> Screens.Home
-                                        NavigationTab.LIBRARY -> Screens.Library
-                                        else -> Screens.Home
-                                    }.route,
-                                    enterTransition = {
-                                        val initialIndex = navigationItems.indexOfFirst { it.route == initialState.destination.route }
-                                        val targetIndex = navigationItems.indexOfFirst { it.route == targetState.destination.route }
+                                Scaffold(
+                                    containerColor = Color.Transparent,
+                                    contentColor = LocalContentColor.current,
+                                    topBar = {
+                                        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+                                            if (shouldShowTopBar) {
+                                                val isTransparentTopBarScreen = navBackStackEntry?.destination?.route in listOf(
+                                                    Screens.Home.route,
+                                                    Screens.Library.route,
+                                                    Screens.History.route,
+                                                    Screens.Stats.route
+                                                )
 
-                                        if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
-                                            val direction = if (targetIndex > initialIndex) {
-                                                AnimatedContentTransitionScope.SlideDirection.Left
-                                            } else {
-                                                AnimatedContentTransitionScope.SlideDirection.Right
+                                                val shouldShowBlurBackground = remember(navBackStackEntry) {
+                                                    isTransparentTopBarScreen
+                                                }
+
+                                                val scrimColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
+                                                val currentScrollBehavior = if (isTransparentTopBarScreen) searchBarScrollBehavior else topAppBarScrollBehavior
+
+                                                Box(
+                                                    modifier = Modifier.offset {
+                                                        IntOffset(
+                                                            x = 0,
+                                                            y = currentScrollBehavior.state.heightOffset.toInt()
+                                                        )
+                                                    }
+                                                ) {
+                                                    // Gradient shadow background
+                                                    if (shouldShowBlurBackground) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(AppBarHeight + with(LocalDensity.current) {
+                                                                    WindowInsets.systemBars.getTop(LocalDensity.current).toDp()
+                                                                })
+                                                                .background(
+                                                                    Brush.verticalGradient(
+                                                                        colors = listOf(
+                                                                            scrimColor.copy(alpha = 0.9f),
+                                                                            scrimColor.copy(alpha = 0.72f),
+                                                                            scrimColor.copy(alpha = 0.36f),
+                                                                            Color.Transparent
+                                                                        )
+                                                                    )
+                                                                )
+                                                        )
+                                                    }
+
+                                                    TopAppBar(
+                                                        windowInsets = WindowInsets.safeDrawing.only((if(useRail) {
+                                                            WindowInsetsSides.Right
+                                                        } else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top),
+                                                        title = {
+                                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                                // app icon
+                                                                Image(
+                                                                    painter = painterResource(id = R.drawable.auralis_favicon),
+                                                                    contentDescription = "Auralis logo",
+                                                                    modifier = Modifier
+                                                                        .size(35.dp)
+                                                                        .padding(end = 6.dp)
+                                                                )
+
+                                                                Text(
+                                                                    text = stringResource(R.string.app_name),
+                                                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                            }
+                                                        },
+
+                                                        actions = {
+                                                            Row(
+                                                                modifier = Modifier
+                                                                    .padding(end = 8.dp)
+                                                                    .liquidGlass(RoundedCornerShape(50))
+                                                                    .padding(horizontal = 2.dp)
+                                                            ) {
+                                                                IconButton(onClick = { onActiveChange(true) }) {
+                                                                    Icon(
+                                                                        painter = painterResource(R.drawable.search),
+                                                                        contentDescription = stringResource(R.string.search)
+                                                                    )
+                                                                }
+
+                                                                IconButton(onClick = { navController.navigate("settings") }) {
+                                                                    Icon(
+                                                                        painter = painterResource(R.drawable.settings),
+                                                                        contentDescription = "Settings",
+                                                                        modifier = Modifier.size(24.dp)
+                                                                    )
+                                                                }
+                                                            }
+                                                        },
+                                                        scrollBehavior = currentScrollBehavior,
+                                                        colors = TopAppBarDefaults.topAppBarColors(
+                                                            containerColor = if (isTransparentTopBarScreen) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                                                            scrolledContainerColor = if (isTransparentTopBarScreen) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                                                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                                                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    )
+                                                }
                                             }
-                                            slideIntoContainer(
-                                                towards = direction,
-                                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                            )
-                                        } else {
-                                            fadeIn(tween(300)) + slideInHorizontally(
-                                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                            ) { it / 2 }
+                                            AnimatedVisibility(
+                                                visible = active || navBackStackEntry?.destination?.route?.startsWith("search/") == true,
+                                                enter = fadeIn(animationSpec = tween(durationMillis = 300)),
+                                                exit = fadeOut(animationSpec = tween(durationMillis = 200))
+                                            ) {
+                                                TopSearch(
+                                                    query = query,
+                                                    onQueryChange = onQueryChange,
+                                                    onSearch = onSearch,
+                                                    active = active,
+                                                    onActiveChange = onActiveChange,
+                                                    placeholder = {
+                                                        Text(
+                                                            text = stringResource(
+                                                                when (searchSource) {
+                                                                    SearchSource.LOCAL -> R.string.search_library
+                                                                    SearchSource.ONLINE -> R.string.search_yt_music
+                                                                }
+                                                            ),
+                                                        )
+                                                    },
+                                                    leadingIcon = {
+                                                        IconButton(
+                                                            onClick = {
+                                                                when {
+                                                                    active -> onActiveChange(false)
+                                                                    !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } -> {
+                                                                        navController.navigateUp()
+                                                                    }
+
+                                                                    else -> onActiveChange(true)
+                                                                }
+                                                            },
+                                                            onLongClick = {
+                                                                when {
+                                                                    active -> {}
+                                                                    !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } -> {
+                                                                        navController.backToMain()
+                                                                    }
+                                                                    else -> {}
+                                                                }
+                                                            },
+                                                        ) {
+                                                            Icon(
+                                                                painterResource(
+                                                                    if (active ||
+                                                                        !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }
+                                                                    ) {
+                                                                        R.drawable.arrow_back
+                                                                    } else {
+                                                                        R.drawable.search
+                                                                    },
+                                                                ),
+                                                                contentDescription = if (active || !navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) "Back" else "Search",
+                                                            )
+                                                        }
+                                                    },
+                                                    trailingIcon = {
+                                                        Row {
+                                                            if (active) {
+                                                                if (query.text.isNotEmpty()) {
+                                                                    IconButton(
+                                                                        onClick = {
+                                                                            onQueryChange(
+                                                                                TextFieldValue(
+                                                                                    ""
+                                                                                )
+                                                                            )
+                                                                        },
+                                                                    ) {
+                                                                        Icon(
+                                                                            painter = painterResource(R.drawable.close),
+                                                                            contentDescription = "Clear search",
+                                                                        )
+                                                                    }
+                                                                }
+                                                                IconButton(
+                                                                    onClick = {
+                                                                        searchSource =
+                                                                            if (searchSource == SearchSource.ONLINE) SearchSource.LOCAL else SearchSource.ONLINE
+                                                                    },
+                                                                ) {
+                                                                    Icon(
+                                                                        painter = painterResource(
+                                                                            when (searchSource) {
+                                                                                SearchSource.LOCAL -> R.drawable.library_music
+                                                                                SearchSource.ONLINE -> R.drawable.language
+                                                                            },
+                                                                        ),
+                                                                        contentDescription = "Toggle search source",
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier =
+                                                        Modifier
+                                                            .focusRequester(searchBarFocusRequester)
+                                                            .let { with(this@BoxWithConstraints) { it.align(Alignment.TopCenter) } },
+                                                    focusRequester = searchBarFocusRequester,
+                                                    colors = if (pureBlack && active) {
+                                                        SearchBarDefaults.colors(
+                                                            containerColor = Color.Black,
+                                                            dividerColor = Color.DarkGray,
+                                                            inputFieldColors = TextFieldDefaults.colors(
+                                                                focusedTextColor = Color.White,
+                                                                unfocusedTextColor = Color.Gray,
+                                                                focusedContainerColor = Color.Transparent,
+                                                                unfocusedContainerColor = Color.Transparent,
+                                                                cursorColor = Color.White,
+                                                                focusedIndicatorColor = Color.Transparent,
+                                                                unfocusedIndicatorColor = Color.Transparent,
+                                                            )
+                                                        )
+                                                    } else {
+                                                        SearchBarDefaults.colors(
+                                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                                        )
+                                                    }
+                                                ) {
+                                                    Crossfade(
+                                                        targetState = searchSource,
+                                                        label = "",
+                                                        modifier =
+                                                            Modifier
+                                                                .fillMaxSize()
+                                                                .padding(bottom = if(!playerBottomSheetState.isDismissed) MiniPlayerHeight else 0.dp)
+                                                                .navigationBarsPadding(),
+                                                    ) { searchSource ->
+                                                        when (searchSource) {
+                                                            SearchSource.LOCAL ->
+                                                                LocalSearchScreen(
+                                                                    query = query.text,
+                                                                    navController = navController,
+                                                                    onDismiss = { onActiveChange(false) },
+                                                                    pureBlack = pureBlack,
+                                                                )
+
+                                                            SearchSource.ONLINE ->
+                                                                OnlineSearchScreen(
+                                                                    query = query.text,
+                                                                    onQueryChange = onQueryChange,
+                                                                    navController = navController,
+                                                                    onSearch = {
+                                                                        navController.navigate(
+                                                                            "search/${
+                                                                                URLEncoder.encode(
+                                                                                    it,
+                                                                                    "UTF-8"
+                                                                                )
+                                                                            }"
+                                                                        )
+                                                                        if (!pauseSearchHistory) {
+                                                                            database.query {
+                                                                                insert(SearchHistory(query = it))
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    onDismiss = { onActiveChange(false) },
+                                                                    pureBlack = pureBlack
+                                                                )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     },
-                                    exitTransition = {
-                                        val initialIndex = navigationItems.indexOfFirst { it.route == initialState.destination.route }
-                                        val targetIndex = navigationItems.indexOfFirst { it.route == targetState.destination.route }
+                                    bottomBar = {
+                                        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+                                            Box {
+                                                BottomSheetPlayer(
+                                                    state = playerBottomSheetState,
+                                                    navController = navController,
+                                                    pureBlack = pureBlack
+                                                )
 
-                                        if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
-                                            val direction = if (targetIndex > initialIndex) {
-                                                AnimatedContentTransitionScope.SlideDirection.Left
-                                            } else {
-                                                AnimatedContentTransitionScope.SlideDirection.Right
+                                                if(useRail) return@Box
+
+                                                val navSlideDistance =
+                                                    bottomInset + floatingBarsBottomPadding + navVisibleHeight
+
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .height(navSlideDistance)
+                                                            .offset {
+                                                                if (bottomNavigationBarHeight == 0.dp) {
+                                                                    IntOffset(
+                                                                        x = 0,
+                                                                        y = navSlideDistance.roundToPx(),
+                                                                    )
+                                                                } else {
+                                                                    val slideOffset =
+                                                                        navSlideDistance *
+                                                                                playerBottomSheetState.progress.coerceIn(
+                                                                                    0f,
+                                                                                    1f,
+                                                                                )
+                                                                    val hideOffset =
+                                                                        navSlideDistance *
+                                                                                (1 - bottomNavigationBarHeight / navVisibleHeight)
+                                                                    IntOffset(
+                                                                        x = 0,
+                                                                        y = (slideOffset + hideOffset).roundToPx(),
+                                                                    )
+                                                                }
+                                                            },
+                                                ) {
+                                                    LiquidNavigationBar(
+                                                        modifier = Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .padding(
+                                                                start = 16.dp,
+                                                                end = 16.dp,
+                                                                bottom = bottomInset + floatingBarsBottomPadding,
+                                                            )
+                                                            .fillMaxWidth()
+                                                            .height(navVisibleHeight),
+                                                        items = navigationItems,
+                                                        currentRoute = currentRoute,
+                                                        showLabels = !slimNav,
+                                                        onTabSelected = { screen ->
+                                                            val isSelected = navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+
+                                                            if (screen.route == Screens.Search.route) {
+                                                                onActiveChange(true)
+                                                            } else if (isSelected) {
+                                                                navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
+                                                                coroutineScope.launch {
+                                                                    searchBarScrollBehavior.state.resetHeightOffset()
+                                                                }
+                                                            } else {
+                                                                navController.navigate(screen.route) {
+                                                                    popUpTo(navController.graph.startDestinationId) {
+                                                                        saveState = true
+                                                                    }
+                                                                    launchSingleTop = true
+                                                                    restoreState = true
+                                                                }
+                                                            }
+                                                        }
+                                                    )
+
+                                                }
                                             }
-                                            slideOutOfContainer(
-                                                towards = direction,
-                                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                            )
-                                        } else {
-                                            fadeOut(tween(300)) + slideOutHorizontally(
-                                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                            ) { -it / 2 }
                                         }
                                     },
-                                     popEnterTransition = {
-                                         val initialIndex = navigationItems.indexOfFirst { it.route == initialState.destination.route }
-                                         val targetIndex = navigationItems.indexOfFirst { it.route == targetState.destination.route }
-
-                                         if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
-                                             val direction = if (targetIndex > initialIndex) {
-                                                 AnimatedContentTransitionScope.SlideDirection.Left
-                                             } else {
-                                                 AnimatedContentTransitionScope.SlideDirection.Right
-                                             }
-                                             slideIntoContainer(
-                                                 towards = direction,
-                                                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                             )
-                                         } else {
-                                             fadeIn(tween(300)) + slideInHorizontally(
-                                                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                             ) { -it / 2 }
-                                         }
-                                     },
-                                     popExitTransition = {
-                                         val initialIndex = navigationItems.indexOfFirst { it.route == initialState.destination.route }
-                                         val targetIndex = navigationItems.indexOfFirst { it.route == targetState.destination.route }
-
-                                         if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
-                                             val direction = if (targetIndex > initialIndex) {
-                                                 AnimatedContentTransitionScope.SlideDirection.Left
-                                             } else {
-                                                 AnimatedContentTransitionScope.SlideDirection.Right
-                                             }
-                                             slideOutOfContainer(
-                                                 towards = direction,
-                                                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                             )
-                                         } else {
-                                             fadeOut(tween(300)) + slideOutHorizontally(
-                                                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-                                             ) { it / 2 }
-                                         }
-                                     },
-                                    modifier = Modifier.nestedScroll(
-                                        if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
-                                            navBackStackEntry?.destination?.route?.startsWith("search/") == true
-                                        ) {
-                                            searchBarScrollBehavior.nestedScrollConnection
-                                        } else {
-                                            topAppBarScrollBehavior.nestedScrollConnection
-                                        }
-                                    )
+                                    modifier = Modifier.fillMaxSize()
                                 ) {
-                                    navigationBuilder(
-                                        navController,
-                                        topAppBarScrollBehavior,
-                                    )
+                                    // Everything in here is what the floating glass bars refract.
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .then(
+                                                if (glassEnabled && supportsGlassBlur && !isWebScreen) {
+                                                    Modifier.layerBackdrop(glassBackdrop)
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                            .ambientBackground(pureBlack)
+                                    ) {
+                                        NavHost(
+                                            navController = navController,
+                                            startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
+                                                NavigationTab.HOME -> Screens.Home
+                                                NavigationTab.LIBRARY -> Screens.Library
+                                                else -> Screens.Home
+                                            }.route,
+                                            enterTransition = {
+                                                NavTransitions.enter(direction = navDirection(isPop = false))
+                                            },
+                                            exitTransition = {
+                                                NavTransitions.exit(direction = navDirection(isPop = false))
+                                            },
+                                            popEnterTransition = {
+                                                NavTransitions.enter(direction = navDirection(isPop = true))
+                                            },
+                                            popExitTransition = {
+                                                NavTransitions.exit(direction = navDirection(isPop = true))
+                                            },
+                                            modifier = Modifier.nestedScroll(
+                                                if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
+                                                    navBackStackEntry?.destination?.route?.startsWith("search/") == true
+                                                ) {
+                                                    searchBarScrollBehavior.nestedScrollConnection
+                                                } else {
+                                                    topAppBarScrollBehavior.nestedScrollConnection
+                                                }
+                                            )
+                                        ) {
+                                            navigationBuilder(
+                                                navController,
+                                                topAppBarScrollBehavior,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1505,6 +1469,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /** 1 when the new screen comes in from the right, -1 when it comes in from the left. */
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.navDirection(isPop: Boolean): Int {
+        val from = Screens.MainScreens.indexOfFirst { it.route == initialState.destination.route }
+        val to = Screens.MainScreens.indexOfFirst { it.route == targetState.destination.route }
+        return when {
+            from >= 0 && to >= 0 -> if (to > from) 1 else -1
+            isPop -> -1
+            else -> 1
         }
     }
 
@@ -1583,6 +1558,26 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Some phones hold apps at 60 Hz unless they ask for more. Battery saver still wins. */
+    private fun preferHighestRefreshRate() {
+        val display =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+        val current = display.mode
+        val fastest =
+            display.supportedModes
+                .filter {
+                    it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate }
+                ?: return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
 
     @SuppressLint("ObsoleteSdkInt")

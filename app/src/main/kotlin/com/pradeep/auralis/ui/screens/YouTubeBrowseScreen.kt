@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.screens
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -269,6 +270,7 @@ fun YouTubeBrowseScreen(
     }
 
     TopAppBar(
+        colors = glassTopAppBarColors(),
         title = { Text(browseResult?.title.orEmpty()) },
         navigationIcon = {
             IconButton(

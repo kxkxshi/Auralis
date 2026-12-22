@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import android.net.Uri
 import android.content.Intent
 import android.widget.Toast
@@ -69,8 +70,10 @@ fun CustomizeBackground(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = glassTopAppBarColors(),
                 title = { Text(stringResource(R.string.customize_background_title)) },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {

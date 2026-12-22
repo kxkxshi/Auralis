@@ -6,6 +6,7 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
@@ -408,6 +409,7 @@ fun PoTokenScreen(
     }
 
     TopAppBar(
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.po_token_generation)) },
         navigationIcon = {
             IconButton(

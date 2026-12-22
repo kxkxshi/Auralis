@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.constants.LiquidGlassKey
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
@@ -170,6 +172,7 @@ fun AppearanceSettings(
             defaultValue = PlayerBackgroundStyle.COLORING,
         )
     val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
+    val (liquidGlass, onLiquidGlassChange) = rememberPreference(LiquidGlassKey, defaultValue = true)
     val (disableBlur, onDisableBlurChange) = rememberPreference(DisableBlurKey, defaultValue = true)
     val (useSystemFont, onUseSystemFontChange) = rememberPreference(UseSystemFontKey, defaultValue = false)
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(
@@ -374,6 +377,14 @@ fun AppearanceSettings(
                 onCheckedChange = onPureBlackChange,
             )
         }
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.liquid_glass)) },
+            description = stringResource(R.string.liquid_glass_desc),
+            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+            checked = liquidGlass,
+            onCheckedChange = onLiquidGlassChange,
+        )
 
         SwitchPreference(
             title = { Text(stringResource(R.string.disable_blur)) },
@@ -911,6 +922,7 @@ fun AppearanceSettings(
     }
 
     TopAppBar(
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.appearance)) },
         navigationIcon = {
             IconButton(
