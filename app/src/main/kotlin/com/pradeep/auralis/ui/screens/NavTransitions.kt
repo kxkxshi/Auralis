@@ -24,12 +24,15 @@ object NavTransitions {
             visibilityThreshold = IntOffset.VisibilityThreshold,
         )
 
+    val fadeInSpec = tween<Float>(durationMillis = 200, delayMillis = 50)
+    val fadeOutSpec = tween<Float>(durationMillis = 110)
+
     /** @param direction 1 when moving forward (or to a tab on the right), -1 when moving back */
     fun enter(direction: Int): EnterTransition =
-        fadeIn(tween(durationMillis = 200, delayMillis = 50)) +
+        fadeIn(fadeInSpec) +
             slideInHorizontally(glide) { width -> direction * width / 6 }
 
     fun exit(direction: Int): ExitTransition =
-        fadeOut(tween(durationMillis = 110)) +
+        fadeOut(fadeOutSpec) +
             slideOutHorizontally(glide) { width -> -direction * width / 10 }
 }

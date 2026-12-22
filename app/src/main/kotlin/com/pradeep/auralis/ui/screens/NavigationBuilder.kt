@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens
 
+import com.pradeep.auralis.ui.component.MainTabsState
+import com.pradeep.auralis.ui.component.MainTabSlot
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -89,24 +91,28 @@ import com.pradeep.auralis.ui.utils.ShowMediaInfo
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 
+/** The screen behind each main tab. The nav graph only holds a slot for it, see [MainTabsState]. */
+@Composable
+fun MainTabScreen(
+    route: String,
+    navController: NavHostController,
+) {
+    when (route) {
+        Screens.Home.route -> HomeScreen(navController)
+        Screens.Stats.route -> StatsScreen(navController)
+        Screens.History.route -> HistoryScreen(navController)
+        Screens.Library.route -> LibraryScreen(navController)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 fun NavGraphBuilder.navigationBuilder(
     navController: NavHostController,
     scrollBehavior: TopAppBarScrollBehavior,
+    mainTabs: MainTabsState,
 ) {
-    composable(Screens.Home.route) {
-        HomeScreen(navController)
-    }
-    composable(
-        Screens.Library.route,
-    ) {
-        LibraryScreen(navController)
-    }
-    composable("history") {
-        HistoryScreen(navController)
-    }
-    composable("stats") {
-        StatsScreen(navController)
+    mainTabs.tabs.forEach { tab ->
+        composable(tab.route!!) { MainTabSlot(mainTabs, tab) }
     }
     composable("year_in_music") {
         YearInMusicScreen(navController)

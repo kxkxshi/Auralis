@@ -8,6 +8,17 @@
 
 package com.pradeep.auralis.ui.component
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.draw.drawBehind
 import androidx.activity.compose.BackHandler
@@ -39,7 +50,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -62,6 +72,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Bottom Sheet
+ *
+ * [keepContent] leaves [content] composed while the sheet is closed, so opening it only has to move
+ * it. The content must then pause its own animations while [BottomSheetState.isContentVisible] is
+ * false.
+ *
  * Modified from [ViMusic](https://github.com/vfsfitvnm/ViMusic)
  */
 @Composable
@@ -71,6 +86,7 @@ fun BottomSheet(
     backgroundColor: Color,
     backgroundAlpha: () -> Float = { 1f },
     onDismiss: (() -> Unit)? = null,
+    keepContent: Boolean = false,
     collapsedContent: @Composable BoxScope.() -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -86,12 +102,10 @@ fun BottomSheet(
                 IntOffset(x = 0, y = y)
             }
             .bottomSheetDraggable(state, onDismiss)
-            .clip(
-                RoundedCornerShape(
-                    topStart = if (!state.isExpanded) 32.dp else 0.dp,
-                    topEnd = if (!state.isExpanded) 32.dp else 0.dp,
-                ),
-            ).drawBehind {
+            .graphicsLayer {
+                clip = true
+                shape = if (state.isExpanded) RectangleShape else SheetShape
+            }.drawBehind {
                 // Read here rather than while composing, so dragging the sheet only redraws it.
                 if (backgroundColor.isSpecified) {
                     drawRect(
@@ -101,26 +115,42 @@ fun BottomSheet(
                 }
             },
     ) {
-        if (!state.isCollapsed && !state.isDismissed) {
-            BackHandler(onBack = state::collapseSoft)
-        }
+        SheetBackHandler(state)
 
-        if (!state.isCollapsed) {
+        val composeContent by remember(state, keepContent) { derivedStateOf { keepContent || state.isOpen } }
+        if (composeContent) {
             BoxWithConstraints(
                 modifier =
                 Modifier
                     .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            if (state.isContentVisible) placeable.place(0, 0)
+                        }
+                    }
                     .graphicsLayer {
                         alpha = ((state.progress - 0.25f) * 4).coerceIn(0f, 1f)
+                        // Fade what is drawn directly, without a full-screen buffer in between.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                     },
                 content = content,
             )
         }
 
-        if (!state.isExpanded && (onDismiss == null || !state.isDismissed)) {
+        val composeCollapsedContent by remember(state, keepContent, onDismiss == null) {
+            derivedStateOf { (keepContent || !state.isExpanded) && (onDismiss == null || !state.isDismissed) }
+        }
+        if (composeCollapsedContent) {
             Box(
                 modifier =
                 Modifier
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            if (state.isCollapsedContentVisible) placeable.place(0, 0)
+                        }
+                    }
                     .graphicsLayer {
                         alpha = 1f - (state.progress * 4).coerceAtMost(1f)
                     }.clickable(
@@ -135,14 +165,47 @@ fun BottomSheet(
     }
 }
 
+/**
+ * Rounded at the top only, for anything that reaches the bottom of the screen.
+ *
+ * It is an evenly rounded rectangle whose lower corners lie below the edge. The GPU can clip to that
+ * by itself, while a shape with two different kinds of corner is drawn as a mask by the CPU and
+ * uploaded again on every frame.
+ */
+object SheetShape : Shape {
+    private val radius = 32.dp
+
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val radiusPx = with(density) { radius.toPx() }
+        return Outline.Rounded(
+            RoundRect(0f, 0f, size.width, size.height + radiusPx, CornerRadius(radiusPx)),
+        )
+    }
+}
+
+/** In its own function so that opening and closing the sheet doesn't recompose the sheet. */
+@Composable
+private fun SheetBackHandler(state: BottomSheetState) {
+    if (!state.isCollapsed && !state.isDismissed) {
+        BackHandler(onBack = state::collapseSoft)
+    }
+}
+
 @Stable
 class BottomSheetState(
     draggableState: DraggableState,
     private val coroutineScope: CoroutineScope,
     private val animatable: Animatable<Dp, AnimationVector1D>,
     private val onAnchorChanged: (Int) -> Unit,
-    val collapsedBound: Dp,
+    collapsedBound: Dp,
 ) : DraggableState by draggableState {
+    var collapsedBound by mutableStateOf(collapsedBound)
+        internal set
+
     val dismissedBound: Dp
         get() = animatable.lowerBound!!
 
@@ -156,7 +219,25 @@ class BottomSheetState(
     }
 
     val isCollapsed by derivedStateOf {
-        value == collapsedBound
+        value == this.collapsedBound
+    }
+
+    /** True from the moment the sheet starts to open until it is closed again. */
+    val isOpen by derivedStateOf {
+        value > this.collapsedBound
+    }
+
+    /**
+     * True once the sheet has opened far enough for its content to fade in. The margin also keeps the
+     * content idle when the closed sheet itself moves, such as when the navigation bar slides away.
+     */
+    val isContentVisible by derivedStateOf {
+        value > this.collapsedBound + 100.dp
+    }
+
+    /** False once the closed bar has faded out, so that its glass isn't blurred for nothing. */
+    val isCollapsedContentVisible by derivedStateOf {
+        progress < 0.25f
     }
 
     val isExpanded by derivedStateOf {
@@ -164,7 +245,7 @@ class BottomSheetState(
     }
 
     val progress by derivedStateOf {
-        1f - (animatable.upperBound!! - animatable.value) / (animatable.upperBound!! - collapsedBound)
+        1f - (animatable.upperBound!! - animatable.value) / (animatable.upperBound!! - this.collapsedBound)
     }
 
     fun collapse(animationSpec: AnimationSpec<Dp>) {
@@ -326,7 +407,7 @@ fun rememberBottomSheetState(
             Animatable(0.dp, Dp.VectorConverter)
         }
 
-    return remember(dismissedBound, expandedBound, collapsedBound, coroutineScope) {
+    val state = remember(dismissedBound, expandedBound, coroutineScope) {
         val initialValue =
             when (previousAnchor) {
                 EXPANDED_ANCHOR -> expandedBound
@@ -353,6 +434,17 @@ fun rememberBottomSheetState(
             collapsedBound = collapsedBound,
         )
     }
+
+    // Moving the closed position keeps the same state, so whatever holds it isn't rebuilt.
+    if (state.collapsedBound != collapsedBound) {
+        state.collapsedBound = collapsedBound
+        if (previousAnchor == COLLAPSED_ANCHOR) {
+            coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                animatable.animateTo(collapsedBound, BottomSheetAnimationSpec)
+            }
+        }
+    }
+    return state
 }
 
 @Composable
