@@ -157,6 +157,7 @@ fun MusicTogetherScreen(
         }
     val isCreatingSessionLoading =
         when (val state = sessionState) {
+            TogetherSessionState.StartingOnline -> true
             is TogetherSessionState.Hosting -> state.roomState == null
             is TogetherSessionState.HostingOnline -> state.roomState == null
             else -> false
@@ -1285,10 +1286,11 @@ private fun StatusCard(
                     Text(
                         text = when (state) {
                             TogetherSessionState.Idle -> stringResource(R.string.together_idle)
+                            TogetherSessionState.StartingOnline -> stringResource(R.string.together_starting_online)
                             is TogetherSessionState.Hosting -> stringResource(R.string.together_hosting)
                             is TogetherSessionState.HostingOnline -> stringResource(R.string.together_hosting)
                             is TogetherSessionState.Joining -> stringResource(R.string.together_joining)
-                            is TogetherSessionState.JoiningOnline -> stringResource(R.string.together_joining)
+                            is TogetherSessionState.JoiningOnline -> stringResource(R.string.together_joining_online)
                             is TogetherSessionState.Joined ->
                                 if (isWaitingApproval) {
                                     stringResource(R.string.together_waiting_approval)

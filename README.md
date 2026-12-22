@@ -62,6 +62,16 @@ To install a release APK:
 
 Only install APKs from sources you trust. To receive future updates as an in-place install, each release must use the same application ID and signing key.
 
+### Announcing an update
+
+The app reads [`update.json`](update.json) from the `main` branch each time it opens. If `versionCode` there is higher than the installed app's, it shows an "Update available" pop-up whose Download button opens `downloadUrl`.
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
+2. Run the **Release APK** workflow from the Actions tab. It builds the signed `Auralis.apk` and saves it as a draft release. Test it, then publish the release. The [download page](https://github.com/kxkxshi/Auralis-Play) always serves the newest one.
+3. Last, set the same `versionCode` and `versionName` in `update.json` (optionally with `notes`) and push to `main`.
+
+The workflow needs four repository secrets: `KEYSTORE_BASE64` (the keystore file, base64-encoded), `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a private backup of the keystore: without it, nobody can update an installed copy.
+
 ## For developers
 
 Auralis is an Android project written in Kotlin. The app uses Jetpack Compose, Material 3, AndroidX Media3, Room, Hilt, and Ktor.
@@ -85,8 +95,6 @@ Ideas, bug reports, and pull requests are welcome:
 Please include the device model, Android version, app version, and clear reproduction steps when reporting a problem. Never post account credentials, private tokens, or personal data in an issue.
 
 ## Credits, license, and independence
-
-Auralis is an independent community fork based on [Velune](https://github.com/nikhilvishwakarma00/Velune). It is not the official Velune project and is not affiliated with YouTube, Google, or any music rights holder. Music and other media remain the property of their respective owners.
 
 This repository is licensed under **GPL-3.0**. See [LICENSE](LICENSE) and retain the original copyright and license notices when redistributing or modifying the project.
 
