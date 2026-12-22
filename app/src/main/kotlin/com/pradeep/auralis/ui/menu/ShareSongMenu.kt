@@ -255,15 +255,27 @@ private fun ShareSongMenu(
             onClick = {
                 share(ShareCardRenderer::renderStory) { uri ->
                     ShareCardSender.sendToSnapchat(context, uri, mediaMetadata.id).also { opened ->
-                        if (!opened) {
-                            Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
-                        }
+                        val message = if (opened) R.string.snapchat_link_copied else R.string.snapchat_not_installed
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                     }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.share_to_snapchat))
+        }
+
+        OutlinedButton(
+            onClick = {
+                if (ShareCardSender.sendLinkToSnapchat(context, mediaMetadata.id)) {
+                    onDismiss()
+                } else {
+                    Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.share_link_to_snapchat))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
