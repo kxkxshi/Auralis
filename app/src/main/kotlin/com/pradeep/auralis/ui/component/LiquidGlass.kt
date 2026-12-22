@@ -16,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -24,36 +23,43 @@ import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
-import com.kyant.backdrop.BackdropEffectScope
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * The recorded screen content that [liquidGlass] refracts.
@@ -61,7 +67,7 @@ import kotlinx.coroutines.flow.filterIsInstance
  * Only provide this to composables drawn on top of the recorded content. A glass surface inside
  * the content it samples would draw itself recursively, so content uses [glassPanel] instead.
  */
-val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
 /** Whether the user has the liquid glass look turned on. */
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { true }
@@ -81,7 +87,7 @@ private val ColorScheme.isDark: Boolean
  */
 @Composable
 fun Modifier.liquidGlass(
-    shape: CornerBasedShape,
+    shape: Shape,
     blurRadius: Dp = 10.dp,
     refractionHeight: Dp = 16.dp,
     refractionAmount: Dp = 32.dp,
@@ -102,30 +108,18 @@ fun Modifier.liquidGlass(
         } else {
             Color.White.copy(alpha = 0.6f)
         }
-    val shapeProvider = remember(shape) { { shape } }
-    val effects: BackdropEffectScope.() -> Unit =
-        remember(blurRadius, refractionHeight, refractionAmount) {
-            {
-                vibrancy()
-                blur(blurRadius.toPx())
-                // Does nothing below Android 13, where runtime shaders are unavailable.
-                lens(refractionHeight.toPx(), refractionAmount.toPx())
-            }
-        }
-
-    return this.drawBackdrop(
-        backdrop = backdrop,
-        shape = shapeProvider,
-        effects = effects,
-        shadow = FloatingShadow,
-        onDrawSurface = {
+    return this
+        .dropShadow(shape, FloatingShadow)
+        .clip(shape)
+        .drawBlurredBackdrop(backdrop, blurRadius, refractionHeight, refractionAmount)
+        .drawBehind {
             drawRect(tint)
             drawRect(GlassSheen)
-        },
-    )
+        }
+        .border(glassBorder(), shape)
 }
 
-private val FloatingShadow = { Shadow(radius = 20.dp, color = Color.Black.copy(alpha = 0.22f)) }
+private val FloatingShadow = Shadow(radius = 20.dp, color = Color.Black.copy(alpha = 0.22f))
 
 private val GlassSheen =
     Brush.verticalGradient(
@@ -205,28 +199,41 @@ fun Modifier.ambientBackground(pureBlack: Boolean): Modifier {
             label = "ambientBottom",
         )
 
+    // Three full-screen gradients are slow to repaint on every frame of a scroll, so paint them once
+    // on a tiny image and stretch it. Half-float colours keep the stretched gradient free of bands.
     return drawWithCache {
-        fun pool(color: Color, x: Float, y: Float, radius: Float) =
-            Brush.radialGradient(
-                0f to color,
-                0.5f to color.copy(alpha = color.alpha * 0.35f),
-                1f to color.copy(alpha = 0f),
-                center = Offset(size.width * x, size.height * y),
-                radius = size.maxDimension * radius,
+        val smallSize =
+            Size(
+                ceil(size.width / AMBIENT_DOWNSCALE).coerceAtLeast(1f),
+                ceil(size.height / AMBIENT_DOWNSCALE).coerceAtLeast(1f),
+            )
+        val image = ImageBitmap(smallSize.width.toInt(), smallSize.height.toInt(), ImageBitmapConfig.F16)
+
+        fun DrawScope.drawPool(color: Color, x: Float, y: Float, radius: Float) =
+            drawRect(
+                Brush.radialGradient(
+                    0f to color,
+                    0.5f to color.copy(alpha = color.alpha * 0.35f),
+                    1f to color.copy(alpha = 0f),
+                    center = Offset(size.width * x, size.height * y),
+                    radius = size.maxDimension * radius,
+                ),
             )
 
-        val pools =
-            listOf(
-                pool(top.value, 0.05f, 0.0f, 0.55f),
-                pool(side.value, 1.05f, 0.28f, 0.42f),
-                pool(bottom.value, 0.35f, 1.05f, 0.5f),
-            )
-        onDrawBehind {
+        CanvasDrawScope().draw(this, layoutDirection, Canvas(image), smallSize) {
             drawRect(baseColor.value)
-            pools.forEach { drawRect(it) }
+            drawPool(top.value, 0.05f, 0.0f, 0.55f)
+            drawPool(side.value, 1.05f, 0.28f, 0.42f)
+            drawPool(bottom.value, 0.35f, 1.05f, 0.5f)
+        }
+        val fullSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
+        onDrawBehind {
+            drawImage(image, dstSize = fullSize, filterQuality = FilterQuality.Low)
         }
     }
 }
+
+private const val AMBIENT_DOWNSCALE = 16f
 
 /**
  * Holds the app and frosts it while a menu or sheet is open on top.
@@ -245,17 +252,33 @@ fun FrostedWhileCovered(
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "overlayFrost",
         )
+    val sharp = rememberGraphicsLayer()
+    val frosted = rememberGraphicsLayer()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer {
-                val radius = progress.value * 24.dp.toPx()
-                renderEffect = if (radius >= 1f) BlurEffect(radius, radius, TileMode.Clamp) else null
+            .drawWithCache {
+                val radius = 24.dp.toPx() / FROST_DOWNSCALE
+                frosted.renderEffect = if (canFrost) BlurEffect(radius, radius, TileMode.Clamp) else null
+                onDrawWithContent {
+                    val amount = progress.value.coerceIn(0f, 1f)
+                    if (amount == 0f) {
+                        drawContent()
+                    } else {
+                        sharp.record { this@onDrawWithContent.drawContent() }
+                        if (amount < 1f) drawLayer(sharp)
+                        frosted.alpha = amount
+                        drawDownscaled(frosted, FROST_DOWNSCALE) { drawLayer(sharp) }
+                    }
+                }
             },
     ) {
         content()
     }
 }
+
+/** The frost fades in at a fixed strength on a small copy; growing a full-screen blur drops frames. */
+private const val FROST_DOWNSCALE = 8f
 
 /** Container colour for sheets that sit over an app frosted by [FrostedWhileCovered]. */
 @Composable
@@ -293,7 +316,7 @@ fun GlassSheetTheme(content: @Composable () -> Unit) {
 fun FrostBehindDialog() {
     if (!LocalLiquidGlassEnabled.current || !supportsGlassBlur) return
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
-    SideEffect {
+    LaunchedEffect(window) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             window.attributes = window.attributes.apply { blurBehindRadius = 48 }

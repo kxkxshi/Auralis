@@ -24,8 +24,6 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -194,6 +192,8 @@ import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.FrostedWhileCovered
 import com.pradeep.auralis.ui.component.LiquidNavigationBar
 import com.pradeep.auralis.ui.component.LocalGlassBackdrop
+import com.pradeep.auralis.ui.component.recordBackdrop
+import com.pradeep.auralis.ui.component.rememberGlassBackdrop
 import com.pradeep.auralis.ui.component.LocalLiquidGlassEnabled
 import com.pradeep.auralis.ui.component.TopSearch
 import com.pradeep.auralis.ui.component.ambientBackground
@@ -606,7 +606,7 @@ class MainActivity : ComponentActivity() {
 
                     val navigationItems = remember { Screens.MainScreens }
                     val glassEnabled by rememberPreference(LiquidGlassKey, defaultValue = true)
-                    val glassBackdrop = rememberLayerBackdrop()
+                    val glassBackdrop = rememberGlassBackdrop()
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
                     val isWebScreen = currentRoute == "login" || currentRoute == "settings/discord/login"
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
@@ -1367,7 +1367,7 @@ class MainActivity : ComponentActivity() {
                                             .fillMaxSize()
                                             .then(
                                                 if (glassEnabled && supportsGlassBlur && !isWebScreen) {
-                                                    Modifier.layerBackdrop(glassBackdrop)
+                                                    Modifier.recordBackdrop(glassBackdrop)
                                                 } else {
                                                     Modifier
                                                 }

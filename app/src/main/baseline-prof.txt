@@ -1,0 +1,11 @@
+# Code Android compiles ahead of time after installing, instead of interpreting it on first use.
+# Without this, the first scrolls and screen changes after an install or update stutter.
+# Compose ships rules for itself; these cover the app and the libraries that run while scrolling.
+Lcom/pradeep/auralis/**;
+HSPLcom/pradeep/auralis/MainActivity**->**(**)**
+HSPLcom/pradeep/auralis/ui/**->**(**)**
+HSPLcom/pradeep/auralis/viewmodels/**->**(**)**
+HSPLcom/pradeep/auralis/utils/**->**(**)**
+HSPLcom/pradeep/auralis/db/**->**(**)**
+HSPLcoil3/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**
