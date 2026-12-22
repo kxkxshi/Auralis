@@ -1,14 +1,13 @@
 package com.pradeep.auralis.share
 
-import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.core.content.FileProvider
-import com.pradeep.auralis.BuildConfig
-import com.pradeep.auralis.R
 import java.io.File
 
 object ShareCardSender {
@@ -28,15 +27,30 @@ object ShareCardSender {
     }
 
     /**
-     * Opens Snapchat with the picture. With a Snapchat client ID in the build, the snap also gets a
-     * tappable link to the song. Returns false when Snapchat can't be opened.
+     * Opens Snapchat with the picture and copies the song link, so it can be pasted with Snapchat's
+     * paperclip button. Snapchat no longer shows links that an app attaches to a picture, see
+     * https://github.com/Snapchat/creative-kit-sample/issues/80. Returns false when Snapchat can't
+     * be opened.
      */
     fun sendToSnapchat(context: Context, image: Uri, songId: String): Boolean {
-        val clientId = BuildConfig.SNAPCHAT_CLIENT_ID
-        if (clientId.isNotEmpty() && open(context, snapWithLink(context, image, songLink(songId), clientId))) {
-            return true
+        val opened = open(context, imageIntent(image).setPackage(SNAPCHAT_PACKAGE))
+        if (opened) {
+            context.getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText("", songLink(songId)))
         }
-        return open(context, imageIntent(image).setPackage(SNAPCHAT_PACKAGE))
+        return opened
+    }
+
+    /**
+     * Opens Snapchat with only the song link attached, using the address behind Snapchat's own web
+     * share button. Snapchat makes the picture itself. Returns false when nothing can open it.
+     */
+    fun sendLinkToSnapchat(context: Context, songId: String): Boolean {
+        val address = Uri.parse("https://www.snapchat.com/scan").buildUpon()
+            .appendQueryParameter("attachmentUrl", songLink(songId))
+            .build()
+        val intent = Intent(Intent.ACTION_VIEW, address)
+        return open(context, Intent(intent).setPackage(SNAPCHAT_PACKAGE)) || open(context, intent)
     }
 
     private fun open(context: Context, intent: Intent): Boolean = try {
@@ -44,29 +58,6 @@ object ShareCardSender {
         true
     } catch (_: ActivityNotFoundException) {
         false
-    }
-
-    /**
-     * Snapchat's Creative Kit intent, see https://github.com/Snapchat/creative-kit. That guide leaves
-     * out the link; "attachmentUrl" is the extra that Snapchat's own Android SDK (1.13.2) sends.
-     */
-    private fun snapWithLink(context: Context, image: Uri, link: String, clientId: String): Intent {
-        // Snapchat reports back through this. Nothing listens, because the app doesn't use the result.
-        val result = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent("${context.packageName}.SNAPCHAT_SHARE_RESULT").setPackage(context.packageName),
-            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        context.grantUriPermission(SNAPCHAT_PACKAGE, image, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return imageIntent(image)
-            .setPackage(SNAPCHAT_PACKAGE)
-            .setDataAndType(Uri.parse("snapchat://creativekit/preview"), "image/*")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra("CLIENT_ID", clientId)
-            .putExtra("CLIENT_APP_NAME", context.getString(R.string.app_name))
-            .putExtra("attachmentUrl", link)
-            .putExtra("RESULT_INTENT", result)
     }
 
     fun sendImage(context: Context, image: Uri, songId: String) {
