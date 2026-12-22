@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import androidx.compose.ui.graphics.Color
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.VeluneLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -66,8 +68,10 @@ fun ChangelogScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = glassTopAppBarColors(),
                 title = { Text(stringResource(R.string.changelog)) },
                 navigationIcon = {
                     IconButton(

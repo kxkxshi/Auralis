@@ -235,6 +235,7 @@ fun ThemeCreatorScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.theme_creator_title)) },

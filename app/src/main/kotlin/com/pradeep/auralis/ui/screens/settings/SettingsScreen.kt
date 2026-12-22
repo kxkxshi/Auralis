@@ -100,6 +100,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
+import com.pradeep.auralis.ui.component.glassBorder
+import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.App.Companion.forgetAccount
 import com.pradeep.auralis.BuildConfig
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
@@ -1117,9 +1119,9 @@ private fun EmptyResultsCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassPanel(RoundedCornerShape(28.dp)),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
@@ -1168,9 +1170,9 @@ private fun PremiumPermissionCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassPanel(RoundedCornerShape(28.dp)),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Box(
@@ -1181,7 +1183,7 @@ private fun PremiumPermissionCard(
                         colors = listOf(
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
                             MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f),
-                            MaterialTheme.colorScheme.surfaceContainerLow,
+                            Color.Transparent,
                         ),
                     ),
                 )
@@ -1352,7 +1354,8 @@ private fun SettingsQuickActionTile(
             .graphicsLayer { alpha = tileAlpha }
             .aspectRatio(1.45f),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+        border = glassBorder(),
         onClick = action.onClick,
         interactionSource = interactionSource,
     ) {
@@ -1363,7 +1366,7 @@ private fun SettingsQuickActionTile(
                     Brush.linearGradient(
                         colors = listOf(
                             action.accentColor.copy(alpha = 0.12f),
-                            MaterialTheme.colorScheme.surfaceContainerHighest,
+                            Color.Transparent,
                         ),
                     ),
                 )
@@ -1419,9 +1422,9 @@ private fun SettingsIntegrationsRow(
     if (integrations.isEmpty()) return
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassPanel(RoundedCornerShape(28.dp)),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
@@ -1485,7 +1488,8 @@ private fun IntegrationChip(
     Surface(
         modifier = modifier.scale(scale),
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+        border = glassBorder(),
         onClick = action.onClick,
         interactionSource = interactionSource,
     ) {
@@ -1535,11 +1539,9 @@ private fun PremiumSettingsSection(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
         )
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(20.dp)),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
@@ -1708,7 +1710,7 @@ private fun SettingsAccountCard(
         targetValue = if (isLoggedIn)
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
         else
-            MaterialTheme.colorScheme.surfaceContainerLow,
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
         animationSpec = androidx.compose.animation.core.tween(300),
         label = "accountCardColor",
     )
@@ -1720,6 +1722,7 @@ private fun SettingsAccountCard(
             .clickable(onClick = onAccountClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = cardColor),
+        border = glassBorder(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(

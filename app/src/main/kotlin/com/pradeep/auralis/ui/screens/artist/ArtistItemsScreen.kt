@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.screens.artist
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -288,6 +289,7 @@ fun ArtistItemsScreen(
     }
 
     TopAppBar(
+        colors = glassTopAppBarColors(),
         title = { Text(title) },
         navigationIcon = {
             IconButton(
