@@ -16,6 +16,12 @@ object ShareCardSender {
 
     fun songLink(songId: String) = "https://music.youtube.com/watch?v=$songId"
 
+    /**
+     * A page that opens the song in Auralis through `auralis://song?v=`, or offers the app when it
+     * isn't installed. Snapchat only accepts web links, and opens a YouTube link in YouTube.
+     */
+    fun openInAppLink(songId: String) = "https://kxkxshi.github.io/Auralis-Play/song/?v=$songId"
+
     /** Writes the card to the cache, not the gallery, and removes cards from earlier shares. */
     fun save(context: Context, bitmap: Bitmap): Uri {
         val now = System.currentTimeMillis()
@@ -36,7 +42,7 @@ object ShareCardSender {
         val opened = open(context, imageIntent(image).setPackage(SNAPCHAT_PACKAGE))
         if (opened) {
             context.getSystemService(ClipboardManager::class.java)
-                .setPrimaryClip(ClipData.newPlainText("", songLink(songId)))
+                .setPrimaryClip(ClipData.newPlainText("", openInAppLink(songId)))
         }
         return opened
     }
@@ -47,7 +53,7 @@ object ShareCardSender {
      */
     fun sendLinkToSnapchat(context: Context, songId: String): Boolean {
         val address = Uri.parse("https://www.snapchat.com/scan").buildUpon()
-            .appendQueryParameter("attachmentUrl", songLink(songId))
+            .appendQueryParameter("attachmentUrl", openInAppLink(songId))
             .build()
         val intent = Intent(Intent.ACTION_VIEW, address)
         return open(context, Intent(intent).setPackage(SNAPCHAT_PACKAGE)) || open(context, intent)
