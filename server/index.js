@@ -8,7 +8,7 @@ const { WebSocket, WebSocketServer } = require("ws");
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_GUESTS = 32;
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_MESSAGE_BYTES = 128 * 1024;
+const MAX_MESSAGE_BYTES = 1024 * 1024;
 const PROTOCOL_VERSION = 1;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -68,6 +68,14 @@ function makeWsUrl(request, publicUrl) {
     : new URL(`${protocol}://${request.headers.host || "localhost"}`);
   const wsProtocol = base.protocol === "https:" ? "wss:" : "ws:";
   return `${wsProtocol}//${base.host}/v1/together/ws`;
+}
+
+function parsePath(request) {
+  try {
+    return new URL(request.url, "http://localhost").pathname;
+  } catch {
+    return null;
+  }
 }
 
 function safeEqual(left, right) {
@@ -174,7 +182,11 @@ function createTogetherServer({ publicUrl } = {}) {
   }
 
   const server = http.createServer(async (request, response) => {
-    const path = new URL(request.url, "http://localhost").pathname;
+    const path = parsePath(request);
+    if (path === null) {
+      sendJson(response, 400, { ok: false, error: "Invalid request URL" });
+      return;
+    }
     if (request.method === "GET" && path === "/health") {
       sendJson(response, 200, { ok: true });
       return;
@@ -219,10 +231,11 @@ function createTogetherServer({ publicUrl } = {}) {
   });
 
   server.on("upgrade", (request, socket, head) => {
-    const path = new URL(request.url, "http://localhost").pathname;
+    const path = parsePath(request);
     if (path !== "/v1/together/ws") {
-      socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
-      socket.destroy();
+      const status = path === null ? "400 Bad Request" : "404 Not Found";
+      socket.on("error", () => socket.destroy());
+      socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
       return;
     }
     webSockets.handleUpgrade(request, socket, head, (ws) => {
@@ -231,7 +244,7 @@ function createTogetherServer({ publicUrl } = {}) {
   });
 
   function send(ws, value) {
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
   }
 
   function removeGuest(session, guest, reason, closeSocket = true) {
@@ -346,7 +359,23 @@ function createTogetherServer({ publicUrl } = {}) {
     }, 10_000);
     helloTimeout.unref();
 
+    // Without a listener, a bad frame or oversized message would end the process.
+    // The "close" event that follows does the cleanup.
+    ws.on("error", (error) => {
+      console.warn(`WebSocket error: ${error.message}`);
+    });
+
     ws.on("message", (data, isBinary) => {
+      try {
+        onMessage(data, isBinary);
+      } catch (error) {
+        console.error("Failed to handle message", error);
+        send(ws, { type: "server_error", sessionId: null, message: "Invalid message" });
+        ws.close(1008, "Invalid message");
+      }
+    });
+
+    function onMessage(data, isBinary) {
       if (isBinary) {
         ws.close(1003, "Text messages required");
         return;
@@ -355,6 +384,9 @@ function createTogetherServer({ publicUrl } = {}) {
       let message;
       try {
         message = JSON.parse(data.toString());
+        if (!message || typeof message !== "object" || Array.isArray(message)) {
+          throw new TypeError("Message must be a JSON object");
+        }
       } catch {
         send(ws, { type: "server_error", sessionId: null, message: "Invalid message" });
         ws.close(1008, "Invalid message");
@@ -479,7 +511,7 @@ function createTogetherServer({ publicUrl } = {}) {
       }
 
       handleMessage(peer, message);
-    });
+    }
 
     ws.on("close", () => {
       clearTimeout(helloTimeout);

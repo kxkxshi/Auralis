@@ -72,6 +72,8 @@ sealed class TogetherSessionState {
         val roomState: TogetherRoomState?,
     ) : TogetherSessionState()
 
+    data object StartingOnline : TogetherSessionState()
+
     data class HostingOnline(
         val sessionId: String,
         val code: String,
