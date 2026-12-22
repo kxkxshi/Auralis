@@ -10,6 +10,7 @@ package com.pradeep.auralis.ui.screens.settings
 
 import androidx.compose.ui.graphics.Color
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.Manifest
 import android.content.pm.PackageManager
@@ -331,6 +332,7 @@ fun UpdateScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                modifier = Modifier.topBarScrim(),
                 colors = glassTopAppBarColors(),
                 title = { Text(stringResource(R.string.updates)) },
                 navigationIcon = {

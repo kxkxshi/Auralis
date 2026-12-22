@@ -9,6 +9,7 @@
 package com.pradeep.auralis.ui.screens.artist
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -191,6 +192,7 @@ fun ArtistSongsScreen(
         }
 
         TopAppBar(
+            modifier = Modifier.topBarScrim(),
             colors = glassTopAppBarColors(),
             title = { Text(artist?.artist?.name.orEmpty()) },
             navigationIcon = {

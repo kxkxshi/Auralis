@@ -9,6 +9,7 @@
 package com.pradeep.auralis.ui.screens.settings
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -414,6 +415,7 @@ fun PlayerSettings(
     }
 
     TopAppBar(
+        modifier = Modifier.topBarScrim(),
         colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.player_and_audio)) },
         navigationIcon = {

@@ -9,6 +9,7 @@
 package com.pradeep.auralis.ui.screens
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -513,6 +514,7 @@ fun HistoryScreen(
         exit = fadeOut()
     ) {
         TopAppBar(
+        modifier = Modifier.topBarScrim(),
         colors = glassTopAppBarColors(),
         title = {
             if (selection) {
