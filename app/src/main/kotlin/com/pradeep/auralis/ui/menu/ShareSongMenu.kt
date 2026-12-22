@@ -29,7 +29,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +106,6 @@ private fun ShareSongMenu(
     var selected by remember { mutableStateOf(emptySet<Int>()) }
     var isPickingLyrics by remember { mutableStateOf(false) }
     var isSharing by remember { mutableStateOf(false) }
-    var isShowingSnapchatSteps by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
 
     val logo = remember {
@@ -205,22 +203,6 @@ private fun ShareSongMenu(
         return
     }
 
-    if (isShowingSnapchatSteps) {
-        SnapchatStepsDialog(
-            onDismiss = { isShowingSnapchatSteps = false },
-            onOpen = {
-                isShowingSnapchatSteps = false
-                share(ShareCardRenderer::renderStory) { uri ->
-                    ShareCardSender.sendToSnapchat(context, uri, mediaMetadata.id).also { opened ->
-                        if (!opened) {
-                            Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            },
-        )
-    }
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -270,23 +252,18 @@ private fun ShareSongMenu(
 
         Button(
             enabled = !isSharing,
-            onClick = { isShowingSnapchatSteps = true },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.share_to_snapchat))
-        }
-
-        OutlinedButton(
             onClick = {
-                if (ShareCardSender.sendLinkToSnapchat(context, mediaMetadata.id)) {
-                    onDismiss()
-                } else {
-                    Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
+                share(ShareCardRenderer::renderStory) { uri ->
+                    ShareCardSender.sendToSnapchat(context, uri).also { opened ->
+                        if (!opened) {
+                            Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.share_link_to_snapchat))
+            Text(stringResource(R.string.share_to_snapchat))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -313,22 +290,6 @@ private fun ShareSongMenu(
             }
         }
     }
-}
-
-/** Snapchat won't attach the link by itself, so this says how to add it before Snapchat covers the app. */
-@Composable
-private fun SnapchatStepsDialog(onDismiss: () -> Unit, onOpen: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.snapchat_steps_title)) },
-        text = { Text(stringResource(R.string.snapchat_steps)) },
-        confirmButton = {
-            Button(onClick = onOpen) { Text(stringResource(R.string.snapchat_steps_open)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
 }
 
 @Composable
