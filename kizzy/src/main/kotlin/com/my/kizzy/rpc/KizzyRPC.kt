@@ -143,8 +143,7 @@ open class KizzyRPC(private val token: String, private val injectedLogger: Kizzy
         since: Long? = null,
     ) {
         if (!isRpcRunning()) {
-            val shortToken = try { token.take(8) + "…" } catch (_: Exception) { "(token)" }
-            logger.fine("trying to connect WebSocket with token=$shortToken")
+            logger.fine("trying to connect WebSocket")
             try {
                 discordWebSocket.connect()
                 val connected = discordWebSocket.waitForConnection(15000L)
