@@ -161,3 +161,43 @@ test("online websocket relays approval, room state, and guest controls", async (
   host.close();
   guest.close();
 });
+
+test("room state for a very long queue reaches the guest", async () => {
+  const createResponse = await fetch(`${baseUrl}/v1/together/sessions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hostDisplayName: "Host" }),
+  });
+  const created = await createResponse.json();
+  const join = async (sessionKey, clientId) => {
+    const ws = await openSocket(created.wsUrl);
+    const welcome = waitForMessage(ws, "server_welcome");
+    ws.send(JSON.stringify({
+      type: "client_hello",
+      protocolVersion: 1,
+      sessionId: created.sessionId,
+      sessionKey,
+      clientId,
+      displayName: clientId,
+    }));
+    await welcome;
+    return ws;
+  };
+  const host = await join(created.hostKey, "host");
+  const guest = await join(created.guestKey, "guest");
+
+  const queue = Array.from({ length: 2000 }, (_, index) => ({
+    id: `track-${index}`,
+    title: "A fairly ordinary song title",
+    artists: ["An artist"],
+    durationSec: 200,
+    thumbnailUrl: `https://example.com/${"x".repeat(100)}`,
+  }));
+  const statePromise = waitForMessage(guest, "room_state");
+  host.send(JSON.stringify({ type: "room_state", state: { sessionId: created.sessionId, queue } }));
+  const { state } = await statePromise;
+  assert.equal(state.queue.length, 2000);
+
+  guest.close();
+  host.close();
+});

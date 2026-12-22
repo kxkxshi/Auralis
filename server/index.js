@@ -8,7 +8,7 @@ const { WebSocket, WebSocketServer } = require("ws");
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_GUESTS = 32;
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_MESSAGE_BYTES = 128 * 1024;
+const MAX_MESSAGE_BYTES = 1024 * 1024;
 const PROTOCOL_VERSION = 1;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
