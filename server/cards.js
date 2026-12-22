@@ -7,7 +7,7 @@ const CARD_TTL_MS = 60 * 60 * 1000;
 const MAX_CARDS = 50;
 const MAX_CARD_BYTES = 1024 * 1024;
 const CARD_SIDE = 400;
-const SONG_PAGE = "https://kxkxshi.github.io/Auralis-Play/song/";
+const SONG_PAGE = "/song/";
 const PNG_START = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 
 const UPLOAD_PATH = /^\/v1\/cards\/?$/;
