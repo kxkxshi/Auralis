@@ -84,8 +84,8 @@ class TogetherOnlineApi(
         }
 
     private suspend fun <T> withRetry(
-        maxAttempts: Int = 2,
-        initialDelayMs: Long = 800,
+        maxAttempts: Int = 3,
+        initialDelayMs: Long = 1500,
         block: suspend () -> T,
     ): T {
         var lastException: Throwable? = null
@@ -105,6 +105,8 @@ class TogetherOnlineApi(
     }
 
     private fun isRetryable(t: Throwable): Boolean {
+        // A free-tier server answers with gateway errors while it is waking up.
+        if (t is TogetherOnlineApiException) return t.statusCode in 502..504
         val root = generateSequence(t) { it.cause }.lastOrNull() ?: t
         return root is java.net.SocketTimeoutException ||
             root is java.net.ConnectException ||
