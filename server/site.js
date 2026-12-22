@@ -12,6 +12,7 @@ function load(file, type, maxAge) {
 
 const home = load("index.html", "text/html; charset=utf-8", 300);
 const song = load("song/index.html", "text/html; charset=utf-8", 300);
+const joinPage = load("join/index.html", "text/html; charset=utf-8", 300);
 const logo = load("Auralis.png", "image/png", 86_400);
 
 const FILES = new Map([
@@ -22,10 +23,13 @@ const FILES = new Map([
   ["/Auralis.png", logo],
 ]);
 
+// Listen Together codes, which the app shares as /join/<code>.
+const JOIN_PATH = /^\/join\/[A-Z2-9]{10}\/?$/i;
+
 /** Answers requests for the website's pages. Returns false for any other request. */
 function serveSite(request, path, response) {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
-  const file = FILES.get(path.replace(OLD_PREFIX, "") || "/");
+  const file = JOIN_PATH.test(path) ? joinPage : FILES.get(path.replace(OLD_PREFIX, "") || "/");
   if (!file) return false;
   response.writeHead(200, {
     "content-type": file.type,

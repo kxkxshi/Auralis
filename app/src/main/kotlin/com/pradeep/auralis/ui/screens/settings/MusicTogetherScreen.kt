@@ -6,6 +6,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.component.VeluneLoader
@@ -99,6 +101,7 @@ import com.pradeep.auralis.constants.TogetherLastJoinLinkKey
 import com.pradeep.auralis.constants.TogetherRequireHostApprovalToJoinKey
 import com.pradeep.auralis.constants.TogetherWelcomeShownKey
 import com.pradeep.auralis.together.TogetherLink
+import com.pradeep.auralis.together.TogetherOnlineLink
 import com.pradeep.auralis.together.TogetherRole
 import com.pradeep.auralis.together.TogetherRoomSettings
 import com.pradeep.auralis.together.TogetherSessionState
@@ -1337,8 +1340,12 @@ private fun StatusCard(
                         label = stringResource(R.string.session_link),
                         value = state.joinLink,
                         maxLines = 3,
-                        onCopy = { onCopyText(R.string.session_link, state.joinLink) },
-                        onShare = { onShareLink(state.joinLink) },
+                        primaryAction = SessionAction(R.string.copy_link, R.drawable.copy) {
+                            onCopyText(R.string.session_link, state.joinLink)
+                        },
+                        secondaryAction = SessionAction(R.string.share, R.drawable.share) {
+                            onShareLink(state.joinLink)
+                        },
                     )
                 }
 
@@ -1347,8 +1354,12 @@ private fun StatusCard(
                         label = stringResource(R.string.session_code),
                         value = state.code,
                         maxLines = 2,
-                        onCopy = { onCopyText(R.string.session_code, state.code) },
-                        onShare = { onShareLink(state.code) },
+                        primaryAction = SessionAction(R.string.share_link, R.drawable.share) {
+                            onShareLink(TogetherOnlineLink.encode(state.code))
+                        },
+                        secondaryAction = SessionAction(R.string.share_code, R.drawable.share) {
+                            onShareLink(state.code)
+                        },
                     )
                 }
 
@@ -1381,13 +1392,19 @@ private fun StatusCard(
     }
 }
 
+private class SessionAction(
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    val onClick: () -> Unit,
+)
+
 @Composable
 private fun SessionInfoCard(
     label: String,
     value: String,
     maxLines: Int,
-    onCopy: () -> Unit,
-    onShare: () -> Unit,
+    primaryAction: SessionAction,
+    secondaryAction: SessionAction,
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -1416,28 +1433,28 @@ private fun SessionInfoCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilledTonalButton(
-                    onClick = onCopy,
+                    onClick = primaryAction.onClick,
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.copy),
+                        painter = painterResource(primaryAction.icon),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.copy_link))
+                    Text(text = stringResource(primaryAction.label))
                 }
                 TextButton(
-                    onClick = onShare,
+                    onClick = secondaryAction.onClick,
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.share),
+                        painter = painterResource(secondaryAction.icon),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.share))
+                    Text(text = stringResource(secondaryAction.label))
                 }
             }
         }
