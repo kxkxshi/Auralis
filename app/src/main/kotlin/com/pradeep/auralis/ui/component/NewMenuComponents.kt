@@ -73,9 +73,10 @@ fun NewActionButton(
         colors = CardDefaults.cardColors(
             containerColor = animatedBackground
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = glassBorder(),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 0.dp
         )
     ) {
         Column(
@@ -256,7 +257,7 @@ fun NewIconButton(
         ),
         shape = CircleShape,
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 0.dp
         )
     ) {
         Box(
@@ -294,6 +295,7 @@ fun MenuSurfaceSection(
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = glassBorder(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(content = content)

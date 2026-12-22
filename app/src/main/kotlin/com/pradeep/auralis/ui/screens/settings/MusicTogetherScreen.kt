@@ -6,6 +6,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.content.Intent
 import android.os.Build
@@ -475,6 +477,8 @@ fun MusicTogetherScreen(
     }
 
     TopAppBar(
+        modifier = Modifier.topBarScrim(),
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.music_together)) },
         navigationIcon = {
             AtIconButton(

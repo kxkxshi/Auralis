@@ -8,6 +8,10 @@
 
 package com.pradeep.auralis.ui.component
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.Spring
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -35,9 +39,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.ShapeDefaults
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -58,7 +59,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.pradeep.auralis.R
-import com.pradeep.auralis.ui.utils.top
 import kotlinx.coroutines.launch
 
 val LocalBottomSheetPageState = compositionLocalOf { BottomSheetPageState() }
@@ -85,7 +85,7 @@ class BottomSheetPageState(
 fun BottomSheetPage(
     modifier: Modifier = Modifier,
     state: BottomSheetPageState,
-    background: Color = MaterialTheme.colorScheme.surfaceColorAtElevation(NavigationBarDefaults.Elevation),
+    background: Color = glassSheetColor(),
 ) {
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
@@ -107,7 +107,7 @@ fun BottomSheetPage(
                         state.dismiss()
                     }
                 }
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
                 .fillMaxSize(),
         )
     }
@@ -116,7 +116,10 @@ fun BottomSheetPage(
         visible = state.isVisible,
         enter = slideInVertically(
             initialOffsetY = { it },
-            animationSpec = tween(300)
+            animationSpec = spring(
+                stiffness = Spring.StiffnessMediumLow,
+                visibilityThreshold = IntOffset.VisibilityThreshold,
+            )
         ),
         exit = slideOutVertically(
             targetOffsetY = { it },
@@ -130,7 +133,7 @@ fun BottomSheetPage(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
                 .padding(top = 100.dp) // Give enough space from top
-                .clip(ShapeDefaults.Large.top())
+                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                 .background(background)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
@@ -164,7 +167,7 @@ fun BottomSheetPage(
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 32.dp) // Extra bottom padding for navigation bar
             ) {
-                state.content(this)
+                GlassSheetTheme { state.content(this) }
             }
         }
     }

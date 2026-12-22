@@ -8,6 +8,9 @@
 
 package com.pradeep.auralis.ui.player
 
+import com.pradeep.auralis.ui.component.bouncyClickable
+import com.pradeep.auralis.ui.component.glassBorder
+import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -44,6 +47,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -322,14 +326,13 @@ fun PlayerTopActions(
 
         PlayerDesignStyle.V3, PlayerDesignStyle.V5 -> {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
+                        .size(40.dp)
+                        .bouncyClickable {
                             val intent = Intent().apply {
                                 action = Intent.ACTION_SEND
                                 type = "text/plain"
@@ -339,7 +342,8 @@ fun PlayerTopActions(
                                 )
                             }
                             context.startActivity(Intent.createChooser(intent, null))
-                        },
+                        }
+                        .glassPanel(CircleShape, base = textBackgroundColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -351,9 +355,9 @@ fun PlayerTopActions(
                 }
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { playerConnection.toggleLike() },
+                        .size(40.dp)
+                        .bouncyClickable { playerConnection.toggleLike() }
+                        .glassPanel(CircleShape, base = textBackgroundColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -389,6 +393,7 @@ fun PlayerTopActions(
                         context.startActivity(Intent.createChooser(intent, null))
                     },
                     shape = RoundedCornerShape(14.dp),
+                    border = glassBorder(textBackgroundColor),
                     color = textBackgroundColor.copy(alpha = 0.12f),
                     modifier = Modifier
                         .height(44.dp)
@@ -407,6 +412,7 @@ fun PlayerTopActions(
                 Surface(
                     onClick = { playerConnection.toggleLike() },
                     shape = RoundedCornerShape(14.dp),
+                    border = glassBorder(textBackgroundColor),
                     color = if (currentSongLiked)
                         MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
                     else textBackgroundColor.copy(alpha = 0.12f),
@@ -448,6 +454,7 @@ fun PlayerTopActions(
                         }
                     },
                     shape = RoundedCornerShape(14.dp),
+                    border = glassBorder(textBackgroundColor),
                     color = textBackgroundColor.copy(alpha = 0.12f),
                     modifier = Modifier
                         .height(44.dp)
@@ -849,12 +856,11 @@ fun PlayerPlaybackControls(
 
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(textBackgroundColor.copy(alpha = 0.08f))
-                            .clickable(enabled = canSkipPrevious) {
+                            .size(56.dp)
+                            .bouncyClickable(enabled = canSkipPrevious) {
                                 playerConnection.seekToPrevious()
-                            },
+                            }
+                            .glassPanel(CircleShape, base = textBackgroundColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -867,17 +873,17 @@ fun PlayerPlaybackControls(
 
                     Box(
                         modifier = Modifier
-                            .size(70.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(textBackgroundColor)
-                            .clickable {
+                            .size(74.dp)
+                            .bouncyClickable {
                                 if (playbackState == STATE_ENDED) {
                                     playerConnection.player.seekTo(0, 0)
                                     playerConnection.player.playWhenReady = true
                                 } else {
                                     playerConnection.player.togglePlayPause()
                                 }
-                            },
+                            }
+                            .clip(CircleShape)
+                            .background(textBackgroundColor),
                         contentAlignment = Alignment.Center
                     ) {
                         if (isLoading) {
@@ -904,12 +910,11 @@ fun PlayerPlaybackControls(
 
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(textBackgroundColor.copy(alpha = 0.08f))
-                            .clickable(enabled = canSkipNext) {
+                            .size(56.dp)
+                            .bouncyClickable(enabled = canSkipNext) {
                                 playerConnection.seekToNext()
-                            },
+                            }
+                            .glassPanel(CircleShape, base = textBackgroundColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -996,6 +1001,7 @@ fun PlayerPlaybackControls(
                                 playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
                             },
                             shape = RoundedCornerShape(smallRadius),
+                            border = glassBorder(textBackgroundColor),
                             color = textBackgroundColor.copy(
                                 alpha = if (shuffleModeEnabled) 0.2f else 0.08f
                             ),
@@ -1022,6 +1028,7 @@ fun PlayerPlaybackControls(
                             onClick = { playerConnection.seekToPrevious() },
                             enabled = canSkipPrevious,
                             shape = RoundedCornerShape(largeRadius),
+                            border = glassBorder(textBackgroundColor),
                             color = textBackgroundColor.copy(alpha = 0.15f),
                             modifier = Modifier
                                 .size(large)
@@ -1100,6 +1107,7 @@ fun PlayerPlaybackControls(
                             onClick = { playerConnection.seekToNext() },
                             enabled = canSkipNext,
                             shape = RoundedCornerShape(largeRadius),
+                            border = glassBorder(textBackgroundColor),
                             color = textBackgroundColor.copy(alpha = 0.15f),
                             modifier = Modifier
                                 .size(large)
@@ -1128,6 +1136,7 @@ fun PlayerPlaybackControls(
                         Surface(
                             onClick = { playerConnection.player.toggleRepeatMode() },
                             shape = RoundedCornerShape(smallRadius),
+                            border = glassBorder(textBackgroundColor),
                             color = textBackgroundColor.copy(
                                 alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 0.2f else 0.08f
                             ),

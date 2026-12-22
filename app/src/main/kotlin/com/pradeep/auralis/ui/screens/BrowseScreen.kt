@@ -8,7 +8,9 @@
 
 package com.pradeep.auralis.ui.screens
  
- import androidx.compose.foundation.ExperimentalFoundationApi
+ import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
+import androidx.compose.foundation.ExperimentalFoundationApi
  import androidx.compose.foundation.combinedClickable
  import androidx.compose.foundation.layout.asPaddingValues
  import androidx.compose.foundation.lazy.grid.GridCells
@@ -137,6 +139,8 @@ package com.pradeep.auralis.ui.screens
      }
  
      TopAppBar(
+         modifier = Modifier.topBarScrim(),
+         colors = glassTopAppBarColors(),
          title = { Text(title ?: "") },
          navigationIcon = {
              IconButton(
