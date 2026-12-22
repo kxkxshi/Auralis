@@ -8,7 +8,8 @@
 
 package com.pradeep.auralis.ui.screens
 
-import androidx.activity.compose.BackHandler
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
+import com.pradeep.auralis.ui.component.TabBackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +44,6 @@ import androidx.compose.ui.zIndex
 import androidx.compose.material3.MaterialTheme
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.pradeep.auralis.innertube.models.AlbumItem
 import com.pradeep.auralis.innertube.models.ArtistItem
 import com.pradeep.auralis.innertube.models.PlaylistItem
@@ -124,15 +124,8 @@ fun HomeScreen(
 
     val scope = rememberCoroutineScope()
     val lazylistState = rememberLazyListState()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val scrollToTop =
-        backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
-
-    LaunchedEffect(scrollToTop?.value) {
-        if (scrollToTop?.value == true) {
-            lazylistState.animateScrollToItem(0)
-            backStackEntry?.savedStateHandle?.set("scrollToTop", false)
-        }
+    ScrollToTopEffect(navController) {
+        lazylistState.animateScrollToItem(0)
     }
 
     LaunchedEffect(Unit) {
@@ -146,7 +139,7 @@ fun HomeScreen(
     }
 
     if (selectedChip != null) {
-        BackHandler {
+        TabBackHandler {
 
             viewModel.toggleChip(selectedChip)
         }

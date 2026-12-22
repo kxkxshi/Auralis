@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens.library
 
+import com.pradeep.auralis.ui.component.OnTabShownEffect
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -48,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
@@ -338,21 +339,14 @@ fun LibraryMixScreen(
             }
         }
 
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val scrollToTop =
-        backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
-
-    LaunchedEffect(scrollToTop?.value) {
-        if (scrollToTop?.value == true) {
-            when (viewType) {
-                LibraryViewType.LIST -> lazyListState.animateScrollToItem(0)
-                LibraryViewType.GRID -> lazyGridState.animateScrollToItem(0)
-            }
-            backStackEntry?.savedStateHandle?.set("scrollToTop", false)
+    ScrollToTopEffect(navController) {
+        when (viewType) {
+            LibraryViewType.LIST -> lazyListState.animateScrollToItem(0)
+            LibraryViewType.GRID -> lazyGridState.animateScrollToItem(0)
         }
     }
 
-    LaunchedEffect(Unit) {
+    OnTabShownEffect {
          if (ytmSync) {
              withContext(Dispatchers.IO) {
                  viewModel.syncAllLibrary()

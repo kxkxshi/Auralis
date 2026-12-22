@@ -133,7 +133,7 @@ fun BottomSheetPage(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
                 .padding(top = 100.dp) // Give enough space from top
-                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                .clip(SheetShape)
                 .background(background)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(

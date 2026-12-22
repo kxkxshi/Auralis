@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.component.shimmer
 
+import com.pradeep.auralis.ui.component.LocalMainTab
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -38,7 +39,7 @@ fun ShimmerHost(
         verticalArrangement = verticalArrangement,
         modifier =
         modifier
-            .shimmer()
+            .then(if (LocalMainTab.current.isVisible) Modifier.shimmer() else Modifier)
             .graphicsLayer(alpha = 0.99f)
             .drawWithContent {
                 drawContent()

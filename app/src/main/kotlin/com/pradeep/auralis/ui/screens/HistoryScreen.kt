@@ -10,7 +10,7 @@ package com.pradeep.auralis.ui.screens
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
-import androidx.activity.compose.BackHandler
+import com.pradeep.auralis.ui.component.TabBackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -127,12 +127,12 @@ fun HistoryScreen(
         }
     }
     if (isSearching) {
-        BackHandler {
+        TabBackHandler {
             isSearching = false
             query = TextFieldValue()
         }
     } else if (selection) {
-        BackHandler {
+        TabBackHandler {
             selection = false
         }
     }

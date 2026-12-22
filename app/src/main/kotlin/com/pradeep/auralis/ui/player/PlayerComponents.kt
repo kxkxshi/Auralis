@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.player
 
+import com.pradeep.auralis.ui.component.rememberBlurredArtwork
+import androidx.compose.runtime.SideEffect
 import com.pradeep.auralis.ui.component.bouncyClickable
 import com.pradeep.auralis.ui.component.glassBorder
 import com.pradeep.auralis.ui.component.glassPanel
@@ -150,7 +152,7 @@ fun PlayerTitleSection(
                     liveRegion = LiveRegionMode.Polite
                     contentDescription = "Now playing: $title"
                 }
-                .basicMarquee()
+                .then(if (state.isContentVisible) Modifier.basicMarquee() else Modifier)
                 .combinedClickable(
                     enabled = true,
                     indication = null,
@@ -187,7 +189,7 @@ fun PlayerTitleSection(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .basicMarquee()
+            .then(if (state.isContentVisible) Modifier.basicMarquee() else Modifier)
             .padding(end = 12.dp)
     ) {
         var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -511,28 +513,28 @@ fun PlayerTopActions(
 @Composable
 fun PlayerSlider(
     sliderStyle: SliderStyle,
-    sliderPosition: Long?,
-    position: Long,
+    sliderPosition: () -> Long?,
+    position: () -> Long,
     duration: Long,
-    isPlaying: Boolean,
+    isPlaying: () -> Boolean,
     textButtonColor: Color,
     onValueChange: (Long) -> Unit,
     onValueChangeFinished: () -> Unit
 ) {
     StyledPlaybackSlider(
         sliderStyle = sliderStyle,
-        value = (sliderPosition ?: position).toFloat(),
+        value = (sliderPosition() ?: position()).toFloat(),
         valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
         onValueChange = { onValueChange(it.toLong()) },
         onValueChangeFinished = onValueChangeFinished,
         activeColor = textButtonColor,
-        isPlaying = isPlaying,
+        isPlaying = isPlaying(),
         modifier = Modifier
             .padding(horizontal = PlayerHorizontalPadding)
             .semantics {
                 contentDescription = "Playback position"
                 progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = (sliderPosition ?: position).toFloat(),
+                    current = (sliderPosition() ?: position()).toFloat(),
                     range = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
                 )
             }
@@ -574,7 +576,8 @@ fun StyledPlaybackSlider(
                 squigglesSpec = SquigglySlider.SquigglesSpec(
                     amplitude = if (isPlaying) 2.dp else 0.dp,
                     strokeWidth = 6.dp
-                )
+                ),
+                squigglesAnimator = rememberSquigglesAnimator(running = isPlaying)
             )
         }
 
@@ -608,7 +611,8 @@ fun StyledPlaybackSlider(
                 squigglesSpec = SquigglySlider.SquigglesSpec(
                     amplitude = if (isPlaying) 2.dp else 0.dp,
                     strokeWidth = 6.dp
-                )
+                ),
+                squigglesAnimator = rememberSquigglesAnimator(running = isPlaying)
             )
         }
 
@@ -633,10 +637,25 @@ fun StyledPlaybackSlider(
     }
 }
 
+/**
+ * The library's animator asks for frames for as long as it is composed, even with a flat line. Leaving
+ * it out of the composition while nothing plays stops that, and the slider keeps the last wave.
+ */
+@Composable
+private fun rememberSquigglesAnimator(running: Boolean): SquigglySlider.SquigglesAnimator {
+    var last by remember { mutableStateOf<SquigglySlider.SquigglesAnimator?>(null) }
+    val resting = last
+    if (!running && resting != null) return resting
+
+    val animator = SquigglySlider.rememberSquigglesAnimator()
+    SideEffect { last = animator }
+    return animator
+}
+
 @Composable
 fun PlayerTimeLabel(
-    sliderPosition: Long?,
-    position: Long,
+    sliderPosition: () -> Long?,
+    position: () -> Long,
     duration: Long,
     textBackgroundColor: Color
 ) {
@@ -649,7 +668,7 @@ fun PlayerTimeLabel(
             .padding(horizontal = PlayerHorizontalPadding + 4.dp),
     ) {
         Text(
-            text = makeTimeString(sliderPosition ?: position),
+            text = makeTimeString(sliderPosition() ?: position()),
             style = MaterialTheme.typography.labelMedium,
             color = textBackgroundColor,
             maxLines = 1,
@@ -1286,8 +1305,8 @@ fun PlayerControlsContent(
     iconButtonColor: Color,
     textBackgroundColor: Color,
     icBackgroundColor: Color,
-    sliderPosition: Long?,
-    position: Long,
+    sliderPosition: () -> Long?,
+    position: () -> Long,
     duration: Long,
     playerConnection: PlayerConnection,
     navController: NavController,
@@ -1351,7 +1370,7 @@ fun PlayerControlsContent(
         sliderPosition = sliderPosition,
         position = position,
         duration = duration,
-        isPlaying = isPlaying,
+        isPlaying = { isPlaying && state.isContentVisible },
         textButtonColor = textButtonColor,
         onValueChange = onSliderValueChange,
         onValueChangeFinished = onSliderValueChangeFinished
@@ -1409,12 +1428,10 @@ fun PlayerBackground(
                     if (thumbnailUrl != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             AsyncImage(
-                                model = thumbnailUrl,
+                                model = if (disableBlur) thumbnailUrl else rememberBlurredArtwork(thumbnailUrl, radius = 0.066f),
                                 contentDescription = "Blurred background",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().let {
-                                    if (disableBlur) it else it.blur(radius = 60.dp)
-                                }
+                                modifier = Modifier.fillMaxSize()
                             )
                             val overlayStops = PlayerBackgroundColorUtils.buildBlurOverlayStops(gradientColors)
                             Box(
@@ -1510,12 +1527,10 @@ fun PlayerBackground(
                     if (thumbnailUrl != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             AsyncImage(
-                                model = thumbnailUrl,
+                                model = if (disableBlur) thumbnailUrl else rememberBlurredArtwork(thumbnailUrl, radius = 0.066f),
                                 contentDescription = "Blurred background",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().let {
-                                    if (disableBlur) it else it.blur(radius = 65.dp)
-                                }
+                                modifier = Modifier.fillMaxSize()
                             )
                             val gradientColorStops =
                                 PlayerBackgroundColorUtils.buildBlurGradientStops(gradientColors)

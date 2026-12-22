@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis.ui.player
 
+import com.pradeep.auralis.ui.component.rememberBlurredArtwork
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -57,9 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -257,7 +256,8 @@ object CanvasArtworkPlaybackCache {
 fun Thumbnail(
     sliderPositionProvider: () -> Long?,
     modifier: Modifier = Modifier,
-    isPlayerExpanded: Boolean = true, // Add parameter to control swipe based on player state
+    isPlayerExpanded: () -> Boolean = { true }, // Swiping only works once the player is fully open
+    isPlayerVisible: () -> Boolean = { true },
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
@@ -453,7 +453,7 @@ fun Thumbnail(
                             style = MaterialTheme.typography.titleMedium,
                             color = textBackgroundColor.copy(alpha = 0.8f),
                             maxLines = 1,
-                            modifier = Modifier.basicMarquee()
+                            modifier = if (isPlayerVisible()) Modifier.basicMarquee() else Modifier
                         )
                     }
                 }
@@ -470,7 +470,7 @@ fun Thumbnail(
                         state = thumbnailLazyGridState,
                         rows = GridCells.Fixed(1),
                         flingBehavior = rememberSnapFlingBehavior(thumbnailSnapLayoutInfoProvider),
-                        userScrollEnabled = swipeThumbnail && isPlayerExpanded, // Only allow swipe when player is expanded
+                        userScrollEnabled = swipeThumbnail && isPlayerExpanded(), // Only allow swipe when player is expanded
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(
@@ -491,6 +491,7 @@ fun Thumbnail(
                                 }
                             val shouldAnimateCanvas =
                                 veluneCanvasEnabled &&
+                                    isPlayerVisible() &&
                                     item.mediaId.isNotBlank() &&
                                     item.mediaId == currentMediaItem?.mediaId
                             var canvasArtwork by remember(item.mediaId) { mutableStateOf<CanvasArtwork?>(null) }
@@ -634,16 +635,13 @@ fun Thumbnail(
                                         val fallbackCanvasUrl = canvasArtwork?.videoUrl
                                         
                                         AsyncImage(
-                                            model = item.mediaMetadata.artworkUri?.toString()?.toHighResThumbnail(),
+                                            model = rememberBlurredArtwork(item.mediaMetadata.artworkUri?.toString()?.toHighResThumbnail(), radius = 0.06f),
                                             contentDescription = null,
                                             contentScale = ContentScale.FillBounds,
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .let { if (cropThumbnailToSquare) it.aspectRatio(1f) else it }
-                                                .graphicsLayer(
-                                                    renderEffect = BlurEffect(radiusX = 60f, radiusY = 60f),
-                                                    alpha = 0.6f
-                                                )
+                                                .let { if (cropThumbnailToSquare) it.aspectRatio(1f) else it },
+                                            alpha = 0.6f
                                         )
 
                                         AsyncImage(
