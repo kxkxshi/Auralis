@@ -419,7 +419,8 @@ fun BottomSheetPlayer(
     LaunchedEffect(playbackState) {
         if (playbackState == STATE_READY) {
             while (isActive) {
-                delay(100)
+                // The mini player's ring moves too little per tick to need the full rate.
+                delay(if (state.isCollapsed) 500 else 100)
                 position = playerConnection.player.currentPosition
                 duration = playerConnection.player.duration
             }
