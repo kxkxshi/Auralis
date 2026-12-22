@@ -21,11 +21,13 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,9 +46,14 @@ class MenuState(
     var isVisible by mutableStateOf(isVisible)
     var content by mutableStateOf(content)
 
+    /** Opens the sheet at its full height, for content that needs the whole screen. */
+    var isExpanded by mutableStateOf(false)
+        private set
+
     @OptIn(ExperimentalMaterial3Api::class)
-    fun show(content: @Composable ColumnScope.() -> Unit) {
+    fun show(expanded: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
         isVisible = true
+        isExpanded = expanded
         this.content = content
     }
 
@@ -65,8 +72,10 @@ fun BottomSheetMenu(
 ) {
     val focusManager = LocalFocusManager.current
 
-    if (state.isVisible) {
+    // A new key gives the sheet a new state when a menu opens a full-height sheet in its place.
+    if (state.isVisible) key(state.isExpanded) {
         ModalBottomSheet(
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = state.isExpanded),
             onDismissRequest = {
                 focusManager.clearFocus()
                 state.isVisible = false

@@ -10,7 +10,6 @@ package com.pradeep.auralis.ui.menu
 
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.annotation.SuppressLint
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -83,6 +82,7 @@ import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.ListDialog
 import com.pradeep.auralis.ui.component.ListItem
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
+import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.NewAction
 import com.pradeep.auralis.ui.component.NewActionGrid
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
@@ -279,6 +279,7 @@ fun YouTubeSongMenu(
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
+    val menuState = LocalMenuState.current
 
     LazyColumn(
         userScrollEnabled = !isPortrait,
@@ -339,13 +340,8 @@ fun YouTubeSongMenu(
                         },
                         text = stringResource(R.string.share),
                         onClick = {
-                            val intent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, song.shareLink)
-                            }
-                            context.startActivity(Intent.createChooser(intent, null))
                             onDismiss()
+                            menuState.showShareSong(song.toMediaMetadata())
                         }
                     )
                 ),

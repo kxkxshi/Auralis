@@ -12,7 +12,6 @@ import com.pradeep.auralis.ui.component.VeluneLoader
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
@@ -105,6 +104,7 @@ import com.pradeep.auralis.ui.component.MenuState
 import com.pradeep.auralis.ui.component.PlayerSliderTrack
 import com.pradeep.auralis.ui.component.ResizableIconButton
 import com.pradeep.auralis.ui.menu.PlayerMenu
+import com.pradeep.auralis.ui.menu.showShareSong
 import com.pradeep.auralis.ui.theme.PlayerBackgroundColorUtils
 import com.pradeep.auralis.ui.theme.PlayerSliderColors
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
@@ -273,15 +273,7 @@ fun PlayerTopActions(
                         .clip(shareShape)
                         .background(textButtonColor)
                         .clickable {
-                            val intent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                                )
-                            }
-                            context.startActivity(Intent.createChooser(intent, null))
+                            menuState.showShareSong(mediaMetadata)
                         }
                 ) {
                     Image(
@@ -330,15 +322,7 @@ fun PlayerTopActions(
                         .size(36.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
-                            val intent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                                )
-                            }
-                            context.startActivity(Intent.createChooser(intent, null))
+                            menuState.showShareSong(mediaMetadata)
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -378,15 +362,7 @@ fun PlayerTopActions(
             ) {
                 Surface(
                     onClick = {
-                        val intent = Intent().apply {
-                            action = Intent.ACTION_SEND
-                            type = "text/plain"
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                            )
-                        }
-                        context.startActivity(Intent.createChooser(intent, null))
+                        menuState.showShareSong(mediaMetadata)
                     },
                     shape = RoundedCornerShape(14.dp),
                     color = textBackgroundColor.copy(alpha = 0.12f),
@@ -473,16 +449,7 @@ fun PlayerTopActions(
                     .clip(RoundedCornerShape(24.dp))
                     .background(textButtonColor)
                     .clickable {
-                        val intent =
-                            Intent().apply {
-                                action = Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                                )
-                            }
-                        context.startActivity(Intent.createChooser(intent, null))
+                        menuState.showShareSong(mediaMetadata)
                     },
             ) {
                 Image(
