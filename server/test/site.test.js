@@ -32,6 +32,15 @@ test("the page that opens a song is served at both paths", async () => {
   }
 });
 
+test("a join link serves the page that opens the session", async () => {
+  const response = await fetch(`${baseUrl}/join/ABCDE23456`);
+  assert.equal(response.status, 200);
+  assert.ok((await response.text()).includes("auralis://join?code="));
+  for (const path of ["/join/", "/join/short", "/join/%3Cscript%3E"]) {
+    assert.equal((await fetch(baseUrl + path)).status, 404, path);
+  }
+});
+
 test("the logo is served as a picture", async () => {
   for (const path of ["/Auralis.png", "/Auralis-Play/Auralis.png"]) {
     assert.equal((await fetch(baseUrl + path)).headers.get("content-type"), "image/png");
