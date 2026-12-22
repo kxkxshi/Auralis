@@ -83,7 +83,7 @@ fun BottomSheetMenu(
             containerColor = background,
             contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f),
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            shape = SheetShape,
             dragHandle = {
                 Box(
                     modifier = Modifier

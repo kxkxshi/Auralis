@@ -54,7 +54,8 @@ fun Modifier.recordBackdrop(backdrop: GlassBackdrop): Modifier =
 /**
  * Draws the part of [backdrop] behind this element, blurred and bent at the edges.
  *
- * The blur runs on a copy a quarter of the size in each direction, so a sixteenth of the pixels.
+ * The blur runs on a copy a sixth of the size in each direction. That also keeps the blur radius in
+ * the range the GPU handles in two passes; a wider one costs extra passes to shrink and stretch.
  * It runs again on every frame of a scroll, and at full size it can use up the whole frame.
  */
 @RequiresApi(Build.VERSION_CODES.S)
@@ -130,7 +131,7 @@ private fun glassEffect(
     )
 }
 
-private const val GLASS_DOWNSCALE = 4f
+private const val GLASS_DOWNSCALE = 6f
 
 /** Bends the content inwards near the edge of a pill, the way thick curved glass does. */
 private const val LENS_SHADER = """
