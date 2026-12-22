@@ -67,8 +67,8 @@ Only install APKs from sources you trust. To receive future updates as an in-pla
 The app reads [`update.json`](update.json) from the `main` branch each time it opens. If `versionCode` there is higher than the installed app's, it shows an "Update available" pop-up whose Download button opens `downloadUrl`.
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then build the release APK with the same signing key as before.
-2. Upload the APK to the download site.
-3. Last, set the same `versionCode` and `versionName` in `update.json`, along with `downloadUrl` (must be `https://`) and optional `notes`, and push to `main`.
+2. Publish a GitHub Release with the APK attached as `Auralis.apk`. The [download page](https://github.com/kxkxshi/Auralis-Play) always serves the newest release.
+3. Last, set the same `versionCode` and `versionName` in `update.json` (optionally with `notes`) and push to `main`.
 
 ## For developers
 
