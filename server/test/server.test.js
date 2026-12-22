@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const net = require("node:net");
 const { after, before, test } = require("node:test");
 const WebSocket = require("ws");
 const { createTogetherServer } = require("../index");
@@ -44,6 +45,110 @@ async function openSocket(url) {
   });
   return ws;
 }
+
+async function createSession(settings = {}) {
+  const response = await fetch(`${baseUrl}/v1/together/sessions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hostDisplayName: "Host", settings }),
+  });
+  return response.json();
+}
+
+function waitForClose(ws) {
+  return new Promise((resolve) => {
+    ws.on("error", () => {});
+    ws.once("close", resolve);
+  });
+}
+
+function sendRaw(payload) {
+  const { port } = service.httpServer.address();
+  return new Promise((resolve, reject) => {
+    let response = "";
+    const socket = net.connect(port, "127.0.0.1", () => socket.write(payload));
+    socket.setTimeout(3000, () => socket.destroy(new Error("No response")));
+    socket.on("data", (chunk) => {
+      response += chunk;
+      socket.end();
+    });
+    socket.on("close", () => resolve(response));
+    socket.on("error", reject);
+  });
+}
+
+async function assertHealthy() {
+  assert.equal((await fetch(`${baseUrl}/health`)).status, 200);
+}
+
+test("invalid request URLs are rejected without crashing", async () => {
+  assert.match(await sendRaw("GET // HTTP/1.1\r\nHost: x\r\n\r\n"), /^HTTP\/1\.1 400 /);
+  assert.match(
+    await sendRaw("GET // HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n"),
+    /^HTTP\/1\.1 400 /,
+  );
+  await assertHealthy();
+});
+
+test("malformed websocket messages close only that connection", async () => {
+  const created = await createSession();
+  const hello = { type: "client_hello", protocolVersion: 1, sessionId: created.sessionId };
+  for (const payload of [
+    "null",
+    "[]",
+    "5",
+    "{",
+    JSON.stringify({ ...hello, sessionKey: { toString: 1 } }),
+  ]) {
+    const ws = await openSocket(created.wsUrl);
+    const closed = waitForClose(ws);
+    ws.send(payload);
+    assert.equal(await closed, 1008, payload);
+  }
+  await assertHealthy();
+});
+
+test("oversized and invalid websocket frames do not crash the server", async () => {
+  const { wsUrl } = await createSession();
+
+  const large = await openSocket(wsUrl);
+  const largeClosed = waitForClose(large);
+  large.send("x".repeat(2 * 1024 * 1024));
+  await largeClosed;
+
+  const invalid = await openSocket(wsUrl);
+  const invalidClosed = waitForClose(invalid);
+  invalid._socket.write(Buffer.from([0xff, 0xff, 0xff, 0xff]));
+  await invalidClosed;
+
+  await assertHealthy();
+});
+
+test("guest controls are ignored while no host is connected", async () => {
+  const created = await createSession({ allowGuestsToControlPlayback: true });
+  const guest = await openSocket(created.wsUrl);
+  const welcomePromise = waitForMessage(guest, "server_welcome");
+  guest.send(JSON.stringify({
+    type: "client_hello",
+    protocolVersion: 1,
+    sessionId: created.sessionId,
+    sessionKey: created.guestKey,
+    clientId: "early-guest",
+    displayName: "Guest",
+  }));
+  const { participantId } = await welcomePromise;
+
+  const pongPromise = waitForMessage(guest, "heartbeat_pong");
+  guest.send(JSON.stringify({
+    type: "control_request",
+    sessionId: created.sessionId,
+    participantId,
+    action: { type: "play" },
+  }));
+  guest.send(JSON.stringify({ type: "heartbeat_ping", sessionId: created.sessionId, pingId: 1 }));
+  await pongPromise;
+  guest.close();
+});
 
 test("online session API creates and resolves a join code", async () => {
   const createResponse = await fetch(`${baseUrl}/v1/together/sessions`, {
