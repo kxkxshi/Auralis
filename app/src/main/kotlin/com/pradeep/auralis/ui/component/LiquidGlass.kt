@@ -2,6 +2,7 @@ package com.pradeep.auralis.ui.component
 
 import android.os.Build
 import android.view.WindowManager
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -181,10 +182,28 @@ fun Modifier.ambientBackground(pureBlack: Boolean): Modifier {
     val base = colorScheme.background
     if (!LocalLiquidGlassEnabled.current) return background(base)
 
-    val strength = if (colorScheme.isDark) 0.34f else 0.16f
-    val top = colorScheme.secondary.copy(alpha = strength)
-    val side = colorScheme.primary.copy(alpha = strength * 0.45f)
-    val bottom = colorScheme.tertiary.copy(alpha = strength * 0.9f)
+    // The theme changes with each song's artwork, so fade these in the draw phase, off recomposition.
+    val fade = spring<Color>(stiffness = Spring.StiffnessLow)
+    val isDark = colorScheme.isDark
+    val baseColor = animateColorAsState(base, fade, label = "ambientBase")
+    val top =
+        animateColorAsState(
+            if (isDark) colorScheme.primaryContainer.copy(alpha = 0.6f) else colorScheme.secondary.copy(alpha = 0.16f),
+            fade,
+            label = "ambientTop",
+        )
+    val side =
+        animateColorAsState(
+            colorScheme.primary.copy(alpha = if (isDark) 0.15f else 0.07f),
+            fade,
+            label = "ambientSide",
+        )
+    val bottom =
+        animateColorAsState(
+            if (isDark) colorScheme.primaryContainer.copy(alpha = 0.45f) else colorScheme.tertiary.copy(alpha = 0.14f),
+            fade,
+            label = "ambientBottom",
+        )
 
     return drawWithCache {
         fun pool(color: Color, x: Float, y: Float, radius: Float) =
@@ -198,12 +217,12 @@ fun Modifier.ambientBackground(pureBlack: Boolean): Modifier {
 
         val pools =
             listOf(
-                pool(top, 0.05f, 0.0f, 0.55f),
-                pool(side, 1.05f, 0.28f, 0.42f),
-                pool(bottom, 0.35f, 1.05f, 0.5f),
+                pool(top.value, 0.05f, 0.0f, 0.55f),
+                pool(side.value, 1.05f, 0.28f, 0.42f),
+                pool(bottom.value, 0.35f, 1.05f, 0.5f),
             )
         onDrawBehind {
-            drawRect(base)
+            drawRect(baseColor.value)
             pools.forEach { drawRect(it) }
         }
     }
@@ -282,14 +301,25 @@ fun FrostBehindDialog() {
     }
 }
 
-/** Top bar colours for screens whose content scrolls under the bar. */
+/** Clears a top app bar's own fill. Pair with [topBarScrim], which keeps the title readable. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun glassTopAppBarColors(): TopAppBarColors {
-    val color = MaterialTheme.colorScheme.background.copy(alpha = 0.92f)
-    return TopAppBarDefaults.topAppBarColors(
-        containerColor = color,
-        scrolledContainerColor = color,
+fun glassTopAppBarColors(): TopAppBarColors =
+    TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent,
+        scrolledContainerColor = Color.Transparent,
+    )
+
+/** Fades content out as it scrolls under a top app bar, instead of cutting it off at a hard edge. */
+@Composable
+fun Modifier.topBarScrim(): Modifier {
+    val color = MaterialTheme.colorScheme.background
+    return background(
+        Brush.verticalGradient(
+            0f to color.copy(alpha = 0.96f),
+            0.6f to color.copy(alpha = 0.88f),
+            1f to color.copy(alpha = 0f),
+        ),
     )
 }
 
