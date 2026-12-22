@@ -86,8 +86,6 @@ Please include the device model, Android version, app version, and clear reprodu
 
 ## Credits, license, and independence
 
-Auralis is an independent community fork based on [Velune](https://github.com/nikhilvishwakarma00/Velune). It is not the official Velune project and is not affiliated with YouTube, Google, or any music rights holder. Music and other media remain the property of their respective owners.
-
 This repository is licensed under **GPL-3.0**. See [LICENSE](LICENSE) and retain the original copyright and license notices when redistributing or modifying the project.
 
 <div align="center">
