@@ -107,6 +107,7 @@ import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.BottomSheet
 import com.pradeep.auralis.ui.component.BottomSheetState
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
+import com.pradeep.auralis.ui.menu.showShareSong
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.rememberBottomSheetState
 import com.pradeep.auralis.ui.menu.PlayerMenu
@@ -913,13 +914,7 @@ private fun MetroPlayerContent(
                 Spacer(modifier = Modifier.width(12.dp))
                 Surface(
                     onClick = {
-                        val intent = android.content.Intent().apply {
-                            action = android.content.Intent.ACTION_SEND; type =
-                            "text/plain"; putExtra(
-                            android.content.Intent.EXTRA_TEXT,
-                            "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                        )
-                        }; context.startActivity(android.content.Intent.createChooser(intent, null))
+                        menuState.showShareSong(mediaMetadata)
                     },
                     shape = androidx.compose.foundation.shape.CircleShape,
                     color = Color.White,

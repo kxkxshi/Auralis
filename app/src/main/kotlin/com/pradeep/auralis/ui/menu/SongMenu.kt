@@ -9,7 +9,6 @@
 package com.pradeep.auralis.ui.menu
 
 import com.pradeep.auralis.ui.component.VeluneLoader
-import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
@@ -98,6 +97,7 @@ import com.pradeep.auralis.playback.ExoDownloadService
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.ListDialog
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
+import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.MenuSurfaceSection
 import com.pradeep.auralis.ui.component.NewAction
 import com.pradeep.auralis.ui.component.NewActionGrid
@@ -372,6 +372,7 @@ fun SongMenu(
     Spacer(modifier = Modifier.height(16.dp))
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
+    val menuState = LocalMenuState.current
 
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -464,13 +465,7 @@ fun SongMenu(
                 text = shareText,
                 onClick = {
                     onDismiss()
-                    val intent =
-                        Intent().apply {
-                            action = Intent.ACTION_SEND
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
-                        }
-                    context.startActivity(Intent.createChooser(intent, null))
+                    menuState.showShareSong(song.toMediaMetadata())
                 },
             ),
             NewAction(
