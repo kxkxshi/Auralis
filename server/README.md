@@ -15,7 +15,11 @@ Sessions are held in memory and expire after eight hours. Restarting or redeploy
 
 ## Share cards
 
-When someone shares a song to Snapchat, the app uploads the picture of the card to `POST /v1/cards`. Snapchat reads it from the song page at `/song/<song id>/<card id>` and puts it on the snap with the link. Cards are held in memory for one hour, at most 50 at a time, and anyone who has the link can open one. The page then sends people on to the song page on the Auralis site, which keeps working after the card is gone.
+When someone shares a song to Snapchat, the app uploads the picture of the card to `POST /v1/cards`. Snapchat reads it from the song page at `/song/<song id>/<card id>` and puts it on the snap with the link. Cards are held in memory for one hour, at most 50 at a time, and anyone who has the link can open one. The page then sends people on to `/song/`, which opens the song in the app and keeps working after the card is gone.
+
+## Website
+
+The server also serves the files in `site/`: the download page at `/` and the page that opens a song in the app at `/song/`. The same pages answer under `/Auralis-Play/`, because GitHub Pages sends visitors of `kxkxshi.github.io/Auralis-Play` there. The Download button turns on by itself once a published release of this repository contains `Auralis.apk`.
 
 ## Run locally
 

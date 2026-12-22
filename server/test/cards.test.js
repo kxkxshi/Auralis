@@ -43,7 +43,7 @@ test("a card is served as a picture and as the sticker of its song page", async 
 
   const page = await (await fetch(`${baseUrl}/song/dQw4w9WgXcQ/${id}`)).text();
   assert.ok(page.includes(`"snapchat:sticker" content="https://cards.example/cards/${id}.png"`));
-  assert.ok(page.includes("https://kxkxshi.github.io/Auralis-Play/song/?v=dQw4w9WgXcQ"));
+  assert.ok(page.includes('location.replace("/song/?v=dQw4w9WgXcQ")'));
 });
 
 test("a song page still opens the song when its card is gone", async () => {

@@ -1,0 +1,40 @@
+"use strict";
+
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+// GitHub Pages sends visitors of kxkxshi.github.io/Auralis-Play to this path on the domain.
+const OLD_PREFIX = /^\/Auralis-Play(?=\/|$)/i;
+
+function load(file, type, maxAge) {
+  return { data: readFileSync(join(__dirname, "site", file)), type, maxAge };
+}
+
+const home = load("index.html", "text/html; charset=utf-8", 300);
+const song = load("song/index.html", "text/html; charset=utf-8", 300);
+const logo = load("Auralis.png", "image/png", 86_400);
+
+const FILES = new Map([
+  ["/", home],
+  ["/index.html", home],
+  ["/song", song],
+  ["/song/", song],
+  ["/Auralis.png", logo],
+]);
+
+/** Answers requests for the website's pages. Returns false for any other request. */
+function serveSite(request, path, response) {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  const file = FILES.get(path.replace(OLD_PREFIX, "") || "/");
+  if (!file) return false;
+  response.writeHead(200, {
+    "content-type": file.type,
+    "content-length": file.data.length,
+    "x-content-type-options": "nosniff",
+    "cache-control": `public, max-age=${file.maxAge}`,
+  });
+  response.end(request.method === "HEAD" ? undefined : file.data);
+  return true;
+}
+
+module.exports = { serveSite };
