@@ -27,6 +27,14 @@ jobs:
           cache: gradle
       - name: Build debug APK and run unit tests
         run: ./gradlew :app:assembleUniversalDebug :app:testUniversalDebugUnitTest --continue
+      - name: Upload debug APK
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/universal/debug/app-universal-debug.apk
+          archive: false
+          if-no-files-found: warn
+          retention-days: 30
 
   server:
     name: Together server tests
