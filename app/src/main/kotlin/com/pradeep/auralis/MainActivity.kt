@@ -90,6 +90,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -872,17 +873,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // The sheet state is recreated when its bounds change, which can happen while
+                    // the effect below waits for the last session to be restored.
+                    val currentPlayerBottomSheetState by rememberUpdatedState(playerBottomSheetState)
+
                     LaunchedEffect(playerConnection) {
                         val player = playerConnection?.player ?: return@LaunchedEffect
                         val connection = playerConnection ?: return@LaunchedEffect
                         connection.queueRestoreCompleted.first { it }
                         if (player.currentMediaItem == null) {
-                            if (!playerBottomSheetState.isDismissed) {
-                                playerBottomSheetState.dismiss()
+                            if (!currentPlayerBottomSheetState.isDismissed) {
+                                currentPlayerBottomSheetState.dismiss()
                             }
                         } else {
-                            if (!isYearInMusicScreen && playerBottomSheetState.isDismissed) {
-                                playerBottomSheetState.collapseSoft()
+                            if (!isYearInMusicScreen && currentPlayerBottomSheetState.isDismissed) {
+                                currentPlayerBottomSheetState.collapseSoft()
                             }
                         }
                     }
