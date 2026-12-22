@@ -590,8 +590,6 @@ class MainActivity : ComponentActivity() {
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
                 useSystemFont = useSystemFont,
             ) {
-                UpdateDialog()
-
                 BoxWithConstraints(
                     modifier =
                         Modifier
@@ -965,6 +963,8 @@ class MainActivity : ComponentActivity() {
                         LocalMenuState provides menuState,
                         LocalLiquidGlassEnabled provides glassEnabled,
                     ) {
+                        UpdateDialog()
+
                         FrostedWhileCovered(
                             overlayVisible = { menuState.isVisible || bottomSheetPageState.isVisible }
                         ) {

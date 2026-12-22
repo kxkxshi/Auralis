@@ -675,6 +675,7 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="update_notification_text">Auralis %s is now available</string>
     <string name="download">Download</string>
     <string name="update_later">Later</string>
+    <string name="update_ready">Ready when you are</string>
 
     <string name="permissions_title">Allow Auralis to work best</string>
     <string name="permissions_subtitle">We use a few permissions to play and manage your music reliably. You can change these anytime in system settings.</string>

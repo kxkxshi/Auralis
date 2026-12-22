@@ -13,21 +13,15 @@ class AppUpdateTest {
 
     @Test
     fun offersOnlyNewerVersions() {
-        assertTrue(update.shouldOffer(installedVersionCode = 2, skippedVersionCode = 0))
-        assertFalse(update.shouldOffer(installedVersionCode = 3, skippedVersionCode = 0))
-        assertFalse(update.shouldOffer(installedVersionCode = 4, skippedVersionCode = 0))
-    }
-
-    @Test
-    fun skippedVersionStaysHiddenUntilTheNextRelease() {
-        assertFalse(update.shouldOffer(installedVersionCode = 2, skippedVersionCode = 3))
-        assertTrue(update.copy(versionCode = 4).shouldOffer(installedVersionCode = 2, skippedVersionCode = 3))
+        assertTrue(update.shouldOffer(installedVersionCode = 2))
+        assertFalse(update.shouldOffer(installedVersionCode = 3))
+        assertFalse(update.shouldOffer(installedVersionCode = 4))
     }
 
     @Test
     fun requiresHttpsDownloadLink() {
-        assertFalse(update.copy(downloadUrl = "").shouldOffer(2, 0))
-        assertFalse(update.copy(downloadUrl = "http://example.com").shouldOffer(2, 0))
+        assertFalse(update.copy(downloadUrl = "").shouldOffer(2))
+        assertFalse(update.copy(downloadUrl = "http://example.com").shouldOffer(2))
     }
 
     @Test
