@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.player
 
+import com.pradeep.auralis.ui.component.bouncyClickable
+import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.ui.component.VeluneLoader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -712,18 +714,19 @@ fun QueueCollapsedContentV3(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 10.dp)
+                .padding(horizontal = 24.dp, vertical = 8.dp)
                 .windowInsetsPadding(
                     WindowInsets.systemBars.only(
                         WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
                     ),
-                ),
+                )
+                .glassPanel(RoundedCornerShape(50), base = textBackgroundColor)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             // Queue button
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onExpandQueue() }
+                    .bouncyClickable { onExpandQueue() }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -735,11 +738,11 @@ fun QueueCollapsedContentV3(
                         painter = painterResource(id = R.drawable.queue_music),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = textBackgroundColor.copy(alpha = 0.7f)
+                        tint = textBackgroundColor.copy(alpha = 0.85f)
                     )
                     Text(
                         text = stringResource(id = R.string.queue),
-                        color = textBackgroundColor.copy(alpha = 0.7f),
+                        color = textBackgroundColor.copy(alpha = 0.85f),
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1
                     )
@@ -749,8 +752,7 @@ fun QueueCollapsedContentV3(
             // Sleep timer button
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSleepTimerClick() }
+                    .bouncyClickable { onSleepTimerClick() }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -770,7 +772,7 @@ fun QueueCollapsedContentV3(
                             painter = painterResource(id = R.drawable.bedtime),
                             contentDescription = "Sleep timer",
                             modifier = Modifier.size(18.dp),
-                            tint = textBackgroundColor.copy(alpha = 0.7f)
+                            tint = textBackgroundColor.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -779,8 +781,7 @@ fun QueueCollapsedContentV3(
             // Lyrics button
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onShowLyrics() }
+                    .bouncyClickable { onShowLyrics() }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -792,11 +793,11 @@ fun QueueCollapsedContentV3(
                         painter = painterResource(id = R.drawable.lyrics),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = textBackgroundColor.copy(alpha = 0.7f)
+                        tint = textBackgroundColor.copy(alpha = 0.85f)
                     )
                     Text(
                         text = stringResource(id = R.string.lyrics),
-                        color = textBackgroundColor.copy(alpha = 0.7f),
+                        color = textBackgroundColor.copy(alpha = 0.85f),
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1
                     )
@@ -807,15 +808,14 @@ fun QueueCollapsedContentV3(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onMenuClick() },
+                    .bouncyClickable { onMenuClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.more_vert),
                     contentDescription = "Options",
                     modifier = Modifier.size(18.dp),
-                    tint = textBackgroundColor.copy(alpha = 0.7f)
+                    tint = textBackgroundColor.copy(alpha = 0.85f)
                 )
             }
         }
