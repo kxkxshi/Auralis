@@ -1,17 +1,5 @@
 package com.pradeep.auralis.ui.component
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,19 +9,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.pradeep.auralis.BuildConfig
-import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.SkippedUpdateVersionCodeKey
 import com.pradeep.auralis.utils.AppUpdate
 import com.pradeep.auralis.utils.dataStore
@@ -72,50 +56,20 @@ fun UpdateDialog() {
         }
     }
 
-    DefaultDialog(
-        onDismiss = skip,
-        modifier = Modifier.widthIn(max = 400.dp),
-        icon = {
-            Image(
-                painter = painterResource(R.drawable.auralis_favicon),
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-            )
-        },
-        title = { Text(stringResource(R.string.update_notification_title)) },
-        buttons = {
-            TextButton(onClick = skip) {
-                Text(stringResource(R.string.update_later))
-            }
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    openedVersionCode = available.versionCode
-                    update = null
-                    runCatching { uriHandler.openUri(available.downloadUrl) }
-                },
-            ) {
-                Text(stringResource(R.string.download))
-            }
-        },
-        contentScrollable = true,
+    Dialog(
+        onDismissRequest = skip,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Text(
-            text = stringResource(R.string.update_notification_text, available.versionName),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+        FrostBehindDialog()
+        UpdatePopup(
+            versionName = available.versionName,
+            notes = available.notes,
+            onDownload = {
+                openedVersionCode = available.versionCode
+                update = null
+                runCatching { uriHandler.openUri(available.downloadUrl) }
+            },
+            onLater = skip,
         )
-        if (available.notes.isNotBlank()) {
-            Text(
-                text = available.notes,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(top = 16.dp)
-                    .fillMaxWidth()
-                    .glassPanel(RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-            )
-        }
     }
 }
