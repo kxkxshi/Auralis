@@ -10,7 +10,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 
 object TogetherOnlineEndpoint {
-    private const val HTTP_URL = "https://auralis-together.onrender.com"
+    const val HTTP_URL = "https://auralis-together.onrender.com"
 
     @Suppress("UNUSED_PARAMETER")
     fun baseUrlOrNull(

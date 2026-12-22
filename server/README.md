@@ -13,6 +13,10 @@ If Render assigns a different service URL, set `PUBLIC_URL` in the Render servic
 
 Sessions are held in memory and expire after eight hours. Restarting or redeploying the service ends active sessions. The free Render plan may sleep when idle, so the first connection after inactivity can take longer.
 
+## Share cards
+
+When someone shares a song to Snapchat, the app uploads the picture of the card to `POST /v1/cards`. Snapchat reads it from the song page at `/song/<song id>/<card id>` and puts it on the snap with the link. Cards are held in memory for one hour, at most 50 at a time, and anyone who has the link can open one. The page then sends people on to the song page on the Auralis site, which keeps working after the card is gone.
+
 ## Run locally
 
 ```powershell

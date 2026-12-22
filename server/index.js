@@ -4,6 +4,7 @@ const http = require("node:http");
 const { randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
 const { WebSocket, WebSocketServer } = require("ws");
+const { createCards } = require("./cards");
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_GUESTS = 32;
@@ -59,13 +60,17 @@ function normalizeSettings(settings) {
   };
 }
 
-function makeWsUrl(request, publicUrl) {
+function baseUrlOf(request, publicUrl) {
   const configuredUrl = publicUrl || process.env.PUBLIC_URL;
   const forwardedProto = request.headers["x-forwarded-proto"]?.split(",")[0]?.trim();
   const protocol = forwardedProto || (request.socket.encrypted ? "https" : "http");
-  const base = configuredUrl
+  return configuredUrl
     ? new URL(configuredUrl)
     : new URL(`${protocol}://${request.headers.host || "localhost"}`);
+}
+
+function makeWsUrl(request, publicUrl) {
+  const base = baseUrlOf(request, publicUrl);
   const wsProtocol = base.protocol === "https:" ? "wss:" : "ws:";
   return `${wsProtocol}//${base.host}/v1/together/ws`;
 }
@@ -88,6 +93,7 @@ function createTogetherServer({ publicUrl } = {}) {
   const sessions = new Map();
   const codes = new Map();
   const rateLimits = new Map();
+  const cards = createCards();
 
   function purgeExpiredSessions() {
     const now = Date.now();
@@ -102,6 +108,7 @@ function createTogetherServer({ publicUrl } = {}) {
       }
     }
 
+    cards.purge();
     for (const [key, limit] of rateLimits) {
       if (limit.resetAt <= now) rateLimits.delete(key);
     }
@@ -191,6 +198,19 @@ function createTogetherServer({ publicUrl } = {}) {
       sendJson(response, 200, { ok: true });
       return;
     }
+
+    if (cards.isUpload(request, path)) {
+      if (isRateLimited(request, "card", 30, 60 * 60_000)) {
+        sendJson(response, 429, { ok: false, error: "Too many requests" });
+        return;
+      }
+      const id = await cards.add(request).catch(() => null);
+      if (id) sendJson(response, 201, { id });
+      else sendJson(response, 400, { ok: false, error: "Not a share card" });
+      return;
+    }
+
+    if (cards.serve(request, path, response, baseUrlOf(request, publicUrl).origin)) return;
 
     if (request.method !== "POST" || ![
       "/v1/together/sessions",

@@ -70,6 +70,7 @@ import com.pradeep.auralis.share.LyricsSelection
 import com.pradeep.auralis.share.ShareCardContent
 import com.pradeep.auralis.share.ShareCardRenderer
 import com.pradeep.auralis.share.ShareCardSender
+import com.pradeep.auralis.share.ShareCardServer
 import com.pradeep.auralis.share.ShareCardTheme
 import com.pradeep.auralis.ui.component.MenuState
 import com.pradeep.auralis.ui.utils.resize
@@ -80,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** Opens the share sheet for a song, with [lyrics] already on the card if any are given. */
 fun MenuState.showShareSong(mediaMetadata: MediaMetadata, lyrics: List<String> = emptyList()) {
@@ -161,15 +163,15 @@ private fun ShareSongMenu(
         preview = withContext(Dispatchers.Default) { ShareCardRenderer.renderCard(content, theme) }
     }
 
-    fun share(render: (ShareCardContent, ShareCardTheme) -> Bitmap, send: (Uri) -> Boolean) {
+    // The server sleeps when nobody uses it, so this wakes it while the person picks a theme.
+    LaunchedEffect(Unit) { ShareCardServer.wake() }
+
+    fun share(send: suspend () -> Boolean) {
         if (isSharing) return
         isSharing = true
         scope.launch {
             try {
-                val uri = withContext(Dispatchers.IO) {
-                    ShareCardSender.save(context, render(content, theme))
-                }
-                if (send(uri)) onDismiss()
+                if (send()) onDismiss()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -179,6 +181,32 @@ private fun ShareSongMenu(
                 isSharing = false
             }
         }
+    }
+
+    suspend fun save(render: (ShareCardContent, ShareCardTheme) -> Bitmap): Uri =
+        withContext(Dispatchers.IO) { ShareCardSender.save(context, render(content, theme)) }
+
+    /** Sends the card with a link to the song, or only the card when the server can't be reached. */
+    suspend fun sendToSnapchat(): Boolean {
+        val songPage = try {
+            val sticker = withContext(Dispatchers.Default) { ShareCardRenderer.renderSticker(content, theme) }
+            ShareCardServer.upload(sticker, mediaMetadata.id)
+        } catch (e: IOException) {
+            reportException(e)
+            null
+        }
+        val opened = if (songPage != null) {
+            ShareCardSender.sendToSnapchat(context, songPage)
+        } else {
+            ShareCardSender.sendToSnapchat(context, save(ShareCardRenderer::renderStory))
+        }
+        val message = when {
+            !opened -> R.string.snapchat_not_installed
+            songPage == null -> R.string.snapchat_no_link
+            else -> null
+        }
+        message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+        return opened
     }
 
     if (isPickingLyrics) {
@@ -252,26 +280,18 @@ private fun ShareSongMenu(
 
         Button(
             enabled = !isSharing,
-            onClick = {
-                share(ShareCardRenderer::renderStory) { uri ->
-                    ShareCardSender.sendToSnapchat(context, uri).also { opened ->
-                        if (!opened) {
-                            Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            },
+            onClick = { share(::sendToSnapchat) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.share_to_snapchat))
+            Text(stringResource(if (isSharing) R.string.please_wait else R.string.share_to_snapchat))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 enabled = !isSharing,
                 onClick = {
-                    share(ShareCardRenderer::renderCard) { uri ->
-                        ShareCardSender.sendImage(context, uri, mediaMetadata.id)
+                    share {
+                        ShareCardSender.sendImage(context, save(ShareCardRenderer::renderCard), mediaMetadata.id)
                         true
                     }
                 },

@@ -1522,7 +1522,7 @@ class MainActivity : ComponentActivity() {
 
             else -> {
                 val videoId = when {
-                    path == "watch" -> uri.getQueryParameter("v")
+                    path == "watch" || (isAppLink && authority == "song") -> uri.getQueryParameter("v")
                     uri.host == "youtube" -> uri.pathSegments.firstOrNull()
                     else -> null
                 }

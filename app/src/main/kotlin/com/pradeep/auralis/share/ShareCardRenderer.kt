@@ -69,6 +69,7 @@ data class ShareCardContent(
 object ShareCardRenderer {
     private const val CARD_SIZE = 1080
     private const val STORY_HEIGHT = 1920
+    private const val STICKER_SIZE = 400
     private const val PADDING = 84f
     private const val LINE_GAP = 0.4f
     private const val BLUR_SIZE = 40
@@ -97,6 +98,18 @@ object ShareCardRenderer {
         val top = (STORY_HEIGHT - side) / 2f
         drawRounded(canvas, card, RectF(margin, top, margin + side, top + side), 56f)
         card.recycle()
+        return bitmap
+    }
+
+    /** The card with see-through corners, at the size Snapchat asks for in a sticker. */
+    fun renderSticker(content: ShareCardContent, theme: ShareCardTheme): Bitmap {
+        val card = renderCard(content, theme)
+        val small = Bitmap.createScaledBitmap(card, STICKER_SIZE, STICKER_SIZE, true)
+        val bitmap = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
+        val side = STICKER_SIZE.toFloat()
+        drawRounded(Canvas(bitmap), small, RectF(0f, 0f, side, side), 28f)
+        card.recycle()
+        small.recycle()
         return bitmap
     }
 

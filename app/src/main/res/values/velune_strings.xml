@@ -33,6 +33,7 @@
     <string name="share_as_image">Share as image</string>
     <string name="share_link">Share link</string>
     <string name="share_to_snapchat">Share to Snapchat</string>
+    <string name="snapchat_no_link">Couldn\'t add the song link, so this is only the card</string>
     <string name="snapchat_not_installed">Snapchat isn\'t installed</string>
     <string name="share_card_failed">Couldn\'t create the card</string>
     <string name="share_card_preview">Preview of the share card</string>
