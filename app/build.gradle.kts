@@ -15,6 +15,9 @@ if (localPropertiesFile.exists()) {
     localProperties.load(localPropertiesFile.inputStream())
 }
 
+fun snapchatClientId(environment: String): String =
+    "\"${providers.gradleProperty("auralis.snapchat.${environment}ClientId").getOrElse("").trim()}\""
+
 android {
     namespace = "com.pradeep.auralis"
     compileSdk = 36
@@ -94,8 +97,10 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("release")
+            buildConfigField("String", "SNAPCHAT_CLIENT_ID", snapchatClientId("production"))
         }
         debug {
+            buildConfigField("String", "SNAPCHAT_CLIENT_ID", snapchatClientId("staging"))
             applicationIdSuffix = ".debug"
             isDebuggable = true
         }
