@@ -61,7 +61,7 @@ class MenuState(
 fun BottomSheetMenu(
     modifier: Modifier = Modifier,
     state: MenuState,
-    background: Color = MaterialTheme.colorScheme.surface,
+    background: Color = glassSheetColor(),
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -73,6 +73,8 @@ fun BottomSheetMenu(
             },
             containerColor = background,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f),
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
             dragHandle = {
                 Box(
                     modifier = Modifier
@@ -89,7 +91,7 @@ fun BottomSheetMenu(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
             ) {
-                state.content(this)
+                GlassSheetTheme { state.content(this) }
             }
         }
     }

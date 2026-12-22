@@ -105,6 +105,7 @@ fun DefaultDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        FrostBehindDialog()
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -118,6 +119,7 @@ fun DefaultDialog(
                 shape = AlertDialogDefaults.shape,
                 color = AlertDialogDefaults.containerColor,
                 tonalElevation = AlertDialogDefaults.TonalElevation,
+                border = glassBorder(),
             ) {
                 Column(
                     modifier = modifier.padding(24.dp),
@@ -200,11 +202,13 @@ fun ActionPromptDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        FrostBehindDialog()
         Surface(
             modifier = Modifier.padding(24.dp),
             shape = AlertDialogDefaults.shape,
             color = AlertDialogDefaults.containerColor,
             tonalElevation = AlertDialogDefaults.TonalElevation,
+            border = glassBorder(),
         ) {
             Column(
                 modifier = Modifier.padding(24.dp)
@@ -271,11 +275,13 @@ fun ListDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        FrostBehindDialog()
         Surface(
             modifier = Modifier.padding(24.dp),
             shape = AlertDialogDefaults.shape,
             color = AlertDialogDefaults.containerColor,
             tonalElevation = AlertDialogDefaults.TonalElevation,
+            border = glassBorder(),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
