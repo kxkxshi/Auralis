@@ -5,6 +5,7 @@ const { randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
 const { WebSocket, WebSocketServer } = require("ws");
 const { createCards } = require("./cards");
+const { serveSite } = require("./site");
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_GUESTS = 32;
@@ -211,6 +212,7 @@ function createTogetherServer({ publicUrl } = {}) {
     }
 
     if (cards.serve(request, path, response, baseUrlOf(request, publicUrl).origin)) return;
+    if (serveSite(request, path, response)) return;
 
     if (request.method !== "POST" || ![
       "/v1/together/sessions",
