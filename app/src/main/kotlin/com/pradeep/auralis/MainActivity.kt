@@ -208,6 +208,7 @@ import com.pradeep.auralis.ui.theme.VeluneTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
+import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
@@ -467,14 +468,6 @@ class MainActivity : ComponentActivity() {
                 ) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-
-                // Update checker disabled - IzzyOnDroid handles updates
-                // if (System.currentTimeMillis() - Updater.lastCheckTime > 1.days.inWholeMilliseconds) {
-                //     Updater.getLatestVersionName().onSuccess {
-                //         latestVersionName = it
-                //     }
-                // }
-                // com.pradeep.auralis.utils.UpdateNotificationManager.checkForUpdates(this@MainActivity)
             }
 
             // Use remembered instances so the same state object is used everywhere
@@ -484,24 +477,6 @@ class MainActivity : ComponentActivity() {
             val bottomSheetPageState = remember { com.pradeep.auralis.ui.component.BottomSheetPageState() }
             val menuState = remember { com.pradeep.auralis.ui.component.MenuState() }
             LocalUriHandler.current
-
-
-            // Update popup disabled - IzzyOnDroid handles updates
-            // LaunchedEffect(latestVersionName) {
-            //     val cleanLatest = latestVersionName
-            //         .removePrefix("Velune ")
-            //         .removePrefix("v")
-            //         .trim()
-            //     if (cleanLatest.isNotEmpty() && cleanLatest != BuildConfig.VERSION_NAME) {
-            //         Updater.getLatestReleaseNotes().onSuccess {
-            //             releaseNotesState.value = it
-            //         }.onFailure {
-            //             releaseNotesState.value = null
-            //         }
-            //         bottomSheetPageState.show(updateSheetContent)
-            //     }
-            // }
-
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
             val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
@@ -598,6 +573,8 @@ class MainActivity : ComponentActivity() {
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
                 useSystemFont = useSystemFont,
             ) {
+                UpdateDialog()
+
                 BoxWithConstraints(
                     modifier =
                         Modifier
