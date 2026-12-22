@@ -17,10 +17,8 @@ data class AppUpdate(
     val downloadUrl: String,
     val notes: String = "",
 ) {
-    fun shouldOffer(installedVersionCode: Int, skippedVersionCode: Int): Boolean =
-        versionCode > installedVersionCode &&
-            versionCode > skippedVersionCode &&
-            downloadUrl.startsWith("https://")
+    fun shouldOffer(installedVersionCode: Int): Boolean =
+        versionCode > installedVersionCode && downloadUrl.startsWith("https://")
 
     companion object {
         private const val UPDATE_URL = "https://raw.githubusercontent.com/kxkxshi/Auralis/main/update.json"
