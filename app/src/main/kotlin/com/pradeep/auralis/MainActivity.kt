@@ -90,6 +90,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -207,6 +208,7 @@ import com.pradeep.auralis.ui.theme.VeluneTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
+import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
@@ -466,14 +468,6 @@ class MainActivity : ComponentActivity() {
                 ) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-
-                // Update checker disabled - IzzyOnDroid handles updates
-                // if (System.currentTimeMillis() - Updater.lastCheckTime > 1.days.inWholeMilliseconds) {
-                //     Updater.getLatestVersionName().onSuccess {
-                //         latestVersionName = it
-                //     }
-                // }
-                // com.pradeep.auralis.utils.UpdateNotificationManager.checkForUpdates(this@MainActivity)
             }
 
             // Use remembered instances so the same state object is used everywhere
@@ -483,24 +477,6 @@ class MainActivity : ComponentActivity() {
             val bottomSheetPageState = remember { com.pradeep.auralis.ui.component.BottomSheetPageState() }
             val menuState = remember { com.pradeep.auralis.ui.component.MenuState() }
             LocalUriHandler.current
-
-
-            // Update popup disabled - IzzyOnDroid handles updates
-            // LaunchedEffect(latestVersionName) {
-            //     val cleanLatest = latestVersionName
-            //         .removePrefix("Velune ")
-            //         .removePrefix("v")
-            //         .trim()
-            //     if (cleanLatest.isNotEmpty() && cleanLatest != BuildConfig.VERSION_NAME) {
-            //         Updater.getLatestReleaseNotes().onSuccess {
-            //             releaseNotesState.value = it
-            //         }.onFailure {
-            //             releaseNotesState.value = null
-            //         }
-            //         bottomSheetPageState.show(updateSheetContent)
-            //     }
-            // }
-
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
             val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
@@ -597,6 +573,8 @@ class MainActivity : ComponentActivity() {
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
                 useSystemFont = useSystemFont,
             ) {
+                UpdateDialog()
+
                 BoxWithConstraints(
                     modifier =
                         Modifier
@@ -872,17 +850,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // The sheet state is recreated when its bounds change, which can happen while
+                    // the effect below waits for the last session to be restored.
+                    val currentPlayerBottomSheetState by rememberUpdatedState(playerBottomSheetState)
+
                     LaunchedEffect(playerConnection) {
                         val player = playerConnection?.player ?: return@LaunchedEffect
                         val connection = playerConnection ?: return@LaunchedEffect
                         connection.queueRestoreCompleted.first { it }
                         if (player.currentMediaItem == null) {
-                            if (!playerBottomSheetState.isDismissed) {
-                                playerBottomSheetState.dismiss()
+                            if (!currentPlayerBottomSheetState.isDismissed) {
+                                currentPlayerBottomSheetState.dismiss()
                             }
                         } else {
-                            if (!isYearInMusicScreen && playerBottomSheetState.isDismissed) {
-                                playerBottomSheetState.collapseSoft()
+                            if (!isYearInMusicScreen && currentPlayerBottomSheetState.isDismissed) {
+                                currentPlayerBottomSheetState.collapseSoft()
                             }
                         }
                     }
@@ -1531,7 +1513,9 @@ class MainActivity : ComponentActivity() {
         val coroutineScope = lifecycleScope
 
         val authority = uri.authority?.lowercase()
-        if (uri.scheme.equals("velune", ignoreCase = true) && authority == "together") {
+        val isAppLink =
+            uri.scheme.equals("auralis", ignoreCase = true) || uri.scheme.equals("velune", ignoreCase = true)
+        if (isAppLink && authority == "together") {
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()
