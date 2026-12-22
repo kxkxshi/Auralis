@@ -24,9 +24,24 @@ object ShareCardSender {
         return FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
     }
 
-    /** Opens Snapchat with the picture. Returns false when Snapchat can't be opened. */
-    fun sendToSnapchat(context: Context, image: Uri): Boolean = try {
-        context.startActivity(imageIntent(image).setPackage(SNAPCHAT_PACKAGE))
+    /** Opens Snapchat with only the picture. Returns false when Snapchat can't be opened. */
+    fun sendToSnapchat(context: Context, image: Uri): Boolean = openSnapchat(context, imageIntent(image))
+
+    /**
+     * Opens Snapchat with a link to the song and the card from [songPage] on top of it. This is the
+     * address behind Snapchat's own web share button. Snapchat no longer shows links that an app
+     * sends along with a picture, see https://github.com/Snapchat/creative-kit-sample/issues/80.
+     * Returns false when Snapchat can't be opened.
+     */
+    fun sendToSnapchat(context: Context, songPage: String): Boolean {
+        val address = Uri.parse("https://www.snapchat.com/scan").buildUpon()
+            .appendQueryParameter("attachmentUrl", songPage)
+            .build()
+        return openSnapchat(context, Intent(Intent.ACTION_VIEW, address))
+    }
+
+    private fun openSnapchat(context: Context, intent: Intent): Boolean = try {
+        context.startActivity(intent.setPackage(SNAPCHAT_PACKAGE))
         true
     } catch (_: ActivityNotFoundException) {
         false
