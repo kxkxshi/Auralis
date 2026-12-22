@@ -435,7 +435,7 @@
     <string name="network_metered_description">When enabled, the app will prefer lower-quality streams on metered networks</string>
     <string name="queue">File d\'attente</string>
     <string name="persistent_queue">File d\'attente persistante</string>
-    <string name="persistent_queue_desc">Restore your last queue when the app starts</string>
+    <string name="persistent_queue_desc">Reopen the app with your last song and queue in the player, paused where you left off</string>
     <string name="permanent_shuffle">Permanent shuffle mode</string>
     <string name="permanent_shuffle_desc">Keep shuffle enabled when you start a new song</string>
     <string name="auto_load_more">Auto load more songs</string>

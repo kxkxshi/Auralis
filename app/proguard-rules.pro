@@ -99,7 +99,12 @@
 -keep class com.pradeep.auralis.models.PersistQueue { *; }
 -keep class com.pradeep.auralis.models.PersistPlayerState { *; }
 -keep class com.pradeep.auralis.models.QueueData { *; }
+-keep class com.pradeep.auralis.models.QueueData$* { *; }
 -keep class com.pradeep.auralis.models.QueueType { *; }
+-keep class com.pradeep.auralis.models.QueueType$* { *; }
+# Stored in the saved queue: a renamed class would make it unreadable after an app update.
+-keep class com.pradeep.auralis.models.MediaMetadata { *; }
+-keep class com.pradeep.auralis.models.MediaMetadata$* { *; }
 -keep class com.pradeep.auralis.playback.queues.** { *; }
 
 # Keep serialization methods for queue persistence
