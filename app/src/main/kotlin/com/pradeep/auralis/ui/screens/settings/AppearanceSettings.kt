@@ -9,6 +9,7 @@
 package com.pradeep.auralis.ui.screens.settings
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.constants.LiquidGlassKey
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -922,6 +923,7 @@ fun AppearanceSettings(
     }
 
     TopAppBar(
+        modifier = Modifier.topBarScrim(),
         colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.appearance)) },
         navigationIcon = {

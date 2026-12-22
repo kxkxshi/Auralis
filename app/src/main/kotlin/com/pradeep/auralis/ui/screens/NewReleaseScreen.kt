@@ -9,6 +9,7 @@
 package com.pradeep.auralis.ui.screens
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -194,7 +195,7 @@ fun NewReleaseScreen(
 
         TopAppBar(
             colors = glassTopAppBarColors(),
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.align(Alignment.TopCenter).topBarScrim(),
             title = { Text(stringResource(R.string.new_release_albums)) },
             navigationIcon = {
                 IconButton(

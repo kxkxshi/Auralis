@@ -8,7 +8,7 @@ object AuralisColors {
     val ElevatedCharcoal = Color(0xFF161416)
     val AuroraDark = Color(0xFF24040F)
     val VelvetWine = Color(0xFF4D081F)
-    val MaroonAurora = Color(0xFF7D122B)
+    val RoseAurora = Color(0xFFDD93A2)
     val ChampagneGold = Color(0xFFC6A46A)
     val WarmIvory = Color(0xFFF2EBDD)
     val EtherealSilver = Color(0xFFA6A19A)

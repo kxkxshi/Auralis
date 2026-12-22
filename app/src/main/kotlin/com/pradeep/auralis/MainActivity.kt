@@ -1564,7 +1564,7 @@ class MainActivity : ComponentActivity() {
     private fun preferHighestRefreshRate() {
         val display =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                display
+                runCatching { display }.getOrNull()
             } else {
                 @Suppress("DEPRECATION")
                 windowManager.defaultDisplay
