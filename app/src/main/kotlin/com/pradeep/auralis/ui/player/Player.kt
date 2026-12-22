@@ -828,6 +828,7 @@ private fun MetroPlayerContent(
     context: Context,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
+    val menuState = LocalMenuState.current
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val playbackState by playerConnection.playbackState.collectAsState()
     val isLoading = playbackState == STATE_BUFFERING
