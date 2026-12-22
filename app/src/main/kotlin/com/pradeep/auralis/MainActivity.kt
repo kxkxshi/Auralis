@@ -1531,7 +1531,9 @@ class MainActivity : ComponentActivity() {
         val coroutineScope = lifecycleScope
 
         val authority = uri.authority?.lowercase()
-        if (uri.scheme.equals("velune", ignoreCase = true) && authority == "together") {
+        val isAppLink =
+            uri.scheme.equals("auralis", ignoreCase = true) || uri.scheme.equals("velune", ignoreCase = true)
+        if (isAppLink && authority == "together") {
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()
