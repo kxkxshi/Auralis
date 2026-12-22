@@ -33,6 +33,8 @@
     <string name="share_as_image">Share as image</string>
     <string name="share_link">Share link</string>
     <string name="share_to_snapchat">Share to Snapchat</string>
+    <string name="share_link_to_snapchat">Snapchat link only</string>
+    <string name="snapchat_link_copied">Song link copied. In Snapchat, tap the paperclip and paste it.</string>
     <string name="snapchat_not_installed">Snapchat isn\'t installed</string>
     <string name="share_card_failed">Couldn\'t create the card</string>
     <string name="share_card_preview">Preview of the share card</string>
