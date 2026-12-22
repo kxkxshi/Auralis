@@ -254,7 +254,7 @@ private fun ShareSongMenu(
             enabled = !isSharing,
             onClick = {
                 share(ShareCardRenderer::renderStory) { uri ->
-                    ShareCardSender.sendToSnapchat(context, uri).also { opened ->
+                    ShareCardSender.sendToSnapchat(context, uri, mediaMetadata.id).also { opened ->
                         if (!opened) {
                             Toast.makeText(context, R.string.snapchat_not_installed, Toast.LENGTH_SHORT).show()
                         }
