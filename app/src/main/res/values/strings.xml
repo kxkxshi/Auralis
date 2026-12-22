@@ -744,6 +744,8 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="together_idle">Not in a session</string>
     <string name="together_hosting">Hosting session</string>
     <string name="together_joining">Joining session</string>
+    <string name="together_starting_online">Connecting to the server. This can take up to a minute.</string>
+    <string name="together_joining_online">Joining session. This can take up to a minute.</string>
     <string name="together_connected">Connected</string>
     <string name="together_error_state">Error</string>
 
