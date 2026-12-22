@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.component
 
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.draw.drawBehind
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -15,7 +17,6 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -68,6 +69,7 @@ fun BottomSheet(
     state: BottomSheetState,
     modifier: Modifier = Modifier,
     backgroundColor: Color,
+    backgroundAlpha: () -> Float = { 1f },
     onDismiss: (() -> Unit)? = null,
     collapsedContent: @Composable BoxScope.() -> Unit,
     content: @Composable BoxScope.() -> Unit,
@@ -86,14 +88,18 @@ fun BottomSheet(
             .bottomSheetDraggable(state, onDismiss)
             .clip(
                 RoundedCornerShape(
-                    topStart = if (!state.isExpanded) 16.dp else 0.dp,
-                    topEnd = if (!state.isExpanded) 16.dp else 0.dp,
+                    topStart = if (!state.isExpanded) 32.dp else 0.dp,
+                    topEnd = if (!state.isExpanded) 32.dp else 0.dp,
                 ),
-            ).background(
-                backgroundColor.copy(
-                    alpha = backgroundColor.alpha * state.progress.coerceIn(0f, 1f)
-                )
-            ),
+            ).drawBehind {
+                // Read here rather than while composing, so dragging the sheet only redraws it.
+                if (backgroundColor.isSpecified) {
+                    drawRect(
+                        color = backgroundColor,
+                        alpha = state.progress.coerceIn(0f, 1f) * backgroundAlpha().coerceIn(0f, 1f),
+                    )
+                }
+            },
     ) {
         if (!state.isCollapsed && !state.isDismissed) {
             BackHandler(onBack = state::collapseSoft)

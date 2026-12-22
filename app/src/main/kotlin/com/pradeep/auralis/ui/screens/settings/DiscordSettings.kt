@@ -8,6 +8,9 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import androidx.compose.ui.graphics.Color
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.content.Intent
 import android.net.Uri
@@ -146,6 +149,7 @@ fun DiscordSettings(
     val isLoggedIn = remember(discordToken) { discordToken.isNotEmpty() }
 
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
@@ -793,6 +797,8 @@ if (smallImageType == "custom") {
 }
 
     TopAppBar(
+        modifier = Modifier.topBarScrim(),
+        colors = glassTopAppBarColors(),
         title = { Text(stringResource(R.string.discord_integration)) },
         navigationIcon = {
             IconButton(

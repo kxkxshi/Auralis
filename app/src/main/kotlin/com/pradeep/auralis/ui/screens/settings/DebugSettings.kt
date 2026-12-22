@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import android.content.Intent
 import android.text.format.DateFormat
 import android.util.Log
@@ -131,8 +133,11 @@ fun DebugSettings(
     val playerConnection = LocalPlayerConnection.current
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                modifier = Modifier.topBarScrim(),
+                colors = glassTopAppBarColors(),
                 title = {
                     Column {
                         Text(
