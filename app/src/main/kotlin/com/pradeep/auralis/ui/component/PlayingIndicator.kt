@@ -53,7 +53,10 @@ fun PlayingIndicator(
             }
         }
 
-    LaunchedEffect(Unit) {
+    val tab = LocalMainTab.current
+    LaunchedEffect(tab.isVisible) {
+        // No point in moving the bars, and asking for frames, on a tab nobody can see.
+        if (!tab.isVisible) return@LaunchedEffect
         delay(300)
         animatables.forEach { animatable ->
             launch {

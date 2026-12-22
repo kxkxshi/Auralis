@@ -8,6 +8,12 @@
 
 package com.pradeep.auralis
 
+import androidx.compose.ui.layout.layout
+import com.pradeep.auralis.ui.screens.MainTabScreen
+import com.pradeep.auralis.ui.component.rememberMainTabsState
+import com.pradeep.auralis.ui.component.MainTabsHost
+import com.pradeep.auralis.utils.UiQuiet
+import android.view.MotionEvent
 import android.annotation.SuppressLint
 import android.Manifest
 import android.app.ActivityManager
@@ -611,6 +617,7 @@ class MainActivity : ComponentActivity() {
                     val isYearInMusicScreen = currentRoute == "year_in_music"
 
                     val navigationItems = remember { Screens.MainScreens }
+                    val mainTabs = rememberMainTabsState(Screens.MainScreens.map { it.route })
                     val glassEnabled by rememberPreference(LiquidGlassKey, defaultValue = true)
                     val glassBackdrop = rememberGlassBackdrop()
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
@@ -779,6 +786,17 @@ class MainActivity : ComponentActivity() {
                                 .only((if(useRail) {
                                     WindowInsetsSides.Right
                                 } else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top)
+                                .add(WindowInsets(top = AppBarHeight, bottom = bottom))
+                        }
+
+                    // The tabs keep their padding when another screen covers them, so they needn't be laid out again.
+                    val tabWindowInsets =
+                        remember(useRail, bottomInset, slimNav, playerBottomSheetState.isDismissed) {
+                            var bottom = bottomInset
+                            if (!useRail) bottom += navVisibleHeight
+                            if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
+                            windowsInsets
+                                .only((if (useRail) WindowInsetsSides.Right else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top)
                                 .add(WindowInsets(top = AppBarHeight, bottom = bottom))
                         }
 
@@ -1303,26 +1321,17 @@ class MainActivity : ComponentActivity() {
                                                         Modifier
                                                             .align(Alignment.BottomCenter)
                                                             .height(navSlideDistance)
-                                                            .offset {
-                                                                if (bottomNavigationBarHeight == 0.dp) {
-                                                                    IntOffset(
-                                                                        x = 0,
-                                                                        y = navSlideDistance.roundToPx(),
-                                                                    )
-                                                                } else {
-                                                                    val slideOffset =
-                                                                        navSlideDistance *
-                                                                                playerBottomSheetState.progress.coerceIn(
-                                                                                    0f,
-                                                                                    1f,
-                                                                                )
-                                                                    val hideOffset =
-                                                                        navSlideDistance *
-                                                                                (1 - bottomNavigationBarHeight / navVisibleHeight)
-                                                                    IntOffset(
-                                                                        x = 0,
-                                                                        y = (slideOffset + hideOffset).roundToPx(),
-                                                                    )
+                                                            .layout { measurable, constraints ->
+                                                                val placeable = measurable.measure(constraints)
+                                                                layout(placeable.width, placeable.height) {
+                                                                    // Out of the way early in the player's opening, so that its glass
+                                                                    // isn't blurred again for the rest of it.
+                                                                    val slide = (playerBottomSheetState.progress * 2.5f).coerceIn(0f, 1f)
+                                                                    val hide = 1 - bottomNavigationBarHeight / navVisibleHeight
+                                                                    val hidden = slide + hide
+                                                                    if (hidden < 1f) {
+                                                                        placeable.place(0, (navSlideDistance * hidden).roundToPx())
+                                                                    }
                                                                 }
                                                             },
                                                 ) {
@@ -1380,6 +1389,18 @@ class MainActivity : ComponentActivity() {
                                             )
                                             .ambientBackground(pureBlack)
                                     ) {
+                                        MainTabsHost(
+                                            state = mainTabs,
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .nestedScroll(searchBarScrollBehavior.nestedScrollConnection),
+                                        ) { route ->
+                                            CompositionLocalProvider(LocalPlayerAwareWindowInsets provides tabWindowInsets) {
+                                                MainTabScreen(route, navController)
+                                            }
+                                        }
+
                                         NavHost(
                                             navController = navController,
                                             startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
@@ -1412,6 +1433,7 @@ class MainActivity : ComponentActivity() {
                                             navigationBuilder(
                                                 navController,
                                                 topAppBarScrollBehavior,
+                                                mainTabs,
                                             )
                                         }
                                     }
@@ -1470,6 +1492,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        UiQuiet.onTouch(event)
+        return super.dispatchTouchEvent(event)
     }
 
     /** 1 when the new screen comes in from the right, -1 when it comes in from the left. */

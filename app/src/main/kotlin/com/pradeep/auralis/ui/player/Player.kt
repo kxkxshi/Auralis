@@ -8,6 +8,9 @@
 
 package com.pradeep.auralis.ui.player
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.snapshots.Snapshot
+import com.pradeep.auralis.utils.UiQuiet
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
@@ -452,22 +455,28 @@ fun BottomSheetPlayer(
         initialAnchor = 1
     )
 
-    BackHandler(
-        enabled =
-            (!lyricsSheetState.isCollapsed && !lyricsSheetState.isDismissed) ||
-                    (!queueSheetState.isCollapsed && !queueSheetState.isDismissed) ||
-                    (!state.isCollapsed && !state.isDismissed)
-    ) {
-        when {
-            !lyricsSheetState.isCollapsed && !lyricsSheetState.isDismissed -> lyricsSheetState.collapseSoft()
-            !queueSheetState.isCollapsed && !queueSheetState.isDismissed -> queueSheetState.collapseSoft()
-            !state.isCollapsed && !state.isDismissed -> state.collapseSoft()
+    PlayerBackHandler(state, queueSheetState, lyricsSheetState)
+
+    // Build the full player ahead of time, while nothing is moving, and keep it afterwards.
+    var keepPlayer by remember { mutableStateOf(false) }
+    val hasSong = mediaMetadata != null
+    LaunchedEffect(hasSong, state) {
+        if (hasSong && !keepPlayer) {
+            UiQuiet.awaitQuiet()
+            keepPlayer = true
         }
     }
+
+    // Follow playback only while the full player can be seen.
+    val visiblePosition = remember(state, playbackState) {
+        { if (state.isContentVisible) position else Snapshot.withoutReadObservation { position } }
+    }
+    val currentSliderPosition = remember { { sliderPosition } }
 
     BottomSheet(
         state = state,
         modifier = modifier,
+        keepContent = keepPlayer,
         backgroundColor =
             if (useBlackBackground &&
                 playerBackground != PlayerBackgroundStyle.BLUR &&
@@ -540,8 +549,8 @@ fun BottomSheetPlayer(
                 iconButtonColor = iconButtonColor,
                 textBackgroundColor = TextBackgroundColor,
                 icBackgroundColor = icBackgroundColor,
-                sliderPosition = sliderPosition,
-                position = position,
+                sliderPosition = currentSliderPosition,
+                position = visiblePosition,
                 duration = duration,
                 playerConnection = playerConnection,
                 navController = navController,
@@ -555,7 +564,8 @@ fun BottomSheetPlayer(
             )
         }
 
-        if (!state.isCollapsed) {
+        // The animated background never rests, so it only exists while it can be seen.
+        if (playerBackground != PlayerBackgroundStyle.GLOW_ANIMATED || state.isContentVisible) {
             PlayerBackground(
                 playerBackground = playerBackground,
                 mediaMetadata = mediaMetadata,
@@ -576,8 +586,9 @@ fun BottomSheetPlayer(
                     enrichedMetadata?.let { metadata ->
                         MetroPlayerContent(
                             mediaMetadata = metadata,
-                            sliderPosition = sliderPosition,
-                            positionMs = position,
+                            sliderPosition = currentSliderPosition,
+                            positionMs = visiblePosition,
+                            isVisible = { state.isContentVisible },
                             durationMs = duration,
                             textColor = TextBackgroundColor,
                             liked = currentSongLiked,
@@ -619,7 +630,8 @@ fun BottomSheetPlayer(
                             Thumbnail(
                                 sliderPositionProvider = { sliderPosition },
                                 modifier = Modifier.size(thumbnailSize),
-                                isPlayerExpanded = state.isExpanded
+                                isPlayerExpanded = { state.isExpanded },
+                                isPlayerVisible = { state.isContentVisible }
                             )
                         }
                         Column(
@@ -650,8 +662,9 @@ fun BottomSheetPlayer(
                     enrichedMetadata?.let { metadata ->
                         MetroPlayerContent(
                             mediaMetadata = metadata,
-                            sliderPosition = sliderPosition,
-                            positionMs = position,
+                            sliderPosition = currentSliderPosition,
+                            positionMs = visiblePosition,
+                            isVisible = { state.isContentVisible },
                             durationMs = duration,
                             textColor = TextBackgroundColor,
                             liked = currentSongLiked,
@@ -692,7 +705,8 @@ fun BottomSheetPlayer(
                             Thumbnail(
                                 sliderPositionProvider = { sliderPosition },
                                 modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
-                                isPlayerExpanded = state.isExpanded
+                                isPlayerExpanded = { state.isExpanded },
+                                isPlayerVisible = { state.isContentVisible }
                             )
                         }
 
@@ -737,6 +751,7 @@ fun BottomSheetPlayer(
             pureBlack = pureBlack,
         )
 
+        val lyricsSurface = MaterialTheme.colorScheme.surface
         mediaMetadata?.let { metadata ->
             BottomSheet(
                 state = lyricsSheetState,
@@ -748,11 +763,7 @@ fun BottomSheetPlayer(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            MaterialTheme.colorScheme.surface.copy(
-                                alpha = lyricsSheetState.progress.coerceIn(0f, 1f)
-                            )
-                        )
+                        .drawBehind { drawRect(lyricsSurface, alpha = lyricsSheetState.progress.coerceIn(0f, 1f)) }
                 ) {
                     LyricsScreen(
                         mediaMetadata = metadata,
@@ -765,12 +776,34 @@ fun BottomSheetPlayer(
     }
 }
 
+/** In its own function so that opening and closing a sheet doesn't recompose the whole player. */
+@Composable
+private fun PlayerBackHandler(
+    state: BottomSheetState,
+    queueSheetState: BottomSheetState,
+    lyricsSheetState: BottomSheetState,
+) {
+    BackHandler(
+        enabled =
+            (!lyricsSheetState.isCollapsed && !lyricsSheetState.isDismissed) ||
+                    (!queueSheetState.isCollapsed && !queueSheetState.isDismissed) ||
+                    (!state.isCollapsed && !state.isDismissed)
+    ) {
+        when {
+            !lyricsSheetState.isCollapsed && !lyricsSheetState.isDismissed -> lyricsSheetState.collapseSoft()
+            !queueSheetState.isCollapsed && !queueSheetState.isDismissed -> queueSheetState.collapseSoft()
+            !state.isCollapsed && !state.isDismissed -> state.collapseSoft()
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MetroPlayerContent(
     mediaMetadata: MediaMetadata,
-    sliderPosition: Long?,
-    positionMs: Long,
+    sliderPosition: () -> Long?,
+    positionMs: () -> Long,
+    isVisible: () -> Boolean,
     durationMs: Long,
     textColor: Color,
     liked: Boolean,
@@ -855,14 +888,14 @@ private fun MetroPlayerContent(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         color = textColor,
                         maxLines = 1,
-                        modifier = Modifier.basicMarquee()
+                        modifier = if (isVisible()) Modifier.basicMarquee() else Modifier
                     )
                     Text(
                         text = mediaMetadata.artists.joinToString { it.name },
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor.copy(alpha = 0.7f),
                         maxLines = 1,
-                        modifier = Modifier.basicMarquee()
+                        modifier = if (isVisible()) Modifier.basicMarquee() else Modifier
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -903,7 +936,7 @@ private fun MetroPlayerContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            val displayPositionMs = sliderPosition ?: positionMs
+            val displayPositionMs = sliderPosition() ?: positionMs()
             StyledPlaybackSlider(
                 sliderStyle = SliderStyle.Wavy,
                 value = (displayPositionMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(
@@ -914,7 +947,7 @@ private fun MetroPlayerContent(
                 onValueChange = { fraction -> playerConnection.player.seekTo((durationMs * fraction).toLong()) },
                 onValueChangeFinished = {},
                 activeColor = textColor,
-                isPlaying = isPlaying,
+                isPlaying = isPlaying && isVisible(),
                 modifier = Modifier.fillMaxWidth()
             )
             Row(
