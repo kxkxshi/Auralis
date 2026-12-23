@@ -98,11 +98,21 @@ function createAdmin({
     else await showPage(response, 400, "The announcement was not sent. It has to be 1 to 300 characters long.");
   }
 
+  async function setTheme(form, response) {
+    if (await config.setTheme(Object.fromEntries(form))) redirect(response);
+    else await showPage(response, 400, "The theme was not changed. Check the name, and pick a last day from today up to 60 days from now.");
+  }
+
   /** Each of these changes what every phone shows, so they all need the password. */
   const actions = {
     "/admin/announcement": announce,
     "/admin/announcement/remove": async (form, response) => {
       await config.removeAnnouncement();
+      redirect(response);
+    },
+    "/admin/theme": setTheme,
+    "/admin/theme/remove": async (form, response) => {
+      await config.removeTheme();
       redirect(response);
     },
     "/admin/feature": async (form, response) => {

@@ -223,6 +223,10 @@ import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
 import com.pradeep.auralis.together.TogetherOnlineLink
 import com.pradeep.auralis.ui.component.AnnouncementDialog
+import com.pradeep.auralis.ui.component.SeasonalEffect
+import com.pradeep.auralis.ui.component.SeasonalEffectType
+import com.pradeep.auralis.ui.component.rememberSeasonalTheme
+import com.pradeep.auralis.ui.theme.palette
 import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
@@ -589,11 +593,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val seasonalTheme = rememberSeasonalTheme()
+            val seasonalPalette = remember(seasonalTheme) { seasonalTheme?.palette() }
+
             VeluneTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack,
                 themeColor = themeColor,
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
+                seasonalPalette = seasonalPalette,
                 useSystemFont = useSystemFont,
             ) {
                 BoxWithConstraints(
@@ -1498,6 +1506,9 @@ class MainActivity : ComponentActivity() {
                             openSearchImmediately = false
                         }
                     }
+
+                    // Last, so that it is drawn over every screen, the player and the menus.
+                    seasonalTheme?.let { SeasonalEffectType.of(it.effect) }?.let { SeasonalEffect(it) }
                 }
             }
         }

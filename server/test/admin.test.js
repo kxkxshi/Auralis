@@ -187,7 +187,7 @@ test("without its settings the server says so and keeps running", async () => {
   assert.equal(await report(wrongToken, randomUUID()), 503);
   assert.equal((await fetch(`${wrongToken}/v1/config`)).status, 503);
   assert.equal((await fetch(`${wrongToken}/health`)).status, 200);
-  assert.deepEqual(await readConfig(unset), { announcement: null, disabledFeatures: [] });
+  assert.deepEqual(await readConfig(unset), { announcement: null, disabledFeatures: [], theme: null });
 });
 
 test("an announcement reaches phones until it is removed or runs out", async () => {
@@ -230,6 +230,8 @@ test("changes need the password, a current sign-in and the page itself", async (
   const cookie = await cookieFor(baseUrl);
   const forged = `auralis_admin=${clock + 1e12}.${cookie.split(".")[1]}`;
   const actions = [
+    ["/admin/theme", { id: "christmas", lastDay: "2026-12-26" }],
+    ["/admin/theme/remove", {}],
     ["/admin/announcement", { text: "Hi", days: "1" }],
     ["/admin/announcement/remove", {}],
     ["/admin/feature", { id: "lyrics", on: "0" }],
@@ -241,7 +243,7 @@ test("changes need the password, a current sign-in and the page itself", async (
   }
   clock += 31 * 24 * 60 * 60 * 1000;
   assert.equal(await post(baseUrl, ...actions[0], { cookie }), 401);
-  assert.deepEqual(await readConfig(baseUrl), { announcement: null, disabledFeatures: [] });
+  assert.deepEqual(await readConfig(baseUrl), { announcement: null, disabledFeatures: [], theme: null });
 });
 
 test("the page counts the versions in use", async () => {
@@ -249,4 +251,42 @@ test("the page counts the versions in use", async () => {
   for (const version of ["1.2", "1.10", "1.2"]) await report(baseUrl, randomUUID(), 0, version);
   const versions = [...(await readPage(baseUrl)).matchAll(/<th scope="row">(1\.\d+)<\/th><td>(\d+)</g)];
   assert.deepEqual(versions.map((match) => match.slice(1)), [["1.10", "1"], ["1.2", "2"]]);
+});
+
+test("a theme dresses phones up until the end of its last day in India", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  assert.equal(await post(baseUrl, "/admin/theme", { id: "christmas", lastDay: "2026-12-26" }, { cookie }), 303);
+  const { theme } = await readConfig(baseUrl);
+  assert.equal(theme.name, "Christmas");
+  assert.equal(theme.effect, "snow");
+  assert.equal(theme.expiresAtMs, Date.parse("2026-12-26T18:30:00Z"));
+  assert.ok((await readPage(baseUrl)).includes("Christmas, up to and including 26 December"));
+
+  clock = theme.expiresAtMs - 1;
+  assert.ok((await readConfig(baseUrl)).theme);
+  clock += 1;
+  assert.equal((await readConfig(baseUrl)).theme, null);
+});
+
+test("a new theme can be made from the page, and turned off", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const own = {
+    name: "Holi", primary: "#ff4081", secondary: "#00bcd4", tertiary: "#ffeb3b", neutral: "#4a148c",
+    effect: "sparkles", lastDay: "2026-12-30",
+  };
+  assert.equal(await post(baseUrl, "/admin/theme", own, { cookie }), 303);
+  assert.equal((await readConfig(baseUrl)).theme.neutral, "#4a148c");
+  await post(baseUrl, "/admin/theme/remove", {}, { cookie });
+  assert.equal((await readConfig(baseUrl)).theme, null);
+
+  const wrong = [
+    { name: " " }, { primary: "red" }, { effect: "rain" },
+    { lastDay: "2026-12-22" }, { lastDay: "2027-06-01" }, { lastDay: "soon" },
+  ];
+  for (const values of wrong) {
+    assert.equal(await post(baseUrl, "/admin/theme", { ...own, ...values }, { cookie }), 400, JSON.stringify(values));
+  }
+  assert.equal((await readConfig(baseUrl)).theme, null);
 });

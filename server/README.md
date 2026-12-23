@@ -34,6 +34,7 @@ The downloads come from GitHub and add up all releases. The first 13, from befor
 The page also changes what the app does on every phone. The app asks `GET /v1/config` when it is opened, and carries on as before when there is no answer.
 
 - **Announcement:** a message that each phone shows once, until it is removed or runs out.
+- **Special themes:** a ready-made Christmas or New Year look, or your own colours and effect, for everyone until the end of a chosen day in India. People can keep their own look under **Settings > Appearance > Special themes**.
 - **Feature switches:** turn off a feature that broke, without releasing a new version. The list is in `config.js` and has to match `RemoteFeature` in the app. A phone that can't reach the server turns everything back on after 7 days.
 
 A sign-in lasts 30 days. Changing `STATS_PASSWORD` signs out everyone.

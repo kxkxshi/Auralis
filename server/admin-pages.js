@@ -1,6 +1,6 @@
 "use strict";
 
-const { FEATURES, MAX_ANNOUNCEMENT_LENGTH } = require("./config");
+const { EFFECTS, FEATURES, THEMES, MAX_ANNOUNCEMENT_LENGTH } = require("./config");
 
 const MAX_ROWS = 500;
 
@@ -28,11 +28,11 @@ function pageOf(body) {
 <style>
 * { box-sizing: border-box; }
 body {
-  margin: 0 auto; max-width: 640px; min-height: 100vh; padding: 32px 16px;
+  color-scheme: dark; margin: 0 auto; max-width: 640px; min-height: 100vh; padding: 32px 16px;
   background: #0D0A0C; color: #EAE0E3; font: 16px/1.5 Raleway, system-ui, sans-serif;
 }
 h1 { margin: 0 0 24px; font-size: 24px; line-height: 1.3; }
-h2 { margin: 0 0 4px; font-size: 16px; }
+h2, h3 { margin: 0 0 4px; font-size: 16px; }
 p { margin: 0; color: #D4C2C7; }
 .card { background: #1A1417; border: 1px solid #4A383C; border-radius: 16px; padding: 16px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
@@ -70,10 +70,17 @@ textarea { resize: vertical; }
 button { background: #E8C17A; color: #271900; border: 0; font-weight: 700; }
 .quiet { background: none; color: #E8C17A; border: 1px solid #A38B8E; }
 .current { margin: 8px 0 12px; padding: 12px; border-radius: 12px; background: #2C2327; color: #EAE0E3; white-space: pre-wrap; overflow-wrap: anywhere; }
+.current + form { margin-bottom: 16px; }
 .feature { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #2C2327; }
 .feature span { flex: 1; }
 .feature small { display: block; color: #D4C2C7; }
 .feature button { width: auto; padding: 10px 16px; }
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.theme { padding: 12px; border-radius: 12px; border: 1px solid; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid #FFFFFF55; }
+.colors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+input[type="color"] { height: 48px; padding: 4px; }
 .alert { margin-bottom: 12px; padding: 12px; border-radius: 12px; background: #5C0125; color: #FFD9DF; }
 </style>
 </head>
@@ -162,6 +169,55 @@ ${current}
 </div>`;
 }
 
+/** The next time that month and day come around, on or after [today]. */
+function nextDate(monthAndDay, today) {
+  const year = Number(today.slice(0, 4));
+  const date = `${year}-${monthAndDay}`;
+  return date >= today ? date : `${year + 1}-${monthAndDay}`;
+}
+
+function dateLabel(expiresAtMs) {
+  // A theme ends at midnight, so the moment before is still on its last day.
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" }).format(expiresAtMs - 1);
+}
+
+function themesOf(theme, today) {
+  const current = theme
+    ? `<p>On now:</p>
+<p class="current">${escapeHtml(theme.name)}, up to and including ${dateLabel(theme.expiresAtMs)}</p>
+<form method="post" action="/admin/theme/remove"><button class="quiet">Turn it off</button></form>`
+    : "";
+  const ready = THEMES.map((option) => `<form class="theme" style="background:${option.neutral};border-color:${option.primary}" method="post" action="/admin/theme">
+<h3>${option.name}</h3>
+<span class="dots"><i style="background:${option.primary}"></i><i style="background:${option.secondary}"></i><i style="background:${option.tertiary}"></i></span>
+<input type="hidden" name="id" value="${option.id}">
+<label>Last day<input type="date" name="lastDay" value="${nextDate(option.lastDay, today)}" min="${today}" required></label>
+<button>Turn on for everyone</button>
+</form>`).join("");
+  const effects = EFFECTS.map(({ id, name }) => `<option value="${id}">${name}</option>`).join("");
+  const color = (key, label, value) => `<label>${label}<input type="color" name="${key}" value="${value}"></label>`;
+  return `<div class="card section">
+<h2>Special themes</h2>
+<p>Phones change the next time the app is opened, and change back by themselves after the last day.</p>
+${current}
+<div class="themes">${ready}</div>
+<details><summary>Make your own</summary>
+<form method="post" action="/admin/theme">
+<label>Name<input name="name" maxlength="30" required></label>
+<div class="colors">
+${color("primary", "Buttons", "#e9c46a")}
+${color("neutral", "Background", "#14532d")}
+${color("secondary", "Second colour", "#c8102e")}
+${color("tertiary", "Third colour", "#2e8b57")}
+</div>
+<label>Effect<select name="effect">${effects}</select></label>
+<label>Last day<input type="date" name="lastDay" min="${today}" required></label>
+<button>Turn on for everyone</button>
+</form>
+</details>
+</div>`;
+}
+
 function featuresOf(disabledFeatures) {
   const rows = FEATURES.map(({ id, name }) => {
     const isOn = !disabledFeatures.includes(id);
@@ -195,6 +251,7 @@ function adminPage({ days, users, downloads, config, message }) {
 ${chartOf(days)}
 ${versionsOf(users.filter((user) => user.lastDay >= days[0].day))}
 ${announcementOf(config.announcement)}
+${themesOf(config.theme, days.at(-1).day)}
 ${featuresOf(config.disabledFeatures)}
 ${usersOf(users, days.at(-1).day)}
 <p class="note">Each user is one phone with anonymous usage stats turned on. Reinstalling the app starts a new user. Phones report at most once an hour, so listening time can lag behind. Days start at midnight, India time.</p>`);

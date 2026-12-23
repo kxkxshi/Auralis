@@ -28,10 +28,25 @@ import java.io.IOException
 data class RemoteConfig(
     val announcement: Announcement? = null,
     val disabledFeatures: Set<String> = emptySet(),
+    val theme: Theme? = null,
 ) {
     /** Shown once per [id], and not after [expiresAtMs]. */
     @Serializable
     data class Announcement(val id: String, val text: String, val expiresAtMs: Long)
+
+    /** A look for everyone until [expiresAtMs]. The colours are like `#0F5132`, and [effect] is a `SeasonalEffectType`. */
+    @Serializable
+    data class Theme(
+        val name: String,
+        val primary: String,
+        val secondary: String,
+        val tertiary: String,
+        val neutral: String,
+        val effect: String = "",
+        val expiresAtMs: Long,
+    )
+
+    fun themeAt(nowMs: Long): Theme? = theme?.takeIf { it.expiresAtMs > nowMs }
 
     fun isOn(feature: RemoteFeature): Boolean = feature.id !in disabledFeatures
 

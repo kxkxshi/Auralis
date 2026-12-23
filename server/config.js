@@ -13,7 +13,33 @@ const FEATURES = [
   { id: "glass", name: "Glass look" },
 ];
 
-const EMPTY = { announcement: null, disabledFeatures: [] };
+// The effects the app can draw, in SeasonalEffect.kt.
+const EFFECTS = [
+  { id: "snow", name: "Falling snow" },
+  { id: "fireworks", name: "Fireworks" },
+  { id: "sparkles", name: "Golden sparkles" },
+  { id: "none", name: "No effect" },
+];
+
+/** Ready-made themes. "lastDay" is the month and day that the page suggests as the last one. */
+const THEMES = [
+  {
+    id: "christmas", name: "Christmas", lastDay: "12-26", effect: "snow",
+    primary: "#E9C46A", secondary: "#C8102E", tertiary: "#2E8B57", neutral: "#14532D",
+  },
+  {
+    id: "new-year", name: "New Year", lastDay: "01-02", effect: "fireworks",
+    primary: "#FFD166", secondary: "#7B5CD6", tertiary: "#E05297", neutral: "#1B2A6B",
+  },
+];
+
+const THEME_COLORS = ["primary", "secondary", "tertiary", "neutral"];
+const COLOR = /^#[0-9a-f]{6}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_THEME_NAME_LENGTH = 30;
+const MAX_THEME_DAYS = 60;
+
+const EMPTY = { announcement: null, disabledFeatures: [], theme: null };
 
 /** What the owner sets on the admin page for every phone: an announcement and features turned off. */
 function createConfig({ redis, now = Date.now }) {
@@ -24,11 +50,11 @@ function createConfig({ redis, now = Date.now }) {
     if (!redis) return EMPTY;
     if (!config || now() - loadedAt >= FRESH_MS) {
       const [saved] = await redis([["GET", CONFIG_KEY]]);
-      config = saved ? JSON.parse(saved) : EMPTY;
+      config = { ...EMPTY, ...(saved && JSON.parse(saved)) };
       loadedAt = now();
     }
-    const isCurrent = config.announcement && config.announcement.expiresAtMs > now();
-    return isCurrent ? config : { ...config, announcement: null };
+    const current = (item) => (item && item.expiresAtMs > now() ? item : null);
+    return { ...config, announcement: current(config.announcement), theme: current(config.theme) };
   }
 
   async function change(values) {
@@ -52,6 +78,26 @@ function createConfig({ redis, now = Date.now }) {
 
     removeAnnouncement: () => change({ announcement: null }),
 
+    /**
+     * Dresses every phone up until the end of [lastDay] in India. Takes the id of a ready-made theme,
+     * or the name, colours and effect of a new one. Returns false when something isn't right.
+     */
+    async setTheme({ id, lastDay, ...custom }) {
+      const { name, effect, ...colors } = THEMES.find((theme) => theme.id === id) || custom;
+      const expiresAtMs = DATE.test(lastDay) ? Date.parse(`${lastDay}T24:00:00+05:30`) : NaN;
+      const isValid =
+        expiresAtMs > now() && expiresAtMs <= now() + MAX_THEME_DAYS * DAY_MS &&
+        typeof name === "string" && name.trim() && name.length <= MAX_THEME_NAME_LENGTH &&
+        EFFECTS.some((known) => known.id === effect) &&
+        THEME_COLORS.every((key) => COLOR.test(colors[key]));
+      if (!isValid) return false;
+      const palette = Object.fromEntries(THEME_COLORS.map((key) => [key, colors[key]]));
+      await change({ theme: { name: name.trim(), ...palette, effect, expiresAtMs } });
+      return true;
+    },
+
+    removeTheme: () => change({ theme: null }),
+
     async setFeature(id, isOn) {
       if (!FEATURES.some((feature) => feature.id === id)) return;
       const others = (await load()).disabledFeatures.filter((other) => other !== id);
@@ -60,4 +106,4 @@ function createConfig({ redis, now = Date.now }) {
   };
 }
 
-module.exports = { FEATURES, MAX_ANNOUNCEMENT_LENGTH, createConfig };
+module.exports = { EFFECTS, FEATURES, THEMES, MAX_ANNOUNCEMENT_LENGTH, createConfig };

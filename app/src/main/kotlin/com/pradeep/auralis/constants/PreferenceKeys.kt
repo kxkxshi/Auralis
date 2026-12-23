@@ -144,6 +144,7 @@ val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
 val PauseSearchHistoryKey = booleanPreferencesKey("pauseSearchHistory")
 val DisableScreenshotKey = booleanPreferencesKey("disableScreenshot")
 val AnonymousUsageStatsKey = booleanPreferencesKey("anonymousUsageStats")
+val SpecialThemesKey = booleanPreferencesKey("specialThemes")
 val SeenAnnouncementKey = stringPreferencesKey("seenAnnouncement")
 
 val DiscordTokenKey = stringPreferencesKey("discordToken")

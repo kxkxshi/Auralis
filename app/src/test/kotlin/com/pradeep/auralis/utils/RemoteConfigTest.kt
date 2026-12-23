@@ -1,5 +1,6 @@
 package com.pradeep.auralis.utils
 
+import com.pradeep.auralis.ui.component.SeasonalEffectType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,7 +18,7 @@ class RemoteConfigTest {
         assertFalse(config.isOn(RemoteFeature.OnlineLyrics))
         assertTrue(config.isOn(RemoteFeature.ListenTogether))
         assertEquals("Hi 🎉", config.announcement?.text)
-        assertEquals(RemoteConfig(), RemoteConfig.parse("""{"announcement":null,"disabledFeatures":[]}"""))
+        assertEquals(RemoteConfig(), RemoteConfig.parse("""{"announcement":null,"disabledFeatures":[],"theme":null}"""))
         assertNull(RemoteConfig.parse("Not found"))
     }
 
@@ -30,10 +31,25 @@ class RemoteConfigTest {
     }
 
     @Test
-    fun serverKnowsTheSameFeatures() {
+    fun themeEndsByItself() {
+        val config = RemoteConfig.parse(
+            """{"theme":{"name":"Christmas","primary":"#E9C46A","secondary":"#C8102E","tertiary":"#2E8B57",""" +
+                """"neutral":"#14532D","effect":"snow","expiresAtMs":100}}""",
+        )!!
+        assertEquals("Christmas", config.themeAt(99)?.name)
+        assertNull(config.themeAt(100))
+    }
+
+    @Test
+    fun serverKnowsTheSameFeaturesAndEffects() {
         // Unit tests run with the app module as the working directory.
         val server = File("../server/config.js").readText()
-        val ids = Regex("""\{ id: "(\w+)", name:""").findAll(server).map { it.groupValues[1] }.toSet()
-        assertEquals(RemoteFeature.entries.map { it.id }.toSet(), ids)
+        fun idsIn(list: String) =
+            Regex("""\{ id: "(\w+)", name:""")
+                .findAll(server.substringAfter("const $list = [").substringBefore("];"))
+                .map { it.groupValues[1] }
+                .toSet()
+        assertEquals(RemoteFeature.entries.map { it.id }.toSet(), idsIn("FEATURES"))
+        assertEquals(SeasonalEffectType.entries.map { it.id }.toSet() + "none", idsIn("EFFECTS"))
     }
 }

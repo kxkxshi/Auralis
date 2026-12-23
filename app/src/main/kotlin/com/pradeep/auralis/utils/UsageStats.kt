@@ -21,6 +21,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 
+private const val MIN_INTERVAL_MS = 60 * 60 * 1000L
+
 /** What a phone keeps to report its usage. The [id] is random and says nothing about the phone or its owner. */
 @Serializable
 internal data class UsageState(
@@ -40,10 +42,6 @@ internal data class UsageState(
 
     fun toReport(version: String): String =
         """{"id":"$id","listenedSeconds":${listenedMs / 1000},"version":"$version"}"""
-
-    private companion object {
-        const val MIN_INTERVAL_MS = 60 * 60 * 1000L
-    }
 }
 
 /** Tells the server that a phone uses the app, which version, and how long it has listened, but not to what. */
