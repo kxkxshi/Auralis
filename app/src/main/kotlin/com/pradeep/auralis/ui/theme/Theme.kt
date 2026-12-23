@@ -27,6 +27,7 @@ import com.kyant.m3color.hct.Hct
 import com.kyant.m3color.scheme.SchemeMonochrome
 import com.kyant.m3color.scheme.SchemeNeutral
 import com.kyant.m3color.scheme.SchemeTonalSpot
+import com.pradeep.auralis.utils.RemoteConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -52,6 +53,7 @@ fun VeluneTheme(
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
     seedPalette: ThemeSeedPalette? = null,
+    seasonalPalette: ThemeSeedPalette? = null,
     useSystemFont: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -60,8 +62,10 @@ fun VeluneTheme(
     }
 
     val appColorScheme =
-        remember(seedPalette, themeColor, darkTheme) {
-            if (seedPalette != null) {
+        remember(seasonalPalette, seedPalette, themeColor, darkTheme) {
+            if (seasonalPalette != null) {
+                seasonalColorScheme(seasonalPalette, darkTheme)
+            } else if (seedPalette != null) {
                 exactPaletteColorScheme(
                     palette = seedPalette,
                     isDark = darkTheme,
@@ -178,6 +182,38 @@ private fun exactPaletteColorScheme(
     )
 }
 
+
+/** Like [exactPaletteColorScheme], but with backgrounds that clearly show the neutral colour. */
+internal fun seasonalColorScheme(palette: ThemeSeedPalette, isDark: Boolean): ColorScheme {
+    fun Color.at(tone: Double, maxChroma: Double): Color {
+        val seed = Hct.fromInt(toArgb())
+        return Hct.from(seed.hue, min(seed.chroma, maxChroma), tone).toInt().toComposeColor()
+    }
+    fun surface(darkTone: Double, lightTone: Double) =
+        if (isDark) palette.neutral.at(darkTone, maxChroma = 22.0) else palette.neutral.at(lightTone, maxChroma = 8.0)
+    fun container(color: Color) = if (isDark) color.at(32.0, maxChroma = 60.0) else color.at(88.0, maxChroma = 40.0)
+    val accentTone = if (isDark) Hct.fromInt(palette.primary.toArgb()).tone.coerceIn(68.0, 84.0) else 42.0
+
+    return exactPaletteColorScheme(palette, isDark).copy(
+        // Stronger than Material's own accent, so that red stays red instead of turning pink.
+        primary = palette.primary.at(accentTone, maxChroma = 80.0),
+        onPrimary = if (isDark) palette.primary.at(10.0, maxChroma = 30.0) else Color.White,
+        background = surface(7.0, 98.0),
+        surface = surface(7.0, 98.0),
+        surfaceDim = surface(5.0, 87.0),
+        surfaceBright = surface(24.0, 98.0),
+        surfaceContainerLowest = surface(4.0, 100.0),
+        surfaceContainerLow = surface(10.0, 96.0),
+        surfaceContainer = surface(13.0, 94.0),
+        surfaceContainerHigh = surface(17.0, 92.0),
+        surfaceContainerHighest = surface(22.0, 90.0),
+        surfaceVariant = surface(26.0, 90.0),
+        outlineVariant = surface(30.0, 80.0),
+        primaryContainer = container(palette.primary),
+        secondaryContainer = container(palette.secondary),
+        tertiaryContainer = container(palette.tertiary),
+    )
+}
 
 private fun m3DynamicColorScheme(
     seedPalette: ThemeSeedPalette?,
@@ -327,6 +363,13 @@ data class ThemeExportV1(
     val tertiary: String,
     val neutral: String,
 )
+
+/** Returns null when one of the theme's colours can't be read. */
+fun RemoteConfig.Theme.palette(): ThemeSeedPalette? =
+    runCatching {
+        fun parse(text: String) = Color(android.graphics.Color.parseColor(text))
+        ThemeSeedPalette(parse(primary), parse(secondary), parse(tertiary), parse(neutral))
+    }.getOrNull()
 
 object ThemeSeedPaletteCodec {
     private const val PreferencePrefix = "seedPalette:"

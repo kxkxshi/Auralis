@@ -84,6 +84,7 @@ import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.ui.component.liquidGlass
+import com.pradeep.auralis.ui.component.snowPile
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -149,6 +150,7 @@ private fun NewMiniPlayer(
                 .fillMaxWidth()
                 .height(MiniPlayerHeight)
                 .offset { IntOffset(offsetX().roundToInt(), 0) }
+                .snowPile()
                 .liquidGlass(RoundedCornerShape(50))
         ) {
             FloatingMiniPlayerContent(

@@ -143,6 +143,8 @@ val MaxCanvasCacheSizeKey = intPreferencesKey("maxCanvasCacheSize")
 val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
 val PauseSearchHistoryKey = booleanPreferencesKey("pauseSearchHistory")
 val DisableScreenshotKey = booleanPreferencesKey("disableScreenshot")
+val SpecialThemesKey = booleanPreferencesKey("specialThemes")
+val SeenAnnouncementKey = stringPreferencesKey("seenAnnouncement")
 
 val DiscordTokenKey = stringPreferencesKey("discordToken")
 val DiscordInfoDismissedKey = booleanPreferencesKey("discordInfoDismissed")

@@ -126,7 +126,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -222,11 +224,23 @@ import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
 import com.pradeep.auralis.together.TogetherOnlineLink
+import com.pradeep.auralis.ui.component.AnnouncementDialog
+import com.pradeep.auralis.ui.component.SeasonalEffect
+import com.pradeep.auralis.ui.component.SeasonalEffectType
+import com.pradeep.auralis.ui.component.LocalSnowCover
+import com.pradeep.auralis.ui.component.SnowCover
+import com.pradeep.auralis.ui.component.rememberSeasonalEffect
+import com.pradeep.auralis.ui.component.rememberSeasonalTheme
+import com.pradeep.auralis.ui.component.snowPile
+import com.pradeep.auralis.ui.theme.palette
 import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
+import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.SyncUtils
+import com.pradeep.auralis.utils.UsageStats
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.rememberEnumPreference
@@ -324,6 +338,7 @@ class MainActivity : ComponentActivity() {
                 BIND_AUTO_CREATE
             )
         playPendingDeepLinkSongIfReady()
+        RemoteSettings.refresh(applicationContext)
     }
 
     private fun safeUnbindMusicService() {
@@ -446,6 +461,15 @@ class MainActivity : ComponentActivity() {
                             recreate()
                         }
                     }
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    UsageStats.checkIn(applicationContext)
+                    delay(60_000L)
                 }
             }
         }
@@ -583,11 +607,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val seasonalTheme = rememberSeasonalTheme()
+            val seasonalEffect = rememberSeasonalEffect(seasonalTheme)
+            val snowCover = remember(seasonalEffect) {
+                if (seasonalEffect == SeasonalEffectType.Snow) SnowCover() else null
+            }
+            val seasonalPalette = remember(seasonalTheme) { seasonalTheme?.palette() }
+
             VeluneTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack,
                 themeColor = themeColor,
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
+                seasonalPalette = seasonalPalette,
                 useSystemFont = useSystemFont,
             ) {
                 BoxWithConstraints(
@@ -616,7 +648,9 @@ class MainActivity : ComponentActivity() {
 
                     val navigationItems = remember { Screens.MainScreens }
                     val mainTabs = rememberMainTabsState(Screens.MainScreens.map { it.route })
-                    val glassEnabled by rememberPreference(LiquidGlassKey, defaultValue = true)
+                    val prefersGlass by rememberPreference(LiquidGlassKey, defaultValue = true)
+                    val remoteConfig by RemoteSettings.config.collectAsState()
+                    val glassEnabled = prefersGlass && remoteConfig.isOn(RemoteFeature.LiquidGlass)
                     val glassBackdrop = rememberGlassBackdrop()
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
                     val isWebScreen = currentRoute == "login" || currentRoute == "settings/discord/login"
@@ -962,7 +996,9 @@ class MainActivity : ComponentActivity() {
                         LocalBottomSheetPageState provides bottomSheetPageState,
                         LocalMenuState provides menuState,
                         LocalLiquidGlassEnabled provides glassEnabled,
+                        LocalSnowCover provides snowCover,
                     ) {
+                        AnnouncementDialog()
                         UpdateDialog()
 
                         FrostedWhileCovered(
@@ -1105,6 +1141,7 @@ class MainActivity : ComponentActivity() {
                                                             Row(
                                                                 modifier = Modifier
                                                                     .padding(end = 8.dp)
+                                                                    .snowPile()
                                                                     .liquidGlass(RoundedCornerShape(50))
                                                                     .padding(horizontal = 2.dp)
                                                             ) {
@@ -1489,6 +1526,9 @@ class MainActivity : ComponentActivity() {
                             openSearchImmediately = false
                         }
                     }
+
+                    // Last, so that it is drawn over every screen, the player and the menus.
+                    seasonalEffect?.let { SeasonalEffect(it, snowCover) }
                 }
             }
         }

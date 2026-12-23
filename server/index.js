@@ -4,6 +4,7 @@ const http = require("node:http");
 const { randomBytes, randomUUID, timingSafeEqual } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
 const { WebSocket, WebSocketServer } = require("ws");
+const { createAdmin } = require("./admin");
 const { createCards } = require("./cards");
 const { serveSite } = require("./site");
 
@@ -90,7 +91,7 @@ function safeEqual(left, right) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function createTogetherServer({ publicUrl } = {}) {
+function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
   const sessions = new Map();
   const codes = new Map();
   const rateLimits = new Map();
@@ -208,6 +209,17 @@ function createTogetherServer({ publicUrl } = {}) {
       const id = await cards.add(request).catch(() => null);
       if (id) sendJson(response, 201, { id });
       else sendJson(response, 400, { ok: false, error: "Not a share card" });
+      return;
+    }
+
+    const adminRoute = admin.route(request, path);
+    if (adminRoute) {
+      // Generous, because phones on one mobile network can share an address.
+      if (isRateLimited(request, "admin", 6000, 60 * 60_000)) {
+        sendJson(response, 429, { ok: false, error: "Too many requests" });
+        return;
+      }
+      await adminRoute(response);
       return;
     }
 
@@ -588,7 +600,13 @@ function createTogetherServer({ publicUrl } = {}) {
 }
 
 if (require.main === module) {
-  const service = createTogetherServer();
+  const admin = createAdmin();
+  const service = createTogetherServer({ admin });
+  // Render sends this before it stops the server for a new version or to let it sleep.
+  process.once("SIGTERM", async () => {
+    await admin.flush().catch((error) => console.error(`Failed to save usage: ${error.message}`));
+    process.exit(0);
+  });
   const port = Number(process.env.PORT) || 10_000;
   service.httpServer.listen(port, "0.0.0.0", () => {
     console.log(`Auralis Together server listening on ${port}`);

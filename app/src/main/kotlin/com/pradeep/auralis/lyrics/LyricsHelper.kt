@@ -11,6 +11,8 @@ package com.pradeep.auralis.lyrics
 import android.content.Context
 import android.util.Log
 import android.util.LruCache
+import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.GlobalLog
 import com.pradeep.auralis.constants.PreferredLyricsProvider
 import com.pradeep.auralis.constants.PreferredLyricsProviderKey
@@ -28,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
+import java.io.IOException
 import javax.inject.Inject
 
 class LyricsHelper
@@ -57,6 +60,9 @@ constructor(
             GlobalLog.append(Log.DEBUG, "LyricsHelper", "Found lyrics in cache for ${mediaMetadata.title}")
             return cached.lyrics
         }
+
+        // Not LYRICS_NOT_FOUND, because callers save that and would never search again.
+        if (!RemoteSettings.isOn(RemoteFeature.OnlineLyrics)) throw IOException("Searching for lyrics is turned off")
         
         GlobalLog.append(Log.DEBUG, "LyricsHelper", "Fetching lyrics for ${mediaMetadata.title} (Artist: ${mediaMetadata.artists.joinToString { it.name }}, Album: ${mediaMetadata.album?.title})")
 
@@ -115,6 +121,7 @@ constructor(
         duration: Int,
         callback: (LyricsResult) -> Unit,
     ) {
+        if (!RemoteSettings.isOn(RemoteFeature.OnlineLyrics)) return
         currentLyricsJob?.cancel()
 
         val cacheKey = "$songArtists-$songTitle".replace(" ", "")
