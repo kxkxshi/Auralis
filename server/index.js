@@ -212,13 +212,13 @@ function createTogetherServer({ publicUrl, stats = createStats() } = {}) {
       return;
     }
 
-    if (stats.isPing(request, path)) {
+    if (stats.isReport(request, path)) {
       // Generous, because phones on one mobile network can share an address.
-      if (isRateLimited(request, "active", 300, 60 * 60_000)) {
+      if (isRateLimited(request, "usage", 600, 60 * 60_000)) {
         sendJson(response, 429, { ok: false, error: "Too many requests" });
         return;
       }
-      response.writeHead(await stats.count(request), { "cache-control": "no-store" });
+      response.writeHead(await stats.record(request), { "cache-control": "no-store" });
       response.end();
       return;
     }

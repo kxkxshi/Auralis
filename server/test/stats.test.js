@@ -10,12 +10,35 @@ const { createStats } = require("../stats");
 const PASSWORD = "correct horse";
 const TOKEN = "database-token";
 
-const sets = new Map();
+const servers = [];
+const values = new Map();
 let databaseUrl;
 let clock;
-const servers = [];
 
-/** Answers the few Upstash commands the server uses, with exact sets instead of HyperLogLogs. */
+const entryOf = (key) => {
+  if (!values.has(key)) values.set(key, new Map());
+  return values.get(key);
+};
+
+/** The few Redis commands the server uses. Each key holds a Map of members to scores or values. */
+const COMMANDS = {
+  SADD: (key, member) => entryOf(key).set(member, 0) && 1,
+  SCARD: (key) => entryOf(key).size,
+  EXPIRE: () => 1,
+  ZADD: (key, ...args) => {
+    const isNew = args[0] === "NX" && args.shift();
+    const [score, member] = args;
+    if (!isNew || !entryOf(key).has(member)) entryOf(key).set(member, score);
+    return 1;
+  },
+  ZRANGE: (key, start, stop, withScores) => {
+    const sorted = [...entryOf(key)].sort((a, b) => a[1] - b[1]);
+    return sorted.flatMap(([member, score]) => (withScores ? [member, String(score)] : [member]));
+  },
+  HSET: (key, field, value) => entryOf(key).set(field, value) && 1,
+  HGETALL: (key) => [...entryOf(key)].flatMap(([field, value]) => [field, String(value)]),
+};
+
 const database = http.createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
@@ -23,20 +46,11 @@ const database = http.createServer(async (request, response) => {
     response.writeHead(401).end("{}");
     return;
   }
-  const results = JSON.parse(body).map(([command, ...args]) => {
-    if (command === "PFADD") {
-      sets.set(args[0], (sets.get(args[0]) || new Set()).add(args[1]));
-      return { result: 1 };
-    }
-    if (command === "PFCOUNT") return { result: new Set(args.flatMap((key) => [...(sets.get(key) || [])])).size };
-    if (command === "EXPIRE") return { result: 1 };
-    return { error: `Unknown command ${command}` };
-  });
-  response.end(JSON.stringify(results));
+  response.end(JSON.stringify(JSON.parse(body).map(([name, ...args]) => ({ result: COMMANDS[name](...args) }))));
 });
 
 async function start(options) {
-  const service = createTogetherServer({ stats: createStats({ now: () => clock, ...options }) });
+  const service = createTogetherServer({ stats: createStats({ now: () => clock, downloads: async () => ({ counted: 5, total: 18 }), ...options }) });
   await new Promise((resolve) => service.httpServer.listen(0, "127.0.0.1", resolve));
   servers.push(service);
   return `http://127.0.0.1:${service.httpServer.address().port}`;
@@ -44,17 +58,21 @@ async function start(options) {
 
 const startReady = () => start({ url: databaseUrl, token: TOKEN, password: PASSWORD });
 
-const ping = (baseUrl, id) =>
-  fetch(`${baseUrl}/v1/active`, { method: "POST", body: JSON.stringify({ id }) }).then((response) => response.status);
+const report = (baseUrl, id, listenedSeconds = 0) =>
+  fetch(`${baseUrl}/v1/usage`, { method: "POST", body: JSON.stringify({ id, listenedSeconds }) })
+    .then((response) => response.status);
 
 const signIn = (baseUrl, password) =>
-  fetch(`${baseUrl}/stats`, { method: "POST", body: new URLSearchParams({ password }), redirect: "manual" });
+  fetch(`${baseUrl}/admin`, { method: "POST", body: new URLSearchParams({ password }), redirect: "manual" });
 
-async function readTotals(baseUrl) {
+async function readPage(baseUrl) {
   const cookie = (await signIn(baseUrl, PASSWORD)).headers.get("set-cookie").split(";")[0];
-  const html = await (await fetch(`${baseUrl}/stats`, { headers: { cookie } })).text();
-  return [...html.matchAll(/<strong>(\d+)<\/strong>/g)].map((match) => Number(match[1]));
+  return (await fetch(`${baseUrl}/admin`, { headers: { cookie } })).text();
 }
+
+const tilesOf = (html) => [...html.matchAll(/<strong>([^<]+)<\/strong>/g)].map((match) => match[1]);
+const usersOf = (html) =>
+  [...html.matchAll(/>(User \d+)<\/th><td>([^<]+)<\/td><td>([^<]+)</g)].map((match) => match.slice(1));
 
 before(async () => {
   await new Promise((resolve) => database.listen(0, "127.0.0.1", resolve));
@@ -62,7 +80,7 @@ before(async () => {
 });
 
 beforeEach(() => {
-  sets.clear();
+  values.clear();
   clock = Date.parse("2026-12-23T06:00:00Z");
 });
 
@@ -72,45 +90,63 @@ after(async () => {
   database.close();
 });
 
-test("each phone counts once a day, and once in the 7 and 30 day totals", async () => {
+test("the page adds up downloads, users and listening time", async () => {
   const baseUrl = await startReady();
   const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
   const now = clock;
   clock = now - 20 * 24 * 60 * 60 * 1000;
-  assert.equal(await ping(baseUrl, third), 204);
+  assert.equal(await report(baseUrl, first, 30), 204);
   clock = now - 2 * 24 * 60 * 60 * 1000;
-  assert.equal(await ping(baseUrl, first), 204);
-  assert.equal(await ping(baseUrl, second), 204);
+  assert.equal(await report(baseUrl, second, 600), 204);
+  assert.equal(await report(baseUrl, third, 90 * 60), 204);
   clock = now;
-  assert.equal(await ping(baseUrl, first), 204);
-  assert.equal(await ping(baseUrl, first), 204);
-  assert.deepEqual(await readTotals(baseUrl), [1, 2, 3]);
+  // A phone sends its running total, so this replaces the 600 seconds.
+  assert.equal(await report(baseUrl, second, 1200), 204);
+  assert.equal(await report(baseUrl, second, 1200), 204);
+
+  const html = await readPage(baseUrl);
+  assert.deepEqual(tilesOf(html), ["5", "3", "1 h 50 min", "1", "2", "3"]);
+  assert.ok(html.includes("(18 in total)"));
+  assert.deepEqual(usersOf(html), [
+    ["User 3", "1 h 30 min", "21 Dec"],
+    ["User 2", "20 min", "Today"],
+    ["User 1", "0 min", "3 Dec"],
+  ]);
+  assert.ok(![first, second, third].some((id) => html.includes(id)));
+});
+
+test("the page works before anyone has reported", async () => {
+  const html = await readPage(await startReady());
+  assert.deepEqual(tilesOf(html), ["5", "0", "0 min", "0", "0", "0"]);
 });
 
 test("a day starts at midnight in India", async () => {
   const baseUrl = await startReady();
   clock = Date.parse("2026-12-22T18:29:00Z");
-  await ping(baseUrl, randomUUID());
+  await report(baseUrl, randomUUID());
   clock = Date.parse("2026-12-22T18:31:00Z");
-  await ping(baseUrl, randomUUID());
-  assert.deepEqual([...sets.keys()], ["active:2026-12-22", "active:2026-12-23"]);
+  await report(baseUrl, randomUUID());
+  const days = [...values.keys()].filter((key) => key.startsWith("active:"));
+  assert.deepEqual(days, ["active:2026-12-22", "active:2026-12-23"]);
 });
 
-test("anything but a random phone id is refused", async () => {
+test("anything but a random phone id and a listening time is refused", async () => {
   const baseUrl = await startReady();
-  for (const body of ["", "null", "[]", '{"id":"pradeep"}', '{"id":5}', "x".repeat(5000)]) {
-    const response = await fetch(`${baseUrl}/v1/active`, { method: "POST", body });
-    assert.equal(response.status, 400, body.slice(0, 20));
+  const id = randomUUID();
+  const reports = [{ id: "pradeep", listenedSeconds: 1 }, { id }, ...[-1, 1.5, "60", 1e12].map((listenedSeconds) => ({ id, listenedSeconds }))];
+  for (const body of ["", "null", "x".repeat(5000), ...reports.map((value) => JSON.stringify(value))]) {
+    const response = await fetch(`${baseUrl}/v1/usage`, { method: "POST", body });
+    assert.equal(response.status, 400, body.slice(0, 80));
   }
-  assert.equal(sets.size, 0);
+  assert.equal(values.size, 0);
 });
 
 test("the numbers need the password", async () => {
   const baseUrl = await startReady();
-  for (const headers of [{}, { cookie: "auralis_stats=guess" }, { cookie: "auralis_stats" }]) {
-    const html = await (await fetch(`${baseUrl}/stats`, { headers })).text();
+  for (const headers of [{}, { cookie: "auralis_admin=guess" }, { cookie: "auralis_admin" }]) {
+    const html = await (await fetch(`${baseUrl}/admin`, { headers })).text();
     assert.ok(html.includes('type="password"'));
-    assert.ok(!html.includes("Last 7 days"));
+    assert.ok(!html.includes("Active today"));
   }
   const wrong = await signIn(baseUrl, "wrong password");
   assert.equal(wrong.status, 401);
@@ -127,11 +163,11 @@ test("guessing passwords stops being answered", async () => {
 
 test("without its settings the server says so and keeps running", async () => {
   const unset = await start({ url: "", token: "", password: "" });
-  assert.equal(await ping(unset, randomUUID()), 503);
-  assert.equal((await fetch(`${unset}/stats`)).status, 503);
+  assert.equal(await report(unset, randomUUID()), 503);
+  assert.equal((await fetch(`${unset}/admin`)).status, 503);
   const shortPassword = await start({ url: databaseUrl, token: TOKEN, password: "short" });
-  assert.equal((await fetch(`${shortPassword}/stats`)).status, 503);
+  assert.equal((await fetch(`${shortPassword}/admin`)).status, 503);
   const wrongToken = await start({ url: databaseUrl, token: "old", password: PASSWORD });
-  assert.equal(await ping(wrongToken, randomUUID()), 503);
+  assert.equal(await report(wrongToken, randomUUID()), 503);
   assert.equal((await fetch(`${wrongToken}/health`)).status, 200);
 });

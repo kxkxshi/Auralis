@@ -23,13 +23,17 @@ The server also serves the files in `site/`: the download page at `/` and the pa
 
 The app links to song pages, and to `/join/<code>` for Listen Together sessions, at `https://auralisplay.me`, a custom domain on this same Render service, because Snapchat shows the address on the snap. If the domain expires, links that were already sent stop working, and `WEBSITE_URL` in `TogetherOnlineEndpoint.kt` has to change.
 
-## Active users
+## Usage stats and admin page
 
-Once a day, when it is opened, the app sends a random id to `POST /v1/active`. The id is made on the phone and is not linked to an account, a name or what someone plays. It is added to a Redis HyperLogLog for that day, which can say how many different ids it has seen but not which ones. Days are deleted after 60 days. People can turn the count off in the app under **Settings > Privacy**.
+When it is opened, and when music stops, the app may send a report to `POST /v1/usage`: once a day, or at most once an hour when there is new listening time. A report holds a random id that the phone made itself and the total time it has listened. It has no name, account or location, and doesn't say what was played. People can turn it off in the app under **Settings > Privacy**, which also makes the phone forget its id.
 
-The password-protected page at `/stats` shows the users today, in the last 7 days and in the last 30 days. It needs these environment variables, which are set in the Render dashboard and never in this repository:
+The password-protected page at `/admin` shows the downloads, the active users, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Which phones were active on a day is deleted after 60 days. The first use, last use and total listening time of each phone are kept.
 
-- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: from a free Redis database at [Upstash](https://upstash.com). The free Render plan keeps no files, so the counts have to live elsewhere.
+The downloads come from GitHub and add up all releases. The first 13, from before the app was shared, are left out of the main number and included in the total in brackets.
+
+The page needs these environment variables, which are set in the Render dashboard and never in this repository:
+
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: from a free Redis database at [Upstash](https://upstash.com). The free Render plan keeps no files, so the stats have to live elsewhere.
 - `STATS_PASSWORD`: the password for the page, at least 8 characters.
 
 Without them, everything else keeps working.
