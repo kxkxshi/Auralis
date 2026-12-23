@@ -69,11 +69,12 @@ h2 { margin: 0 0 4px; font-size: 16px; }
 p { margin: 0; color: #D4C2C7; }
 .card { background: #1A1417; border: 1px solid #4A383C; border-radius: 16px; padding: 16px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
-.tiles p { font-size: 13px; }
+.tiles .card { padding: 12px; }
+.tiles p { font-size: 13px; white-space: nowrap; }
 .tiles strong { display: block; font-size: 36px; line-height: 1.2; font-weight: 600; }
 .chart { display: flex; height: 160px; margin-top: 40px; border-bottom: 1px solid #4A383C; }
 .day { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 1px; outline: none; }
-.bar { width: 100%; background: #C99A45; border-radius: 4px 4px 0 0; }
+.bar { width: 100%; background: #B58530; border-radius: 4px 4px 0 0; }
 .day:hover .bar, .day:focus .bar { background: #E8C17A; }
 .tip {
   display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
