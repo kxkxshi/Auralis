@@ -38,6 +38,7 @@ import androidx.navigation.NavController
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.AnonymousUserCountKey
 import com.pradeep.auralis.constants.DisableScreenshotKey
 import com.pradeep.auralis.constants.PauseListenHistoryKey
 import com.pradeep.auralis.constants.PauseSearchHistoryKey
@@ -67,6 +68,10 @@ fun PrivacySettings(
     val (disableScreenshot, onDisableScreenshotChange) = rememberPreference(
         key = DisableScreenshotKey,
         defaultValue = false
+    )
+    val (anonymousUserCount, onAnonymousUserCountChange) = rememberPreference(
+        key = AnonymousUserCountKey,
+        defaultValue = true
     )
 
     var showClearListenHistoryDialog by remember {
@@ -194,6 +199,13 @@ fun PrivacySettings(
             icon = { Icon(painterResource(R.drawable.screenshot), null) },
             checked = disableScreenshot,
             onCheckedChange = onDisableScreenshotChange,
+        )
+        SwitchPreference(
+            title = { Text(stringResource(R.string.anonymous_user_count)) },
+            description = stringResource(R.string.anonymous_user_count_desc),
+            icon = { Icon(painterResource(R.drawable.person), null) },
+            checked = anonymousUserCount,
+            onCheckedChange = onAnonymousUserCountChange,
         )
     }
 

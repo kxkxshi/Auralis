@@ -226,6 +226,7 @@ import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
+import com.pradeep.auralis.utils.ActiveUserCount
 import com.pradeep.auralis.utils.SyncUtils
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.get
@@ -324,6 +325,7 @@ class MainActivity : ComponentActivity() {
                 BIND_AUTO_CREATE
             )
         playPendingDeepLinkSongIfReady()
+        lifecycleScope.launch { ActiveUserCount.report(this@MainActivity) }
     }
 
     private fun safeUnbindMusicService() {

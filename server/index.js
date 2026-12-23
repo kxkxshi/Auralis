@@ -6,6 +6,7 @@ const { performance } = require("node:perf_hooks");
 const { WebSocket, WebSocketServer } = require("ws");
 const { createCards } = require("./cards");
 const { serveSite } = require("./site");
+const { createStats } = require("./stats");
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_GUESTS = 32;
@@ -90,7 +91,7 @@ function safeEqual(left, right) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function createTogetherServer({ publicUrl } = {}) {
+function createTogetherServer({ publicUrl, stats = createStats() } = {}) {
   const sessions = new Map();
   const codes = new Map();
   const rateLimits = new Map();
@@ -208,6 +209,22 @@ function createTogetherServer({ publicUrl } = {}) {
       const id = await cards.add(request).catch(() => null);
       if (id) sendJson(response, 201, { id });
       else sendJson(response, 400, { ok: false, error: "Not a share card" });
+      return;
+    }
+
+    if (stats.isPing(request, path)) {
+      // Generous, because phones on one mobile network can share an address.
+      if (isRateLimited(request, "active", 300, 60 * 60_000)) {
+        sendJson(response, 429, { ok: false, error: "Too many requests" });
+        return;
+      }
+      response.writeHead(await stats.count(request), { "cache-control": "no-store" });
+      response.end();
+      return;
+    }
+
+    if (stats.isPage(request, path)) {
+      await stats.servePage(request, response);
       return;
     }
 
