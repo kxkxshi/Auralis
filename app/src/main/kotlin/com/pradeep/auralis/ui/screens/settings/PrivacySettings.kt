@@ -195,6 +195,11 @@ fun PrivacySettings(
             checked = disableScreenshot,
             onCheckedChange = onDisableScreenshotChange,
         )
+        PreferenceEntry(
+            title = { Text(stringResource(R.string.anonymous_usage_stats)) },
+            description = stringResource(R.string.anonymous_usage_stats_desc),
+            icon = { Icon(painterResource(R.drawable.stats), null) },
+        )
     }
 
     TopAppBar(

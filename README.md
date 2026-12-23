@@ -72,6 +72,10 @@ The app reads [`update.json`](update.json) from the `main` branch each time it o
 
 The workflow needs four repository secrets: `KEYSTORE_BASE64` (the keystore file, base64-encoded), `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a private backup of the keystore: without it, nobody can update an installed copy.
 
+## Privacy
+
+Auralis has no ads. It shares anonymous usage stats: when a phone uses the app, its app version, and how long it has listened in total. A phone is only known by a random number. Your name, account, location and what you play are never included. The app says so under **Settings > Privacy**. The [server guide](server/README.md#usage-stats-and-admin-page) explains how it works.
+
 ## For developers
 
 Auralis is an Android project written in Kotlin. The app uses Jetpack Compose, Material 3, AndroidX Media3, Room, Hilt, and Ktor.
