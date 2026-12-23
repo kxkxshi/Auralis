@@ -501,7 +501,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           return response.json();
         })
         .then(function (release) {
-          const apk = release.assets.find(function (asset) { return asset.name === 'Auralis.apk'; });
+          const apk = release.assets.find(function (asset) { return asset.name.endsWith('.apk'); });
           if (!apk) {
             downloadLabel.textContent = 'Android download coming soon';
             return;
