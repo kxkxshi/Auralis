@@ -680,6 +680,13 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="update_notification_text">Auralis %s is now available</string>
     <string name="download">Download</string>
     <string name="update_later">Later</string>
+    <string name="wish_send_button">Send a wish</string>
+    <string name="wish_name">Your name (optional)</string>
+    <string name="wish_text">Your wish</string>
+    <string name="wish_send">Send</string>
+    <string name="wish_sending">Sending…</string>
+    <string name="wish_sent">Your wish is on its way. Thank you!</string>
+    <string name="wish_failed">Your wish couldn\'t be sent. Please try again.</string>
     <string name="update_ready">Ready when you are</string>
 
     <string name="permissions_title">Allow Auralis to work best</string>

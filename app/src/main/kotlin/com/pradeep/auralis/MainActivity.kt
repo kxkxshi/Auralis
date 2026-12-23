@@ -126,7 +126,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -225,7 +227,11 @@ import com.pradeep.auralis.together.TogetherOnlineLink
 import com.pradeep.auralis.ui.component.AnnouncementDialog
 import com.pradeep.auralis.ui.component.SeasonalEffect
 import com.pradeep.auralis.ui.component.SeasonalEffectType
+import com.pradeep.auralis.ui.component.LocalSnowCover
+import com.pradeep.auralis.ui.component.SnowCover
+import com.pradeep.auralis.ui.component.rememberSeasonalEffect
 import com.pradeep.auralis.ui.component.rememberSeasonalTheme
+import com.pradeep.auralis.ui.component.snowPile
 import com.pradeep.auralis.ui.theme.palette
 import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
@@ -332,7 +338,6 @@ class MainActivity : ComponentActivity() {
                 BIND_AUTO_CREATE
             )
         playPendingDeepLinkSongIfReady()
-        UsageStats.report(applicationContext)
         RemoteSettings.refresh(applicationContext)
     }
 
@@ -456,6 +461,15 @@ class MainActivity : ComponentActivity() {
                             recreate()
                         }
                     }
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    UsageStats.checkIn(applicationContext)
+                    delay(60_000L)
                 }
             }
         }
@@ -594,6 +608,10 @@ class MainActivity : ComponentActivity() {
             }
 
             val seasonalTheme = rememberSeasonalTheme()
+            val seasonalEffect = rememberSeasonalEffect(seasonalTheme)
+            val snowCover = remember(seasonalEffect) {
+                if (seasonalEffect == SeasonalEffectType.Snow) SnowCover() else null
+            }
             val seasonalPalette = remember(seasonalTheme) { seasonalTheme?.palette() }
 
             VeluneTheme(
@@ -978,6 +996,7 @@ class MainActivity : ComponentActivity() {
                         LocalBottomSheetPageState provides bottomSheetPageState,
                         LocalMenuState provides menuState,
                         LocalLiquidGlassEnabled provides glassEnabled,
+                        LocalSnowCover provides snowCover,
                     ) {
                         AnnouncementDialog()
                         UpdateDialog()
@@ -1122,6 +1141,7 @@ class MainActivity : ComponentActivity() {
                                                             Row(
                                                                 modifier = Modifier
                                                                     .padding(end = 8.dp)
+                                                                    .snowPile()
                                                                     .liquidGlass(RoundedCornerShape(50))
                                                                     .padding(horizontal = 2.dp)
                                                             ) {
@@ -1508,7 +1528,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // Last, so that it is drawn over every screen, the player and the menus.
-                    seasonalTheme?.let { SeasonalEffectType.of(it.effect) }?.let { SeasonalEffect(it) }
+                    seasonalEffect?.let { SeasonalEffect(it, snowCover) }
                 }
             }
         }

@@ -7,30 +7,39 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.ZoneId
 
 class UsageStatsTest {
-    private val india = ZoneId.of("Asia/Kolkata")
-    private val morning = Instant.parse("2026-12-23T04:00:00Z").toEpochMilli()
     private val minute = 60_000L
 
     @Test
-    fun reportsOnceADayWithoutListening() {
-        assertTrue(UsageState().isReportDue(morning, india, "1.2"))
-        val reported = UsageState(reportedAtMs = morning, reportedVersion = "1.2")
-        assertFalse(reported.isReportDue(morning + 600 * minute, india, "1.2"))
-        assertTrue(reported.isReportDue(morning + 600 * minute, india, "1.3"))
-        // Midnight in India is 18:30 UTC.
-        assertTrue(reported.isReportDue(Instant.parse("2026-12-23T18:31:00Z").toEpochMilli(), india, "1.2"))
+    fun checksInAtOnceAndThenEveryFiveMinutes() {
+        val plan = CheckInPlan()
+        assertTrue(plan.isDue(0, isEarly = false))
+        plan.onCheckedIn(0, answer = null)
+        assertFalse(plan.isDue(5 * minute - 1, isEarly = false))
+        assertTrue(plan.isDue(5 * minute, isEarly = false))
     }
 
     @Test
-    fun reportsNewListeningTimeAtMostOnceAnHour() {
-        val listened = UsageState(reportedAtMs = morning, reportedListenedMs = 5, listenedMs = 10, reportedVersion = "1.2")
-        assertFalse(listened.isReportDue(morning + 59 * minute, india, "1.2"))
-        assertTrue(listened.isReportDue(morning + 60 * minute, india, "1.2"))
-        assertFalse(listened.copy(reportedListenedMs = 10).isReportDue(morning + 60 * minute, india, "1.2"))
+    fun theServerSetsThePaceWithinLimits() {
+        val plan = CheckInPlan()
+        plan.onCheckedIn(0, """{"nextCheckInSeconds":1200,"more":1}""")
+        assertFalse(plan.isDue(19 * minute, isEarly = false))
+        assertTrue(plan.isDue(20 * minute, isEarly = false))
+        plan.onCheckedIn(0, """{"nextCheckInSeconds":0}""")
+        assertFalse(plan.isDue(minute - 1, isEarly = false))
+        plan.onCheckedIn(0, """{"nextCheckInSeconds":999999999}""")
+        assertTrue(plan.isDue(6 * 60 * minute, isEarly = false))
+        plan.onCheckedIn(0, "not json")
+        assertTrue(plan.isDue(5 * minute, isEarly = false))
+    }
+
+    @Test
+    fun anEarlyCheckInWaitsAMinute() {
+        val plan = CheckInPlan()
+        plan.onCheckedIn(0, """{"nextCheckInSeconds":300}""")
+        assertFalse(plan.isDue(minute - 1, isEarly = true))
+        assertTrue(plan.isDue(minute, isEarly = true))
     }
 
     @Test

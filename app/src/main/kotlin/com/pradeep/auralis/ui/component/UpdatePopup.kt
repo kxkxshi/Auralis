@@ -1,5 +1,6 @@
 package com.pradeep.auralis.ui.component
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -13,24 +14,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,10 +60,12 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pradeep.auralis.R
+import kotlinx.coroutines.launch
 
 private val LogoGold = Color(0xFFE2BE7E)
 private val StageBlack = Color(0xFF0B0608)
@@ -139,6 +153,105 @@ fun AnnouncementPopup(
     }
 }
 
+/**
+ * An announcement that people can answer with a wish. The server has the same limits on its length.
+ *
+ * @param onSend returns whether the wish arrived
+ */
+@Composable
+fun WishPopup(
+    text: String,
+    isSent: Boolean,
+    onSend: suspend (name: String, wish: String) -> Boolean,
+    onClose: () -> Unit,
+) {
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow))
+    }
+    val scope = rememberCoroutineScope()
+    var isWriting by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var wish by rememberSaveable { mutableStateOf("") }
+    var isSending by remember { mutableStateOf(false) }
+    var hasFailed by remember { mutableStateOf(false) }
+
+    PopupCard(progress = { entrance.value }) { maxHeight ->
+        PopupBody {
+            LogoStage(
+                height = if (isWriting && !isSent) 110.dp else minOf(200.dp, maxHeight * 0.3f),
+                progress = { entrance.value },
+            )
+            Text(
+                text = if (isSent) stringResource(R.string.wish_sent) else text,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            if (isWriting && !isSent) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp),
+                ) {
+                    WishField(name, { name = it }, R.string.wish_name, MAX_WISH_NAME_LENGTH, !isSending)
+                    WishField(wish, { wish = it }, R.string.wish_text, MAX_WISH_LENGTH, !isSending, minLines = 3)
+                    if (hasFailed) {
+                        Text(
+                            text = stringResource(R.string.wish_failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+        when {
+            isSent -> PopupActions(stringResource(R.string.got_it), onClose, onLater = null)
+            !isWriting -> PopupActions(stringResource(R.string.wish_send_button), { isWriting = true }, onClose)
+            else -> PopupActions(
+                label = stringResource(if (isSending) R.string.wish_sending else R.string.wish_send),
+                onClick = {
+                    if (wish.isNotBlank() && !isSending) {
+                        isSending = true
+                        hasFailed = false
+                        scope.launch {
+                            hasFailed = !onSend(name, wish)
+                            isSending = false
+                        }
+                    }
+                },
+                onLater = onClose,
+            )
+        }
+    }
+}
+
+private const val MAX_WISH_NAME_LENGTH = 30
+private const val MAX_WISH_LENGTH = 200
+
+@Composable
+private fun WishField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes label: Int,
+    maxLength: Int,
+    isEnabled: Boolean,
+    minLines: Int = 1,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { if (it.codePointCount(0, it.length) <= maxLength) onValueChange(it) },
+        label = { Text(stringResource(label)) },
+        enabled = isEnabled,
+        singleLine = minLines == 1,
+        minLines = minLines,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 @Composable
 private fun LogoStage(
     height: Dp,
@@ -224,7 +337,10 @@ private fun PopupCard(
 ) {
     val shape = RoundedCornerShape(36.dp)
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(

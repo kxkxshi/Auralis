@@ -192,8 +192,12 @@ internal fun seasonalColorScheme(palette: ThemeSeedPalette, isDark: Boolean): Co
     fun surface(darkTone: Double, lightTone: Double) =
         if (isDark) palette.neutral.at(darkTone, maxChroma = 22.0) else palette.neutral.at(lightTone, maxChroma = 8.0)
     fun container(color: Color) = if (isDark) color.at(32.0, maxChroma = 60.0) else color.at(88.0, maxChroma = 40.0)
+    val accentTone = if (isDark) Hct.fromInt(palette.primary.toArgb()).tone.coerceIn(68.0, 84.0) else 42.0
 
     return exactPaletteColorScheme(palette, isDark).copy(
+        // Stronger than Material's own accent, so that red stays red instead of turning pink.
+        primary = palette.primary.at(accentTone, maxChroma = 80.0),
+        onPrimary = if (isDark) palette.primary.at(10.0, maxChroma = 30.0) else Color.White,
         background = surface(7.0, 98.0),
         surface = surface(7.0, 98.0),
         surfaceDim = surface(5.0, 87.0),

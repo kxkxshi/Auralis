@@ -1,5 +1,6 @@
 package com.pradeep.auralis.ui.component
 
+import android.animation.ValueAnimator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -12,6 +13,13 @@ import com.pradeep.auralis.utils.RemoteConfig
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.delay
+
+/** The moving effect of [theme], or null in battery saver mode and when animations are turned off on the phone. */
+@Composable
+fun rememberSeasonalEffect(theme: RemoteConfig.Theme?): SeasonalEffectType? {
+    val type = theme?.let { SeasonalEffectType.of(it.effect) } ?: return null
+    return type.takeIf { !isPowerSaveMode() && ValueAnimator.areAnimatorsEnabled() }
+}
 
 /** The special theme that is on now, or null when there is none or the person doesn't want them. */
 @Composable

@@ -30,10 +30,11 @@ class ListeningTimeListener(
                 while (true) {
                     delay(1.minutes)
                     save()
+                    UsageStats.checkIn(context)
                 }
             }
         } else if (wasPlaying) {
-            UsageStats.report(context)
+            UsageStats.checkIn(context, isEarly = true)
         }
     }
 

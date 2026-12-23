@@ -84,6 +84,7 @@ fun LiquidNavigationBar(
 
     BoxWithConstraints(
         modifier = modifier
+            .snowPile()
             .liquidGlass(BarShape)
             .padding(6.dp),
     ) {

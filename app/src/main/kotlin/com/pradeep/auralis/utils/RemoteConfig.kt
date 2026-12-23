@@ -30,9 +30,14 @@ data class RemoteConfig(
     val disabledFeatures: Set<String> = emptySet(),
     val theme: Theme? = null,
 ) {
-    /** Shown once per [id], and not after [expiresAtMs]. */
+    /** Shown once per [id], and not after [expiresAtMs]. With [wishes], people can answer with a wish. */
     @Serializable
-    data class Announcement(val id: String, val text: String, val expiresAtMs: Long)
+    data class Announcement(
+        val id: String,
+        val text: String,
+        val expiresAtMs: Long,
+        val wishes: Boolean = false,
+    )
 
     /** A look for everyone until [expiresAtMs]. The colours are like `#0F5132`, and [effect] is a `SeasonalEffectType`. */
     @Serializable

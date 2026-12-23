@@ -38,7 +38,6 @@ import androidx.navigation.NavController
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
-import com.pradeep.auralis.constants.AnonymousUsageStatsKey
 import com.pradeep.auralis.constants.DisableScreenshotKey
 import com.pradeep.auralis.constants.PauseListenHistoryKey
 import com.pradeep.auralis.constants.PauseSearchHistoryKey
@@ -68,10 +67,6 @@ fun PrivacySettings(
     val (disableScreenshot, onDisableScreenshotChange) = rememberPreference(
         key = DisableScreenshotKey,
         defaultValue = false
-    )
-    val (anonymousUsageStats, onAnonymousUsageStatsChange) = rememberPreference(
-        key = AnonymousUsageStatsKey,
-        defaultValue = true
     )
 
     var showClearListenHistoryDialog by remember {
@@ -200,12 +195,10 @@ fun PrivacySettings(
             checked = disableScreenshot,
             onCheckedChange = onDisableScreenshotChange,
         )
-        SwitchPreference(
+        PreferenceEntry(
             title = { Text(stringResource(R.string.anonymous_usage_stats)) },
             description = stringResource(R.string.anonymous_usage_stats_desc),
             icon = { Icon(painterResource(R.drawable.stats), null) },
-            checked = anonymousUsageStats,
-            onCheckedChange = onAnonymousUsageStatsChange,
         )
     }
 
