@@ -173,6 +173,8 @@ import com.pradeep.auralis.playback.queues.filterExplicit
 import com.pradeep.auralis.playback.queues.filterVideo
 import com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager
 import com.pradeep.auralis.ui.screens.settings.ListenBrainzManager
+import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.CoilBitmapLoader
 import com.pradeep.auralis.utils.DiscordRPC
 import com.pradeep.auralis.utils.NetworkConnectivityObserver
@@ -456,6 +458,13 @@ class MusicService :
         }
     }
 
+    private fun isTogetherTurnedOff(): Boolean {
+        if (RemoteSettings.isOn(RemoteFeature.ListenTogether)) return false
+        ensureScopesActive()
+        showTogetherNotice(getString(R.string.listen_together_turned_off))
+        return true
+    }
+
     private suspend fun getOrCreateTogetherClientId(): String {
         val existing = dataStore.getAsync(TogetherClientIdKey)?.trim().orEmpty()
         if (existing.isNotBlank()) return existing
@@ -648,8 +657,9 @@ class MusicService :
         combine(
             currentMediaMetadata.distinctUntilChangedBy { it?.id },
             dataStore.data.map { it[ShowLyricsKey] ?: false }.distinctUntilChanged(),
-        ) { mediaMetadata, showLyrics ->
-            mediaMetadata to showLyrics
+            RemoteSettings.isOnFlow(RemoteFeature.OnlineLyrics),
+        ) { mediaMetadata, showLyrics, canSearch ->
+            mediaMetadata to (showLyrics && canSearch)
         }.collectLatest(ioScope) { (mediaMetadata, showLyrics) ->
             if (showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id)
                     .first() == null
@@ -1994,6 +2004,7 @@ class MusicService :
         displayName: String,
         settings: com.pradeep.auralis.together.TogetherRoomSettings,
     ) {
+        if (isTogetherTurnedOff()) return
         ensureScopesActive()
         togetherOnlineStartJob?.cancel()
         scope.launch(SilentHandler) {
@@ -2093,6 +2104,7 @@ class MusicService :
         displayName: String,
         settings: com.pradeep.auralis.together.TogetherRoomSettings,
     ) {
+        if (isTogetherTurnedOff()) return
         ensureScopesActive()
         togetherOnlineStartJob?.cancel()
         scope.launch(SilentHandler) {
@@ -2224,6 +2236,7 @@ class MusicService :
         rawLink: String,
         displayName: String,
     ) {
+        if (isTogetherTurnedOff()) return
         ensureScopesActive()
         togetherOnlineStartJob?.cancel()
         val joinInfo = com.pradeep.auralis.together.TogetherLink.decode(rawLink)
@@ -2406,6 +2419,7 @@ class MusicService :
         code: String,
         displayName: String,
     ) {
+        if (isTogetherTurnedOff()) return
         ensureScopesActive()
         val trimmedCode = com.pradeep.auralis.together.TogetherOnlineLink.decode(code) ?: code.trim()
         val currentState = togetherSessionState.value

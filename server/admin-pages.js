@@ -1,0 +1,203 @@
+"use strict";
+
+const { FEATURES, MAX_ANNOUNCEMENT_LENGTH } = require("./config");
+
+const MAX_ROWS = 500;
+
+const labelFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
+const labelOf = (day) => labelFormat.format(new Date(`${day}T00:00:00Z`));
+const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+
+function formatDuration(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+function pageOf(body) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0D0A0C">
+<link rel="icon" href="/Auralis.png">
+<title>Auralis admin</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; max-width: 640px; min-height: 100vh; padding: 32px 16px;
+  background: #0D0A0C; color: #EAE0E3; font: 16px/1.5 Raleway, system-ui, sans-serif;
+}
+h1 { margin: 0 0 24px; font-size: 24px; line-height: 1.3; }
+h2 { margin: 0 0 4px; font-size: 16px; }
+p { margin: 0; color: #D4C2C7; }
+.card { background: #1A1417; border: 1px solid #4A383C; border-radius: 16px; padding: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.tiles .card { padding: 12px; }
+.tiles p { font-size: 13px; white-space: nowrap; }
+.tiles strong { display: block; font-size: 32px; line-height: 1.2; font-weight: 600; }
+.totals { grid-template-columns: repeat(2, 1fr); }
+.wide { grid-column: 1 / -1; }
+.section { margin-bottom: 12px; }
+.chart { display: flex; height: 160px; margin-top: 40px; border-bottom: 1px solid #4A383C; }
+.day { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 1px; outline: none; }
+.bar { width: 100%; background: #B58530; border-radius: 4px 4px 0 0; }
+.day:hover .bar, .day:focus .bar { background: #E8C17A; }
+.tip {
+  display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  padding: 4px 8px; border-radius: 8px; background: #382D32; font-size: 13px; white-space: nowrap; pointer-events: none;
+}
+.day:hover .tip, .day:focus .tip { display: block; }
+.day:nth-child(-n+5) .tip { left: 0; transform: none; }
+.day:nth-last-child(-n+5) .tip { left: auto; right: 0; transform: none; }
+.axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; color: #D4C2C7; }
+details { margin-top: 16px; }
+summary { cursor: pointer; color: #E8C17A; padding: 8px 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 0; border-bottom: 1px solid #2C2327; text-align: left; font-weight: 400; }
+td { text-align: right; }
+thead th { color: #D4C2C7; font-size: 13px; }
+th + th { text-align: right; }
+.note { margin-top: 16px; font-size: 13px; }
+form { display: grid; gap: 12px; }
+.login { max-width: 360px; }
+input, select, textarea, button { width: 100%; padding: 14px 16px; border-radius: 12px; font: inherit; }
+input, select, textarea { background: #1A1417; color: inherit; border: 1px solid #A38B8E; }
+textarea { resize: vertical; }
+button { background: #E8C17A; color: #271900; border: 0; font-weight: 700; }
+.quiet { background: none; color: #E8C17A; border: 1px solid #A38B8E; }
+.current { margin: 8px 0 12px; padding: 12px; border-radius: 12px; background: #2C2327; color: #EAE0E3; white-space: pre-wrap; overflow-wrap: anywhere; }
+.feature { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #2C2327; }
+.feature span { flex: 1; }
+.feature small { display: block; color: #D4C2C7; }
+.feature button { width: auto; padding: 10px 16px; }
+.alert { margin-bottom: 12px; padding: 12px; border-radius: 12px; background: #5C0125; color: #FFD9DF; }
+</style>
+</head>
+<body>
+<h1>Auralis admin</h1>
+${body}
+</body>
+</html>
+`;
+}
+
+function loginPage(message) {
+  return pageOf(`<form class="login" method="post" action="/admin">
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+<button>Open admin page</button>
+<p role="alert">${message}</p>
+</form>`);
+}
+
+function chartOf(days) {
+  const most = Math.max(...days.map((day) => day.users));
+  const bars = days
+    .map(({ day, users }) => {
+      const text = `${labelOf(day)}: ${count(users, "user")}`;
+      return `<div class="day" tabindex="0" aria-label="${text}"><div class="bar" style="height:${(users / Math.max(1, most)) * 100}%"></div><span class="tip">${text}</span></div>`;
+    })
+    .join("");
+  const rows = days
+    .toReversed()
+    .map(({ day, users }) => `<tr><th scope="row">${labelOf(day)}</th><td>${users}</td></tr>`)
+    .join("");
+  return `<div class="card section">
+<h2>Active users each day</h2>
+<p>Highest day: ${most}</p>
+<div class="chart">${bars}</div>
+<div class="axis"><span>${labelOf(days[0].day)}</span><span>Today</span></div>
+<details><summary>Show as a table</summary><table>${rows}</table></details>
+</div>`;
+}
+
+function usersOf(users, today) {
+  if (!users.length) return '<div class="card"><h2>Listening time by user</h2><p>No users yet.</p></div>';
+  const rows = users
+    .toSorted((a, b) => b.listenedSeconds - a.listenedSeconds || a.number - b.number)
+    .slice(0, MAX_ROWS)
+    .map(({ number, listenedSeconds, lastDay }) =>
+      `<tr><th scope="row">User ${number}</th><td>${formatDuration(listenedSeconds)}</td><td>${lastDay === today ? "Today" : labelOf(lastDay)}</td></tr>`)
+    .join("");
+  const more = users.length > MAX_ROWS ? `<p class="note">Showing the ${MAX_ROWS} who listened most.</p>` : "";
+  return `<div class="card">
+<h2>Listening time by user</h2>
+<table><thead><tr><th scope="col">User</th><th scope="col">Listened</th><th scope="col">Last active</th></tr></thead><tbody>${rows}</tbody></table>
+${more}</div>`;
+}
+
+function versionsOf(users) {
+  if (!users.length) return "";
+  const byVersion = Map.groupBy(users, (user) => user.version);
+  const rows = [...byVersion]
+    .toSorted(([a], [b]) => b.localeCompare(a, "en", { numeric: true }))
+    .map(([version, { length }]) => `<tr><th scope="row">${escapeHtml(version)}</th><td>${length}</td></tr>`)
+    .join("");
+  return `<div class="card section">
+<h2>Versions in use</h2>
+<table><thead><tr><th scope="col">Version</th><th scope="col">Users in the last 30 days</th></tr></thead><tbody>${rows}</tbody></table>
+</div>`;
+}
+
+function announcementOf(announcement) {
+  const current = announcement
+    ? `<p>Showing now:</p>
+<p class="current">${escapeHtml(announcement.text)}</p>
+<form method="post" action="/admin/announcement/remove"><button class="quiet">Stop showing it</button></form>`
+    : "";
+  return `<div class="card section">
+<h2>Announcement</h2>
+${current}
+<form method="post" action="/admin/announcement">
+<label for="text">${announcement ? "Replace it with" : "Everyone sees this once when they open the app"}</label>
+<textarea id="text" name="text" rows="3" maxlength="${MAX_ANNOUNCEMENT_LENGTH}" required></textarea>
+<label for="days">Keep showing it to people who open the app within</label>
+<select id="days" name="days"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="30">30 days</option></select>
+<button>Send to everyone</button>
+</form>
+</div>`;
+}
+
+function featuresOf(disabledFeatures) {
+  const rows = FEATURES.map(({ id, name }) => {
+    const isOn = !disabledFeatures.includes(id);
+    return `<form class="feature" method="post" action="/admin/feature">
+<span>${name}<small>${isOn ? "On" : "Off for everyone"}</small></span>
+<input type="hidden" name="id" value="${id}"><input type="hidden" name="on" value="${isOn ? 0 : 1}">
+<button${isOn ? ' class="quiet"' : ""} aria-label="Turn ${isOn ? "off" : "on"} ${name}">Turn ${isOn ? "off" : "on"}</button>
+</form>`;
+  }).join("");
+  return `<div class="card section">
+<h2>Feature switches</h2>
+<p>Phones follow a change the next time the app is opened.</p>
+${rows}
+</div>`;
+}
+
+function adminPage({ days, users, downloads, config, message }) {
+  const activeSince = (day) => users.filter((user) => user.lastDay >= day).length;
+  const listened = users.reduce((sum, user) => sum + user.listenedSeconds, 0);
+  return pageOf(`${message ? `<p class="alert" role="alert">${message}</p>` : ""}
+<div class="tiles totals">
+<div class="card"><p>Downloads</p><strong>${downloads ? downloads.counted : "–"}</strong><p>${downloads ? `(${downloads.total} in total)` : "GitHub can't be reached"}</p></div>
+<div class="card"><p>Users so far</p><strong>${users.length}</strong><p>on version 1.2 or newer</p></div>
+<div class="card wide"><p>Total listening time, all users</p><strong>${formatDuration(listened)}</strong></div>
+</div>
+<div class="tiles">
+<div class="card"><p>Active today</p><strong>${days.at(-1).users}</strong></div>
+<div class="card"><p>Last 7 days</p><strong>${activeSince(days.at(-7).day)}</strong></div>
+<div class="card"><p>Last 30 days</p><strong>${activeSince(days[0].day)}</strong></div>
+</div>
+${chartOf(days)}
+${versionsOf(users.filter((user) => user.lastDay >= days[0].day))}
+${announcementOf(config.announcement)}
+${featuresOf(config.disabledFeatures)}
+${usersOf(users, days.at(-1).day)}
+<p class="note">Each user is one phone with anonymous usage stats turned on. Reinstalling the app starts a new user. Phones report at most once an hour, so listening time can lag behind. Days start at midnight, India time.</p>`);
+}
+
+module.exports = { adminPage, loginPage, pageOf };

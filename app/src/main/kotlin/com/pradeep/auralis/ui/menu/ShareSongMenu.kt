@@ -74,6 +74,8 @@ import com.pradeep.auralis.share.ShareCardServer
 import com.pradeep.auralis.share.ShareCardTheme
 import com.pradeep.auralis.ui.component.MenuState
 import com.pradeep.auralis.ui.utils.resize
+import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.reportException
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CancellationException
@@ -278,12 +280,14 @@ private fun ShareSongMenu(
             )
         }
 
-        Button(
-            enabled = !isSharing,
-            onClick = { share(::sendToSnapchat) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (isSharing) R.string.please_wait else R.string.share_to_snapchat))
+        if (RemoteSettings.isOn(RemoteFeature.Snapchat)) {
+            Button(
+                enabled = !isSharing,
+                onClick = { share(::sendToSnapchat) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(if (isSharing) R.string.please_wait else R.string.share_to_snapchat))
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {

@@ -30,6 +30,7 @@ import com.pradeep.auralis.ui.theme.ThemeSeedPalette
 import com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.PreferenceStore
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.reportException
 import com.pradeep.auralis.innertube.YouTube
@@ -90,6 +91,7 @@ class App : Application(), SingletonImageLoader.Factory {
             Timber.plant(com.pradeep.auralis.utils.GlobalLogTree())
         } catch (_: Exception) {}
 
+        RemoteSettings.restore(this)
         initializeCriticalSync()
         initializeDeferredAsync()
     }

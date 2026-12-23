@@ -17,24 +17,28 @@ class UsageStatsTest {
 
     @Test
     fun reportsOnceADayWithoutListening() {
-        assertTrue(UsageState().isReportDue(morning, india))
-        val reported = UsageState(reportedAtMs = morning)
-        assertFalse(reported.isReportDue(morning + 600 * minute, india))
+        assertTrue(UsageState().isReportDue(morning, india, "1.2"))
+        val reported = UsageState(reportedAtMs = morning, reportedVersion = "1.2")
+        assertFalse(reported.isReportDue(morning + 600 * minute, india, "1.2"))
+        assertTrue(reported.isReportDue(morning + 600 * minute, india, "1.3"))
         // Midnight in India is 18:30 UTC.
-        assertTrue(reported.isReportDue(Instant.parse("2026-12-23T18:31:00Z").toEpochMilli(), india))
+        assertTrue(reported.isReportDue(Instant.parse("2026-12-23T18:31:00Z").toEpochMilli(), india, "1.2"))
     }
 
     @Test
     fun reportsNewListeningTimeAtMostOnceAnHour() {
-        val listened = UsageState(reportedAtMs = morning, reportedListenedMs = 5, listenedMs = 10)
-        assertFalse(listened.isReportDue(morning + 59 * minute, india))
-        assertTrue(listened.isReportDue(morning + 60 * minute, india))
-        assertFalse(listened.copy(reportedListenedMs = 10).isReportDue(morning + 60 * minute, india))
+        val listened = UsageState(reportedAtMs = morning, reportedListenedMs = 5, listenedMs = 10, reportedVersion = "1.2")
+        assertFalse(listened.isReportDue(morning + 59 * minute, india, "1.2"))
+        assertTrue(listened.isReportDue(morning + 60 * minute, india, "1.2"))
+        assertFalse(listened.copy(reportedListenedMs = 10).isReportDue(morning + 60 * minute, india, "1.2"))
     }
 
     @Test
-    fun reportHoldsOnlyTheIdAndTheListeningTime() {
-        assertEquals("""{"id":"abc","listenedSeconds":61}""", UsageState(id = "abc", listenedMs = 61_900).toReport())
+    fun reportHoldsOnlyTheIdTheListeningTimeAndTheVersion() {
+        assertEquals(
+            """{"id":"abc","listenedSeconds":61,"version":"1.2"}""",
+            UsageState(id = "abc", listenedMs = 61_900).toReport("1.2"),
+        )
     }
 
     @Test

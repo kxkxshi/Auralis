@@ -1,6 +1,7 @@
 package com.pradeep.auralis.utils
 
 import android.content.Context
+import com.pradeep.auralis.BuildConfig
 import com.pradeep.auralis.constants.AnonymousUsageStatsKey
 import com.pradeep.auralis.together.TogetherOnlineEndpoint
 import kotlinx.coroutines.CoroutineScope
@@ -27,22 +28,25 @@ internal data class UsageState(
     val listenedMs: Long = 0,
     val reportedListenedMs: Long = 0,
     val reportedAtMs: Long = 0,
+    val reportedVersion: String = "",
 ) {
-    /** True once a day, and at most once an hour when there is new listening time. */
-    fun isReportDue(nowMs: Long, zone: ZoneId): Boolean {
+    /** True once a day, after an update, and at most once an hour when there is new listening time. */
+    fun isReportDue(nowMs: Long, zone: ZoneId, version: String): Boolean {
+        if (version != reportedVersion) return true
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         if (Instant.ofEpochMilli(reportedAtMs).atZone(zone).toLocalDate() != today) return true
         return listenedMs > reportedListenedMs && nowMs - reportedAtMs !in 0 until MIN_INTERVAL_MS
     }
 
-    fun toReport(): String = """{"id":"$id","listenedSeconds":${listenedMs / 1000}}"""
+    fun toReport(version: String): String =
+        """{"id":"$id","listenedSeconds":${listenedMs / 1000},"version":"$version"}"""
 
     private companion object {
         const val MIN_INTERVAL_MS = 60 * 60 * 1000L
     }
 }
 
-/** Tells the server that a phone uses the app and how long it has listened in total, but not to what. */
+/** Tells the server that a phone uses the app, which version, and how long it has listened, but not to what. */
 object UsageStats {
     private const val CONNECT_TIMEOUT_MS = 15_000
 
@@ -64,9 +68,15 @@ object UsageStats {
             reportMutex.withLock {
                 val state = update(context) { it } ?: return@withLock
                 val now = System.currentTimeMillis()
-                if (!state.isReportDue(now, ZoneId.systemDefault())) return@withLock
-                if (send(state.toReport())) {
-                    update(context) { it.copy(reportedListenedMs = state.listenedMs, reportedAtMs = now) }
+                if (!state.isReportDue(now, ZoneId.systemDefault(), BuildConfig.VERSION_NAME)) return@withLock
+                if (send(state.toReport(BuildConfig.VERSION_NAME))) {
+                    update(context) {
+                        it.copy(
+                            reportedListenedMs = state.listenedMs,
+                            reportedAtMs = now,
+                            reportedVersion = BuildConfig.VERSION_NAME,
+                        )
+                    }
                 }
             }
         }

@@ -25,11 +25,18 @@ The app links to song pages, and to `/join/<code>` for Listen Together sessions,
 
 ## Usage stats and admin page
 
-When it is opened, and when music stops, the app may send a report to `POST /v1/usage`: once a day, or at most once an hour when there is new listening time. A report holds a random id that the phone made itself and the total time it has listened. It has no name, account or location, and doesn't say what was played. People can turn it off in the app under **Settings > Privacy**, which also makes the phone forget its id.
+When it is opened, and when music stops, the app may send a report to `POST /v1/usage`: once a day, or at most once an hour when there is new listening time. A report holds a random id that the phone made itself, the total time it has listened and the app version. It has no name, account or location, and doesn't say what was played. People can turn it off in the app under **Settings > Privacy**, which also makes the phone forget its id.
 
-The password-protected page at `/admin` shows the downloads, the active users, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Which phones were active on a day is deleted after 60 days. The first use, last use and total listening time of each phone are kept.
+The password-protected page at `/admin` shows the downloads, the active users, the versions in use, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Which phones were active on a day is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
 
 The downloads come from GitHub and add up all releases. The first 13, from before the app was shared, are left out of the main number and included in the total in brackets.
+
+The page also changes what the app does on every phone. The app asks `GET /v1/config` when it is opened, and carries on as before when there is no answer.
+
+- **Announcement:** a message that each phone shows once, until it is removed or runs out.
+- **Feature switches:** turn off a feature that broke, without releasing a new version. The list is in `config.js` and has to match `RemoteFeature` in the app. A phone that can't reach the server turns everything back on after 7 days.
+
+A sign-in lasts 30 days. Changing `STATS_PASSWORD` signs out everyone.
 
 The page needs these environment variables, which are set in the Render dashboard and never in this repository:
 

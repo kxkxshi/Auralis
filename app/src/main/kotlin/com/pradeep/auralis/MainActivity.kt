@@ -222,10 +222,13 @@ import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
 import com.pradeep.auralis.together.TogetherOnlineLink
+import com.pradeep.auralis.ui.component.AnnouncementDialog
 import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
+import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.SyncUtils
 import com.pradeep.auralis.utils.UsageStats
 import com.pradeep.auralis.utils.dataStore
@@ -326,6 +329,7 @@ class MainActivity : ComponentActivity() {
             )
         playPendingDeepLinkSongIfReady()
         UsageStats.report(applicationContext)
+        RemoteSettings.refresh(applicationContext)
     }
 
     private fun safeUnbindMusicService() {
@@ -618,7 +622,9 @@ class MainActivity : ComponentActivity() {
 
                     val navigationItems = remember { Screens.MainScreens }
                     val mainTabs = rememberMainTabsState(Screens.MainScreens.map { it.route })
-                    val glassEnabled by rememberPreference(LiquidGlassKey, defaultValue = true)
+                    val prefersGlass by rememberPreference(LiquidGlassKey, defaultValue = true)
+                    val remoteConfig by RemoteSettings.config.collectAsState()
+                    val glassEnabled = prefersGlass && remoteConfig.isOn(RemoteFeature.LiquidGlass)
                     val glassBackdrop = rememberGlassBackdrop()
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
                     val isWebScreen = currentRoute == "login" || currentRoute == "settings/discord/login"
@@ -965,6 +971,7 @@ class MainActivity : ComponentActivity() {
                         LocalMenuState provides menuState,
                         LocalLiquidGlassEnabled provides glassEnabled,
                     ) {
+                        AnnouncementDialog()
                         UpdateDialog()
 
                         FrostedWhileCovered(

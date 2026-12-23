@@ -110,7 +110,32 @@ fun UpdatePopup(
                 }
             }
         }
-        PopupActions(onDownload, onLater)
+        PopupActions(stringResource(R.string.download), onDownload, onLater)
+    }
+}
+
+/** Presents a message to everyone who uses the app, in the same style. */
+@Composable
+fun AnnouncementPopup(
+    text: String,
+    onClose: () -> Unit,
+) {
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow))
+    }
+    PopupCard(progress = { entrance.value }) { maxHeight ->
+        PopupBody {
+            LogoStage(height = minOf(200.dp, maxHeight * 0.3f), progress = { entrance.value })
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+        }
+        PopupActions(stringResource(R.string.got_it), onClose, onLater = null)
     }
 }
 
@@ -234,7 +259,7 @@ private fun ColumnScope.PopupBody(content: @Composable ColumnScope.() -> Unit) =
     )
 
 @Composable
-private fun PopupActions(onDownload: () -> Unit, onLater: () -> Unit) {
+private fun PopupActions(label: String, onClick: () -> Unit, onLater: (() -> Unit)?) {
     val colorScheme = MaterialTheme.colorScheme
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -244,18 +269,22 @@ private fun PopupActions(onDownload: () -> Unit, onLater: () -> Unit) {
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .bouncyClickable(pressedScale = 0.96f, onClick = onDownload)
+                .bouncyClickable(pressedScale = 0.96f, onClick = onClick)
                 .clip(CircleShape)
                 .background(colorScheme.primary)
                 .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)))
                 .heightIn(min = 56.dp),
         ) {
             Text(
-                text = stringResource(R.string.download),
+                text = label,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onPrimary,
             )
+        }
+        if (onLater == null) {
+            Spacer(Modifier.height(12.dp))
+            return@Column
         }
         Box(
             contentAlignment = Alignment.Center,

@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const http = require("node:http");
 const { after, before, beforeEach, test } = require("node:test");
+const { createAdmin } = require("../admin");
 const { createTogetherServer } = require("../index");
-const { createStats } = require("../stats");
 
 const PASSWORD = "correct horse";
 const TOKEN = "database-token";
@@ -36,6 +36,8 @@ const COMMANDS = {
     return sorted.flatMap(([member, score]) => (withScores ? [member, String(score)] : [member]));
   },
   HSET: (key, field, value) => entryOf(key).set(field, value) && 1,
+  SET: (key, value) => entryOf(key).set("value", value) && "OK",
+  GET: (key) => entryOf(key).get("value") ?? null,
   HGETALL: (key) => [...entryOf(key)].flatMap(([field, value]) => [field, String(value)]),
 };
 
@@ -50,25 +52,33 @@ const database = http.createServer(async (request, response) => {
 });
 
 async function start(options) {
-  const service = createTogetherServer({ stats: createStats({ now: () => clock, downloads: async () => ({ counted: 5, total: 18 }), ...options }) });
+  const service = createTogetherServer({ admin: createAdmin({ now: () => clock, downloads: async () => ({ counted: 5, total: 18 }), ...options }) });
   await new Promise((resolve) => service.httpServer.listen(0, "127.0.0.1", resolve));
   servers.push(service);
   return `http://127.0.0.1:${service.httpServer.address().port}`;
 }
 
-const startReady = () => start({ url: databaseUrl, token: TOKEN, password: PASSWORD });
+const startReady = () => start({ database: { url: databaseUrl, token: TOKEN }, password: PASSWORD });
 
-const report = (baseUrl, id, listenedSeconds = 0) =>
-  fetch(`${baseUrl}/v1/usage`, { method: "POST", body: JSON.stringify({ id, listenedSeconds }) })
+const report = (baseUrl, id, listenedSeconds = 0, version = "1.2") =>
+  fetch(`${baseUrl}/v1/usage`, { method: "POST", body: JSON.stringify({ id, listenedSeconds, version }) })
     .then((response) => response.status);
 
 const signIn = (baseUrl, password) =>
   fetch(`${baseUrl}/admin`, { method: "POST", body: new URLSearchParams({ password }), redirect: "manual" });
 
+const cookieFor = async (baseUrl) => (await signIn(baseUrl, PASSWORD)).headers.get("set-cookie").split(";")[0];
+
 async function readPage(baseUrl) {
-  const cookie = (await signIn(baseUrl, PASSWORD)).headers.get("set-cookie").split(";")[0];
+  const cookie = await cookieFor(baseUrl);
   return (await fetch(`${baseUrl}/admin`, { headers: { cookie } })).text();
 }
+
+const readConfig = async (baseUrl) => (await fetch(`${baseUrl}/v1/config`)).json();
+
+const post = (baseUrl, path, form, headers) =>
+  fetch(baseUrl + path, { method: "POST", body: new URLSearchParams(form), headers, redirect: "manual" })
+    .then((response) => response.status);
 
 const tilesOf = (html) => [...html.matchAll(/<strong>([^<]+)<\/strong>/g)].map((match) => match[1]);
 const usersOf = (html) =>
@@ -133,7 +143,13 @@ test("a day starts at midnight in India", async () => {
 test("anything but a random phone id and a listening time is refused", async () => {
   const baseUrl = await startReady();
   const id = randomUUID();
-  const reports = [{ id: "pradeep", listenedSeconds: 1 }, { id }, ...[-1, 1.5, "60", 1e12].map((listenedSeconds) => ({ id, listenedSeconds }))];
+  const reports = [
+    { id: "pradeep", listenedSeconds: 1, version: "1.2" },
+    { id, version: "1.2" },
+    { id, listenedSeconds: 1 },
+    { id, listenedSeconds: 1, version: "<b>" },
+    ...[-1, 1.5, "60", 1e12].map((listenedSeconds) => ({ id, listenedSeconds, version: "1.2" })),
+  ];
   for (const body of ["", "null", "x".repeat(5000), ...reports.map((value) => JSON.stringify(value))]) {
     const response = await fetch(`${baseUrl}/v1/usage`, { method: "POST", body });
     assert.equal(response.status, 400, body.slice(0, 80));
@@ -155,19 +171,82 @@ test("the numbers need the password", async () => {
 
 test("guessing passwords stops being answered", async () => {
   const baseUrl = await startReady();
-  for (let i = 0; i < 50; i += 1) assert.equal((await signIn(baseUrl, `guess ${i}`)).status, 401);
+  for (let i = 0; i < 20; i += 1) assert.equal((await signIn(baseUrl, `guess ${i}`)).status, 401);
   assert.equal((await signIn(baseUrl, PASSWORD)).status, 429);
   clock += 61 * 60_000;
   assert.equal((await signIn(baseUrl, PASSWORD)).status, 303);
 });
 
 test("without its settings the server says so and keeps running", async () => {
-  const unset = await start({ url: "", token: "", password: "" });
+  const unset = await start({ database: { url: "", token: "" }, password: "" });
   assert.equal(await report(unset, randomUUID()), 503);
   assert.equal((await fetch(`${unset}/admin`)).status, 503);
-  const shortPassword = await start({ url: databaseUrl, token: TOKEN, password: "short" });
+  const shortPassword = await start({ database: { url: databaseUrl, token: TOKEN }, password: "short" });
   assert.equal((await fetch(`${shortPassword}/admin`)).status, 503);
-  const wrongToken = await start({ url: databaseUrl, token: "old", password: PASSWORD });
+  const wrongToken = await start({ database: { url: databaseUrl, token: "old" }, password: PASSWORD });
   assert.equal(await report(wrongToken, randomUUID()), 503);
+  assert.equal((await fetch(`${wrongToken}/v1/config`)).status, 503);
   assert.equal((await fetch(`${wrongToken}/health`)).status, 200);
+  assert.deepEqual(await readConfig(unset), { announcement: null, disabledFeatures: [] });
+});
+
+test("an announcement reaches phones until it is removed or runs out", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const text = "Happy <b>New Year</b>! 🎉";
+  assert.equal(await post(baseUrl, "/admin/announcement", { text, days: "3" }, { cookie }), 303);
+  const { announcement } = await readConfig(baseUrl);
+  assert.equal(announcement.text, text);
+  const html = await readPage(baseUrl);
+  assert.ok(html.includes("Happy &#60;b&#62;New Year"));
+  assert.ok(!html.includes("<b>"));
+
+  clock += 3 * 24 * 60 * 60 * 1000;
+  assert.equal((await readConfig(baseUrl)).announcement, null);
+
+  await post(baseUrl, "/admin/announcement", { text, days: "3" }, { cookie });
+  assert.notEqual((await readConfig(baseUrl)).announcement.id, announcement.id);
+  assert.equal(await post(baseUrl, "/admin/announcement/remove", {}, { cookie }), 303);
+  assert.equal((await readConfig(baseUrl)).announcement, null);
+
+  for (const bad of ["  ", "x".repeat(301)]) {
+    assert.equal(await post(baseUrl, "/admin/announcement", { text: bad, days: "3" }, { cookie }), 400);
+  }
+});
+
+test("features can be turned off and on, also after a restart", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  await post(baseUrl, "/admin/feature", { id: "lyrics", on: "0" }, { cookie });
+  await post(baseUrl, "/admin/feature", { id: "together", on: "0" }, { cookie });
+  await post(baseUrl, "/admin/feature", { id: "unknown", on: "0" }, { cookie });
+  assert.deepEqual((await readConfig(await startReady())).disabledFeatures, ["lyrics", "together"]);
+  await post(baseUrl, "/admin/feature", { id: "lyrics", on: "1" }, { cookie });
+  assert.deepEqual((await readConfig(baseUrl)).disabledFeatures, ["together"]);
+});
+
+test("changes need the password, a current sign-in and the page itself", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const forged = `auralis_admin=${clock + 1e12}.${cookie.split(".")[1]}`;
+  const actions = [
+    ["/admin/announcement", { text: "Hi", days: "1" }],
+    ["/admin/announcement/remove", {}],
+    ["/admin/feature", { id: "lyrics", on: "0" }],
+  ];
+  for (const [path, form] of actions) {
+    assert.equal(await post(baseUrl, path, form, {}), 401, path);
+    assert.equal(await post(baseUrl, path, form, { cookie: forged }), 401, path);
+    assert.equal(await post(baseUrl, path, form, { cookie, "sec-fetch-site": "cross-site" }), 403, path);
+  }
+  clock += 31 * 24 * 60 * 60 * 1000;
+  assert.equal(await post(baseUrl, ...actions[0], { cookie }), 401);
+  assert.deepEqual(await readConfig(baseUrl), { announcement: null, disabledFeatures: [] });
+});
+
+test("the page counts the versions in use", async () => {
+  const baseUrl = await startReady();
+  for (const version of ["1.2", "1.10", "1.2"]) await report(baseUrl, randomUUID(), 0, version);
+  const versions = [...(await readPage(baseUrl)).matchAll(/<th scope="row">(1\.\d+)<\/th><td>(\d+)</g)];
+  assert.deepEqual(versions.map((match) => match.slice(1)), [["1.10", "1"], ["1.2", "2"]]);
 });
