@@ -17,6 +17,7 @@ const FEATURES = [
 const EFFECTS = [
   { id: "snow", name: "Falling snow" },
   { id: "fireworks", name: "Fireworks" },
+  { id: "party", name: "Confetti and balloons" },
   { id: "sparkles", name: "Golden sparkles" },
   { id: "none", name: "No effect" },
 ];
@@ -24,8 +25,12 @@ const EFFECTS = [
 /** Ready-made themes. "lastDay" is the month and day that the page suggests as the last one. */
 const THEMES = [
   {
-    id: "christmas", name: "Christmas", lastDay: "12-26", effect: "snow",
-    primary: "#E9C46A", secondary: "#C8102E", tertiary: "#2E8B57", neutral: "#14532D",
+    id: "christmas", name: "Christmas", lastDay: "12-25", effect: "snow",
+    primary: "#E5383B", secondary: "#E9C46A", tertiary: "#2E8B57", neutral: "#14532D",
+  },
+  {
+    id: "birthday", name: "Birthday", lastDay: "12-26", effect: "party",
+    primary: "#FFD166", secondary: "#B388FF", tertiary: "#FF80AB", neutral: "#4A1D8C",
   },
   {
     id: "new-year", name: "New Year", lastDay: "01-02", effect: "fireworks",
@@ -67,12 +72,12 @@ function createConfig({ redis, now = Date.now }) {
   return {
     load,
 
-    /** Returns false when the text is empty or too long. */
-    async announce(text, days) {
+    /** Shows a message, with a button to send a wish if [wishes] is true. Returns false when the text is empty or too long. */
+    async announce(text, days, wishes) {
       const trimmed = text.replaceAll("\r\n", "\n").trim();
       if (!trimmed || [...trimmed].length > MAX_ANNOUNCEMENT_LENGTH) return false;
       // Phones show each id once, so the same text can be sent again later.
-      await change({ announcement: { id: String(now()), text: trimmed, expiresAtMs: now() + days * DAY_MS } });
+      await change({ announcement: { id: String(now()), text: trimmed, wishes, expiresAtMs: now() + days * DAY_MS } });
       return true;
     },
 

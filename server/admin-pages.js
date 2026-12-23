@@ -38,11 +38,14 @@ p { margin: 0; color: #D4C2C7; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
 .tiles .card { padding: 12px; }
 .tiles p { font-size: 13px; white-space: nowrap; }
-.tiles strong { display: block; font-size: 32px; line-height: 1.2; font-weight: 600; }
+.tiles strong { display: block; font-size: 28px; line-height: 1.2; font-weight: 600; }
 .totals { grid-template-columns: repeat(2, 1fr); }
-.wide { grid-column: 1 / -1; }
 .section { margin-bottom: 12px; }
 .chart { display: flex; height: 160px; margin-top: 40px; border-bottom: 1px solid #4A383C; }
+.wish .feature { border: 0; padding: 0 0 12px; }
+.wish .current { margin-bottom: 8px; }
+.check { display: flex; align-items: center; gap: 12px; }
+.check input { width: 24px; height: 24px; }
 .day { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 1px; outline: none; }
 .bar { width: 100%; background: #B58530; border-radius: 4px 4px 0 0; }
 .day:hover .bar, .day:focus .bar { background: #E8C17A; }
@@ -101,14 +104,46 @@ function loginPage(message) {
 </form>`);
 }
 
+const hourLabel = (hour) => `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+
+/** Bars with a label that shows on touch, and the same numbers as a table. */
+function barsOf(items, start, end) {
+  const most = Math.max(...items.map((item) => item.value)) || 1;
+  const bars = items
+    .map(({ value, label }) => `<div class="day" tabindex="0" aria-label="${label}"><div class="bar" style="height:${(value / most) * 100}%"></div><span class="tip">${label}</span></div>`)
+    .join("");
+  return `<div class="chart">${bars}</div>
+<div class="axis">${[].concat(start, end).map((label) => `<span>${label}</span>`).join("")}</div>`;
+}
+
+function hoursOf(hours) {
+  const average = (value) => (value >= 10 || Number.isInteger(value) ? Math.round(value) : value.toFixed(1));
+  const busiest = Math.max(...hours);
+  const peak = hours.indexOf(busiest);
+  const items = hours.map((value, hour) => ({ value, label: `${hourLabel(hour)}: ${average(value)} ${average(value) === 1 ? "user" : "users"}` }));
+  const rows = hours.map((value, hour) => `<tr><th scope="row">${hourLabel(hour)} to ${hourLabel((hour + 1) % 24)}</th><td>${average(value)}</td></tr>`).join("");
+  return `<div class="card section">
+<h2>Peak hours</h2>
+<p>${busiest ? `Busiest from ${hourLabel(peak)} to ${hourLabel((peak + 1) % 24)}. ` : ""}Average users in each hour, last 30 days</p>
+${barsOf(items, ["12 am", "6 am", "12 pm", "6 pm"], "11 pm")}
+<details><summary>Show as a table</summary><table>${rows}</table></details>
+</div>`;
+}
+
+function wishesOf(wishes) {
+  if (!wishes.length) return "";
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+  const items = wishes.map(({ id, name, text, at }) => `<div class="wish"><p class="current">${escapeHtml(text)}</p>
+<form class="feature" method="post" action="/admin/wish/remove"><span>${escapeHtml(name || "Someone")}<small>${time.format(at)}</small></span><input type="hidden" name="id" value="${id}"><button class="quiet">Remove</button></form></div>`).join("");
+  return `<div class="card section">
+<h2>Wishes (${wishes.length})</h2>
+${items}
+</div>`;
+}
+
 function chartOf(days) {
   const most = Math.max(...days.map((day) => day.users));
-  const bars = days
-    .map(({ day, users }) => {
-      const text = `${labelOf(day)}: ${count(users, "user")}`;
-      return `<div class="day" tabindex="0" aria-label="${text}"><div class="bar" style="height:${(users / Math.max(1, most)) * 100}%"></div><span class="tip">${text}</span></div>`;
-    })
-    .join("");
+  const items = days.map(({ day, users }) => ({ value: users, label: `${labelOf(day)}: ${count(users, "user")}` }));
   const rows = days
     .toReversed()
     .map(({ day, users }) => `<tr><th scope="row">${labelOf(day)}</th><td>${users}</td></tr>`)
@@ -116,8 +151,7 @@ function chartOf(days) {
   return `<div class="card section">
 <h2>Active users each day</h2>
 <p>Highest day: ${most}</p>
-<div class="chart">${bars}</div>
-<div class="axis"><span>${labelOf(days[0].day)}</span><span>Today</span></div>
+${barsOf(items, labelOf(days[0].day), "Today")}
 <details><summary>Show as a table</summary><table>${rows}</table></details>
 </div>`;
 }
@@ -164,6 +198,7 @@ ${current}
 <textarea id="text" name="text" rows="3" maxlength="${MAX_ANNOUNCEMENT_LENGTH}" required></textarea>
 <label for="days">Keep showing it to people who open the app within</label>
 <select id="days" name="days"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="30">30 days</option></select>
+<label class="check"><input type="checkbox" name="wishes" value="1">Add a button to send me a wish</label>
 <button>Send to everyone</button>
 </form>
 </div>`;
@@ -234,27 +269,30 @@ ${rows}
 </div>`;
 }
 
-function adminPage({ days, users, downloads, config, message }) {
+function adminPage({ online, days, hours, users, downloads, config, wishes, message }) {
   const activeSince = (day) => users.filter((user) => user.lastDay >= day).length;
   const listened = users.reduce((sum, user) => sum + user.listenedSeconds, 0);
   return pageOf(`${message ? `<p class="alert" role="alert">${message}</p>` : ""}
 <div class="tiles totals">
 <div class="card"><p>Downloads</p><strong>${downloads ? downloads.counted : "–"}</strong><p>${downloads ? `(${downloads.total} in total)` : "GitHub can't be reached"}</p></div>
 <div class="card"><p>Users so far</p><strong>${users.length}</strong><p>on version 1.2 or newer</p></div>
-<div class="card wide"><p>Total listening time, all users</p><strong>${formatDuration(listened)}</strong></div>
+<div class="card"><p>Online right now</p><strong>${online}</strong><p>open or playing music</p></div>
+<div class="card"><p>Total listening time</p><strong>${formatDuration(listened)}</strong><p>all users together</p></div>
 </div>
 <div class="tiles">
 <div class="card"><p>Active today</p><strong>${days.at(-1).users}</strong></div>
 <div class="card"><p>Last 7 days</p><strong>${activeSince(days.at(-7).day)}</strong></div>
 <div class="card"><p>Last 30 days</p><strong>${activeSince(days[0].day)}</strong></div>
 </div>
+${wishesOf(wishes)}
 ${chartOf(days)}
+${hoursOf(hours)}
 ${versionsOf(users.filter((user) => user.lastDay >= days[0].day))}
 ${announcementOf(config.announcement)}
 ${themesOf(config.theme, days.at(-1).day)}
 ${featuresOf(config.disabledFeatures)}
 ${usersOf(users, days.at(-1).day)}
-<p class="note">Each user is one phone with anonymous usage stats turned on. Reinstalling the app starts a new user. Phones report at most once an hour, so listening time can lag behind. Days start at midnight, India time.</p>`);
+<p class="note">Each user is one phone. Reinstalling the app starts a new user. Phones check in every few minutes while Auralis is open or playing. Days start at midnight, India time.</p>`);
 }
 
 module.exports = { adminPage, loginPage, pageOf };

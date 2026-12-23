@@ -74,7 +74,7 @@ The workflow needs four repository secrets: `KEYSTORE_BASE64` (the keystore file
 
 ## Privacy
 
-Auralis has no ads. It shares anonymous usage stats: that a phone used the app that day, its app version, and how long it has listened in total. A phone is only known by a random number. Your name, account, location and what you play are never included. You can turn this off under **Settings > Privacy**. The [server guide](server/README.md#usage-stats-and-admin-page) explains how it works.
+Auralis has no ads. It shares anonymous usage stats: when a phone uses the app, its app version, and how long it has listened in total. A phone is only known by a random number. Your name, account, location and what you play are never included. The app says so under **Settings > Privacy**. The [server guide](server/README.md#usage-stats-and-admin-page) explains how it works.
 
 ## For developers
 

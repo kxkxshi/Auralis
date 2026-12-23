@@ -25,16 +25,18 @@ The app links to song pages, and to `/join/<code>` for Listen Together sessions,
 
 ## Usage stats and admin page
 
-When it is opened, and when music stops, the app may send a report to `POST /v1/usage`: once a day, or at most once an hour when there is new listening time. A report holds a random id that the phone made itself, the total time it has listened and the app version. It has no name, account or location, and doesn't say what was played. People can turn it off in the app under **Settings > Privacy**, which also makes the phone forget its id.
+While it is open or playing, the app checks in with `POST /v1/usage` every few minutes. A check-in holds a random id that the phone made itself, the total time it has listened and the app version. It has no name, account or location, and doesn't say what was played. The app says so under **Settings > Privacy**.
 
-The password-protected page at `/admin` shows the downloads, the active users, the versions in use, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Which phones were active on a day is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
+The answer tells the phone when to check in again: after 5 minutes, or later when many people are online. Who is online is kept in memory. Everything else is collected there and saved about every 5 minutes, in the same few commands however many phones there are, to stay within the free database's 500,000 commands a month.
+
+The password-protected page at `/admin` shows the downloads, who is online now, the active users, the busiest hours of the day, the versions in use, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Which phones were active on a day, and how many in each hour, is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
 
 The downloads come from GitHub and add up all releases. The first 13, from before the app was shared, are left out of the main number and included in the total in brackets.
 
 The page also changes what the app does on every phone. The app asks `GET /v1/config` when it is opened, and carries on as before when there is no answer.
 
-- **Announcement:** a message that each phone shows once, until it is removed or runs out.
-- **Special themes:** a ready-made Christmas or New Year look, or your own colours and effect, for everyone until the end of a chosen day in India. People can keep their own look under **Settings > Appearance > Special themes**.
+- **Announcement:** a message that each phone shows once, until it is removed or runs out. It can have a button to send a wish, which arrives on the admin page with the name that the person chose to give. A phone can send 3 wishes a day.
+- **Special themes:** a ready-made Christmas, birthday or New Year look, or your own colours and effect, for everyone until the end of a chosen day in India. People can keep their own look under **Settings > Appearance > Special themes**.
 - **Feature switches:** turn off a feature that broke, without releasing a new version. The list is in `config.js` and has to match `RemoteFeature` in the app. A phone that can't reach the server turns everything back on after 7 days.
 
 A sign-in lasts 30 days. Changing `STATS_PASSWORD` signs out everyone.

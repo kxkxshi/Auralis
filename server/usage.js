@@ -8,21 +8,25 @@ const TIME_ZONE = "Asia/Kolkata";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHART_DAYS = 30;
 const KEEP_SECONDS = 60 * 24 * 60 * 60;
+const HOUR_SECONDS = 60 * 60;
+const FLUSH_MS = 5 * 60_000;
+// A phone counts as online for this long after the moment its next check-in was due.
+const LATE_MS = 90_000;
 const MAX_LISTENED_SECONDS = 10 * 365 * 24 * 60 * 60;
 
 const FIRST_SEEN = "users:first-seen";
-const LAST_SEEN = "users:last-seen";
-const LISTENED = "users:listened-seconds";
-const VERSIONS = "users:version";
+const USERS = "users";
 
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
+const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" });
 
 /** The last [count] days as YYYY-MM-DD, oldest first. */
 function lastDays(count, now) {
   return Array.from({ length: count }, (_, i) => dayFormat.format(now - (count - 1 - i) * DAY_MS));
 }
 
-const keyOf = (day) => `active:${day}`;
+const activeKey = (day) => `active:${day}`;
+const hoursKey = (day) => `hours:${day}`;
 
 /** Returns null for anything but a random phone id, the seconds it has listened so far and its app version. */
 function parseReport(text) {
@@ -43,49 +47,138 @@ function mapOf(flat) {
   return new Map(Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]));
 }
 
+/** Phones check in less often when many are online, so that the free server keeps up. */
+function checkInSeconds(online) {
+  if (online <= 300) return 300;
+  return online <= 1000 ? 600 : 1200;
+}
+
+/** How many users each hour of the day has on average, from hashes of hour to users for each day, oldest first. */
+function averageHours(days) {
+  // Today isn't over yet, so it only counts when there is nothing else.
+  const past = days.slice(0, -1).filter((day) => day.size);
+  const counted = past.length ? past : days.slice(-1);
+  return Array.from({ length: 24 }, (_, hour) => {
+    const total = counted.reduce((sum, day) => sum + Number(day.get(String(hour)) || 0), 0);
+    return total / counted.length;
+  });
+}
+
 /**
- * Records which phones use the app and how long they listen. A phone is only known by a random id
- * that it made itself, and the numbers handed out here never include the ids.
+ * Keeps track of which phones use the app, when, and how long they listen. A phone is only known by
+ * a random id that it made itself, and the numbers handed out here never include the ids.
+ *
+ * Who is online stays in memory. The rest is collected and saved every few minutes in a handful of
+ * commands, however many phones there are, because the free database allows 500,000 a month.
  */
 function createUsage({ redis, now = Date.now }) {
-  return {
-    async record({ id, listenedSeconds, version }) {
-      const key = keyOf(dayFormat.format(now()));
-      // The phone sends its total, so a report that arrives twice changes nothing.
-      await redis([
-        ["SADD", key, id],
-        ["EXPIRE", key, KEEP_SECONDS],
-        ["ZADD", FIRST_SEEN, "NX", now(), id],
-        ["ZADD", LAST_SEEN, now(), id],
-        ["HSET", LISTENED, id, listenedSeconds],
-        ["HSET", VERSIONS, id, version],
+  const online = new Map();
+  let phones = new Map();
+  let visits = new Map();
+  let flushTimer = null;
+  let flushing = Promise.resolve();
+
+  function countOnline() {
+    for (const [id, until] of online) {
+      if (until <= now()) online.delete(id);
+    }
+    return online.size;
+  }
+
+  async function save() {
+    if (!phones.size) return;
+    const [savedPhones, savedVisits] = [phones, visits];
+    phones = new Map();
+    visits = new Map();
+    try {
+      const hours = [...savedVisits.values()];
+      const results = await redis([
+        ["ZADD", FIRST_SEEN, "NX", ...[...savedPhones].flatMap(([id, phone]) => [phone.firstAt, id])],
+        ["HSET", USERS, ...[...savedPhones].flatMap(([id, phone]) => [id, [phone.seconds, phone.version, phone.at].join("|")])],
+        // Each phone counts once per hour, also when the server restarts within that hour.
+        ...hours.flatMap(({ day, hour, ids }) => [
+          ["SADD", `hour:${day}:${hour}`, ...ids],
+          ["EXPIRE", `hour:${day}:${hour}`, 2 * HOUR_SECONDS],
+          ["SADD", activeKey(day), ...ids],
+          ["EXPIRE", activeKey(day), KEEP_SECONDS],
+        ]),
       ]);
+      await redis(hours.flatMap(({ day, hour }, i) => [
+        ["HINCRBY", hoursKey(day), hour, results[2 + 4 * i]],
+        ["EXPIRE", hoursKey(day), KEEP_SECONDS],
+      ]));
+    } catch (error) {
+      // Keeps everything for the next try, with what arrived meanwhile on top.
+      for (const [id, phone] of savedPhones) {
+        phones.set(id, { ...phone, ...phones.get(id), firstAt: phone.firstAt });
+      }
+      for (const [key, visit] of savedVisits) {
+        visits.set(key, { ...visit, ids: new Set([...visit.ids, ...(visits.get(key)?.ids || [])]) });
+      }
+      scheduleFlush();
+      throw error;
+    }
+  }
+
+  function flush() {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+    flushing = flushing.catch(() => {}).then(save);
+    return flushing;
+  }
+
+  function scheduleFlush() {
+    flushTimer ??= setTimeout(() => {
+      flush().catch((error) => console.error(`Failed to save usage: ${error.message}`));
+    }, FLUSH_MS);
+    flushTimer.unref();
+  }
+
+  return {
+    flush,
+
+    /** Returns after how many seconds the phone should check in again. */
+    checkIn({ id, listenedSeconds, version }) {
+      const at = now();
+      const seconds = checkInSeconds(countOnline());
+      online.set(id, at + seconds * 1000 + LATE_MS);
+      phones.set(id, { seconds: listenedSeconds, version, at, firstAt: phones.get(id)?.firstAt ?? at });
+      const day = dayFormat.format(at);
+      const hour = Number(hourFormat.format(at));
+      const key = `${day} ${hour}`;
+      if (!visits.has(key)) visits.set(key, { day, hour, ids: new Set() });
+      visits.get(key).ids.add(id);
+      scheduleFlush();
+      return seconds;
     },
 
     async load() {
+      await flush();
       const days = lastDays(CHART_DAYS, now());
-      const [firstSeen, lastSeen, listened, versions, ...daily] = await redis([
+      const [firstSeen, users, ...daily] = await redis([
         ["ZRANGE", FIRST_SEEN, 0, -1],
-        ["ZRANGE", LAST_SEEN, 0, -1, "WITHSCORES"],
-        ["HGETALL", LISTENED],
-        ["HGETALL", VERSIONS],
-        ...days.map((day) => ["SCARD", keyOf(day)]),
+        ["HGETALL", USERS],
+        ...days.map((day) => ["SCARD", activeKey(day)]),
+        ...days.map((day) => ["HGETALL", hoursKey(day)]),
       ]);
-      const lastSeenById = mapOf(lastSeen);
-      const listenedById = mapOf(listened || []);
-      const versionById = mapOf(versions || []);
+      const userById = mapOf(users || []);
       return {
+        online: countOnline(),
         days: days.map((day, i) => ({ day, users: daily[i] })),
+        hours: averageHours(daily.slice(days.length).map((hours) => mapOf(hours || []))),
         // Phones are numbered in the order they first appeared, so a number never changes.
-        users: firstSeen.map((id, i) => ({
-          number: i + 1,
-          listenedSeconds: Number(listenedById.get(id) || 0),
-          lastDay: dayFormat.format(Number(lastSeenById.get(id))),
-          version: String(versionById.get(id) || "?"),
-        })),
+        users: firstSeen.map((id, i) => {
+          const [seconds, version, at] = (userById.get(id) || "0|?|0").split("|");
+          return {
+            number: i + 1,
+            listenedSeconds: Number(seconds),
+            lastDay: dayFormat.format(Number(at)),
+            version,
+          };
+        }),
       };
     },
   };
 }
 
-module.exports = { createUsage, parseReport };
+module.exports = { PHONE_ID, createUsage, dayFormat, parseReport };

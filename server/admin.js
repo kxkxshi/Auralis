@@ -7,6 +7,7 @@ const { createConfig } = require("./config");
 const { connectDatabase } = require("./database");
 const { createDownloads } = require("./downloads");
 const { createUsage, parseReport } = require("./usage");
+const { createWishes, parseWish } = require("./wishes");
 
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_WRONG_PASSWORDS_PER_HOUR = 20;
@@ -39,6 +40,7 @@ function createAdmin({
 } = {}) {
   const redis = connectDatabase(database);
   const usage = redis && createUsage({ redis, now });
+  const wishes = redis && createWishes({ redis, now });
   const config = createConfig({ redis, now });
   const secret = password?.trim() ?? "";
   const isReady = Boolean(redis) && secret.length >= MIN_PASSWORD_LENGTH;
@@ -88,13 +90,20 @@ function createAdmin({
   }
 
   async function showPage(response, status = 200, message = "") {
-    const [loaded, downloadCounts, current] = await Promise.all([usage.load(), downloads(), config.load()]);
-    sendPage(response, status, adminPage({ ...loaded, downloads: downloadCounts, config: current, message }));
+    const [loaded, downloadCounts, current, received] = await Promise.all([
+      usage.load(),
+      downloads(),
+      config.load(),
+      wishes.load(),
+    ]);
+    sendPage(response, status, adminPage({
+      ...loaded, downloads: downloadCounts, config: current, wishes: received, message,
+    }));
   }
 
   async function announce(form, response) {
     const days = Math.min(MAX_ANNOUNCEMENT_DAYS, Math.max(1, Math.trunc(Number(form.get("days"))) || 1));
-    if (await config.announce(form.get("text") || "", days)) redirect(response);
+    if (await config.announce(form.get("text") || "", days, form.get("wishes") === "1")) redirect(response);
     else await showPage(response, 400, "The announcement was not sent. It has to be 1 to 300 characters long.");
   }
 
@@ -108,6 +117,10 @@ function createAdmin({
     "/admin/announcement": announce,
     "/admin/announcement/remove": async (form, response) => {
       await config.removeAnnouncement();
+      redirect(response);
+    },
+    "/admin/wish/remove": async (form, response) => {
+      await wishes.remove(form.get("id"));
       redirect(response);
     },
     "/admin/theme": setTheme,
@@ -151,16 +164,30 @@ function createAdmin({
 
   async function record(request, response) {
     const report = parseReport(await readText(request));
-    if (report && usage) await usage.record(report);
-    answer(response, !report ? 400 : usage ? 204 : 503);
+    if (!report) answer(response, 400);
+    else if (!usage) answer(response, 503);
+    else answer(response, 200, { nextCheckInSeconds: usage.checkIn(report) });
+  }
+
+  async function receiveWish(request, response) {
+    const wish = parseWish(await readText(request));
+    // Only while an announcement asks for them, so that nobody can fill the list at other times.
+    const isOpen = redis && (await config.load()).announcement?.wishes === true;
+    if (!wish) answer(response, 400);
+    else if (!isOpen) answer(response, 403);
+    else answer(response, (await wishes.add(wish)) ? 204 : 429);
   }
 
   return {
+    /** Saves what is only in memory so far. */
+    flush: async () => usage?.flush(),
+
     /** Returns the handler for a request, or null when it isn't for this part of the server. */
     route(request, rawPath) {
       const path = rawPath.length > 1 ? rawPath.replace(/\/$/, "") : rawPath;
       let handler = null;
       if (request.method === "POST" && path === "/v1/usage") handler = (response) => record(request, response);
+      if (request.method === "POST" && path === "/v1/wish") handler = (response) => receiveWish(request, response);
       if (request.method === "GET" && path === "/v1/config") {
         handler = async (response) => answer(response, 200, await config.load());
       }

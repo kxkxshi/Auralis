@@ -215,7 +215,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     const adminRoute = admin.route(request, path);
     if (adminRoute) {
       // Generous, because phones on one mobile network can share an address.
-      if (isRateLimited(request, "admin", 1200, 60 * 60_000)) {
+      if (isRateLimited(request, "admin", 6000, 60 * 60_000)) {
         sendJson(response, 429, { ok: false, error: "Too many requests" });
         return;
       }
@@ -600,7 +600,13 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
 }
 
 if (require.main === module) {
-  const service = createTogetherServer();
+  const admin = createAdmin();
+  const service = createTogetherServer({ admin });
+  // Render sends this before it stops the server for a new version or to let it sleep.
+  process.once("SIGTERM", async () => {
+    await admin.flush().catch((error) => console.error(`Failed to save usage: ${error.message}`));
+    process.exit(0);
+  });
   const port = Number(process.env.PORT) || 10_000;
   service.httpServer.listen(port, "0.0.0.0", () => {
     console.log(`Auralis Together server listening on ${port}`);
