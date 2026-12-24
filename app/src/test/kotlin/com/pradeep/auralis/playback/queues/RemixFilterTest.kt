@@ -24,6 +24,10 @@ class RemixFilterTest {
             "Blinding Lights - sped up",
             "Apna Bana Le (Lo-Fi)",
             "Pehla Nasha (Jhankar Beats)",
+            "Kesariya (Synthwave)",
+            "Akhiyaan Gulaab (Emrose Flip) | Emrose Percussion",
+            "Mere Mehboob Club Mix(Remix By Dj Hardik)",
+            "Ve Kamleya - Lofi Mix",
         ).forEach { assertTrue(it, isRemixTitle(it)) }
     }
 
@@ -32,6 +36,8 @@ class RemixFilterTest {
         listOf(
             "Kesariya (From \"Brahmastra\")",
             "Dj Wale Babu",
+            "Flip Reset",
+            "Shaamat (Ankit Tiwari Version)",
             "Mixed Emotions",
             "In the Mix",
             "Strobe (Original Mix)",

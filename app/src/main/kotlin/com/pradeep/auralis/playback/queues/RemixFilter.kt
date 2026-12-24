@@ -12,7 +12,7 @@ private const val MAX_EXTRA_PAGES = 2
 private val REMIX_WORDS =
     Regex(
         "\\b(?:re-?mix(?:es|ed)?|mash-?ups?|bootleg|nightcore|jhankar|lo-?fi|" +
-            "slowed|sped[ -]?up|speed(?:ed)?[ -]up|reverb|8d audio)\\b|रीमिक्स|रिमिक्स",
+            "slowed|sped[ -]?up|speed(?:ed)?[ -]up|reverb|8d audio)\\b|[(\\[][^()\\[\\]]*\\b(?:flip|synthwave)\\s*[)\\]]|रीमिक्स|रिमिक्स",
         RegexOption.IGNORE_CASE,
     )
 
