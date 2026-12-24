@@ -249,7 +249,7 @@ fun OnlineSearchResult(
 
                 items(
                     items = summary.items,
-                    key = { "${summary.title}/${it.id}/${summary.items.indexOf(it)}" },
+                    key = { "$index/${summary.title}/${it.id}/${summary.items.indexOf(it)}" },
                     itemContent = ytItemContent,
                 )
 
