@@ -169,6 +169,7 @@ import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.EmptyQueue
 import com.pradeep.auralis.playback.queues.Queue
 import com.pradeep.auralis.playback.queues.YouTubeQueue
+import com.pradeep.auralis.playback.queues.withoutRemixes
 import com.pradeep.auralis.playback.queues.filterExplicit
 import com.pradeep.auralis.playback.queues.filterVideo
 import com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager
@@ -1625,12 +1626,14 @@ class MusicService :
                         YouTube
                             .next(WatchEndpoint(playlistId = it.endpoint.playlistId))
                             .onSuccess {
-                                val mediaItems = it.items.map { song -> song.toMediaItem() }
                                 withContext(Dispatchers.Main) {
                                     val currentSeed =
                                         player.currentMetadata?.id?.trim()?.takeIf { it.isNotBlank() }
                                     if (seedAtRequest != null && currentSeed != seedAtRequest) return@withContext
-                                    automixItems.value = mediaItems
+                                    automixItems.value =
+                                        it.items
+                                            .withoutRemixes(player.currentMetadata?.title)
+                                            .map { song -> song.toMediaItem() }
                                     automixSeedMediaId = currentSeed
                                 }
                             }
@@ -1711,6 +1714,7 @@ class MusicService :
 
                         val fromNext =
                             result.items
+                                .withoutRemixes(currentMeta.title)
                                 .map { it.toMediaItem() }
                                 .filter { it.mediaId !in queueIds }
                                 .filterExplicit(hideExplicit)
@@ -1728,6 +1732,7 @@ class MusicService :
 
                         val related =
                             relatedCandidates
+                                .withoutRemixes(currentMeta.title)
                                 .map { it.toMediaItem() }
                                 .filter { it.mediaId !in queueIds }
                                 .filterExplicit(hideExplicit)
@@ -1751,6 +1756,7 @@ class MusicService :
                                     }.getOrNull()
                                         ?.items
                                         .orEmpty()
+                                        .withoutRemixes(currentMeta.title)
                                         .map { it.toMediaItem() }
                                         .filter { it.mediaId !in queueIds }
                                         .filterExplicit(hideExplicit)
@@ -1845,6 +1851,7 @@ class MusicService :
                         val initialQueueIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
                         val filteredFromNext =
                             result.items
+                                .withoutRemixes(currentMeta.title)
                                 .map { it.toMediaItem() }
                                 .filter { it.mediaId !in initialQueueIds }
                                 .filterExplicit(hideExplicit)
@@ -1869,6 +1876,7 @@ class MusicService :
 
                         val filteredRelated =
                             relatedCandidates
+                                .withoutRemixes(currentMeta.title)
                                 .map { it.toMediaItem() }
                                 .filter { it.mediaId !in queueIdsAfterNext }
                                 .filterExplicit(hideExplicit)
@@ -1894,6 +1902,7 @@ class MusicService :
 
                         val filteredAutomix =
                             automixCandidates
+                                .withoutRemixes(currentMeta.title)
                                 .map { it.toMediaItem() }
                                 .filter { it.mediaId !in queueIdsAfterAdds }
                                 .filterExplicit(hideExplicit)
@@ -3559,7 +3568,11 @@ class MusicService :
                         if (suppressAutoPlayback || player.playbackState == STATE_IDLE || player.mediaItemCount == 0) return@onSuccess
                         val hideExplicit = dataStore.get(HideExplicitKey, false)
                         val hideVideo = dataStore.get(HideVideoKey, false)
-                        val radioItems = nextResult.items
+                        // Playback has run out here, so a remix is better than silence.
+                        val candidates = nextResult.items.filter { it.id != lastMediaMetadata.id }
+                        val radioItems = candidates
+                            .withoutRemixes(lastMediaMetadata.title)
+                            .ifEmpty { candidates }
                             .map { it.toMediaItem() }
                             .filter { it.mediaId != lastMediaMetadata.id }
                             .filterExplicit(hideExplicit)
@@ -3577,6 +3590,7 @@ class MusicService :
                             }.onSuccess { automixResult ->
                                 if (suppressAutoPlayback || player.playbackState == STATE_IDLE) return@onSuccess
                                 automixItems.value = automixResult.items
+                                    .withoutRemixes(lastMediaMetadata.title)
                                     .map { it.toMediaItem() }
                                     .filter { it.mediaId != lastMediaMetadata.id }
                                     .filterExplicit(hideExplicit)
