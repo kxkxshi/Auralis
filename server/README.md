@@ -47,7 +47,7 @@ The page also changes what the app does on every phone. The app asks `GET /v1/co
 
 - **Announcement:** a message that each phone shows once, until it is removed or runs out. It can have a button to send a wish, which arrives on the admin page with the name that the person chose to give. A phone can send 3 wishes a day.
 - **Song of the Day:** one song on everyone's home screen, with a few words about it, until the end of a chosen day in India. Paste its YouTube Music or YouTube link. The server looks up the title and the artist.
-- **Pradeep's Picks:** a playlist of up to 50 songs on everyone's home screen.
+- **Auralis Picks:** a playlist of up to 50 songs on everyone's home screen.
 - **Maintenance message:** shows on the home screen and in place of the app's own error when a song doesn't play. It goes away by itself after the chosen time.
 - **Update pop-up:** the text, when it appears, and whether the update is compulsory. The text and the time belong to the version that is the latest in `update.json`, so the next version starts normal again. Only version 1.3 and newer follow this.
 - **Special themes:** a ready-made Christmas, birthday or New Year look, or your own colours and effect, for everyone until the end of a chosen day in India. People can keep their own look under **Settings > Appearance > Special themes**.

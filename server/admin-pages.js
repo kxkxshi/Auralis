@@ -209,7 +209,7 @@ function picksOf(picks) {
     return `<div class="feature"><span>${i + 1}. ${escapeHtml(name)}</span>${i ? button("up", song.id, "Up", name) : ""}${button("remove", song.id, "Remove", name)}</div>`;
   }).join("");
   return `<div class="card section">
-<h2>Pradeep's Picks (${picks.length})</h2>
+<h2>Auralis Picks (${picks.length})</h2>
 <p>A playlist on everyone's home screen. It shows as long as there is a song in it.</p>
 ${rows}
 <form method="post" action="/admin/picks">

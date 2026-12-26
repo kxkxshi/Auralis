@@ -785,13 +785,13 @@
 
     <!-- Home screen: songs and messages from the admin page -->
     <string name="song_of_day">Song of the Day</string>
-    <string name="picks">Pradeep\'s Picks</string>
+    <string name="picks">Auralis Picks</string>
     <string name="maintenance_title">We\'re fixing something</string>
     <string name="update_required">Please update to keep using Auralis.</string>
 
     <!-- Feedback and crash reports -->
     <string name="feedback">Send feedback</string>
-    <string name="feedback_intro">Pradeep reads every message. Your phone\'s model and app version are sent along, to help find problems.</string>
+    <string name="feedback_intro">Every message gets read. Your phone\'s model and app version are sent along, to help find problems.</string>
     <string name="feedback_idea">Idea</string>
     <string name="feedback_problem">Problem</string>
     <string name="feedback_idea_text">What would you like Auralis to do?</string>
