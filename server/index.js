@@ -13,6 +13,9 @@ const MAX_GUESTS = 32;
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_MESSAGE_BYTES = 1024 * 1024;
 const PROTOCOL_VERSION = 1;
+const MAX_CHAT_LENGTH = 300;
+const MAX_CHAT_MESSAGES = 10;
+const CHAT_WINDOW_MS = 10_000;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function sendJson(response, status, value) {
@@ -116,6 +119,16 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     }
   }
 
+  /** How many rooms are running and how many people are in them. Who they are stays out of the admin page. */
+  function countRooms() {
+    const running = [...sessions.values()].filter((session) => session.host);
+    const people = running.reduce(
+      (sum, session) => sum + 1 + [...session.guests.values()].filter((guest) => !guest.pending).length,
+      0,
+    );
+    return { rooms: running.length, people };
+  }
+
   function isRateLimited(request, route, maximum, windowMs) {
     const forwardedFor = request.headers["x-forwarded-for"];
     const address =
@@ -212,7 +225,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
       return;
     }
 
-    const adminRoute = admin.route(request, path);
+    const adminRoute = admin.route(request, path, countRooms());
     if (adminRoute) {
       // Generous, because phones on one mobile network can share an address.
       if (isRateLimited(request, "admin", 6000, 60 * 60_000)) {
@@ -296,6 +309,31 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     }
   }
 
+  /** Passes a message on to everyone in the room, the sender too, so that all see the same order. Nothing is kept. */
+  function chat(peer, guest, message) {
+    const { session } = peer;
+    const text = typeof message.text === "string" ? message.text.trim() : "";
+    if (!text || [...text].length > MAX_CHAT_LENGTH) return;
+    const now = Date.now();
+    if (peer.chatLimit.resetAt <= now) peer.chatLimit = { count: 0, resetAt: now + CHAT_WINDOW_MS };
+    peer.chatLimit.count += 1;
+    if (peer.chatLimit.count > MAX_CHAT_MESSAGES) return;
+
+    const chatMessage = {
+      type: "chat_message",
+      sessionId: session.sessionId,
+      id: randomUUID(),
+      participantId: guest ? guest.participantId : session.host.participantId,
+      name: guest ? guest.name : session.hostDisplayName,
+      isHost: !guest,
+      text,
+    };
+    // Older versions of the app leave the room when they get a message they don't know.
+    for (const member of [session.host, ...session.guests.values()]) {
+      if (member?.supportsChat && !member.pending) send(member.ws, chatMessage);
+    }
+  }
+
   function handleMessage(peer, message) {
     const session = peer.session;
     const messageSessionId =
@@ -315,6 +353,11 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     }
 
     if (peer.role === "host") {
+      if (message.type === "chat_send") {
+        chat(peer, null, message);
+        return;
+      }
+
       if (message.type === "room_state" && message.state?.sessionId === session.sessionId) {
         session.lastRoomState = message.state;
         session.settings = normalizeSettings(message.state.settings);
@@ -371,6 +414,11 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     const guest = session.guests.get(peer.participantId);
     if (!guest) return;
 
+    if (message.type === "chat_send") {
+      if (!guest.pending) chat(peer, guest, message);
+      return;
+    }
+
     if (message.type === "client_leave") {
       if (message.participantId === guest.participantId) removeGuest(session, guest, "Left");
       return;
@@ -386,7 +434,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
   }
 
   webSockets.on("connection", (ws) => {
-    const peer = { ws, session: null, role: null, participantId: null };
+    const peer = { ws, session: null, role: null, participantId: null, chatLimit: { count: 0, resetAt: 0 } };
     const helloTimeout = setTimeout(() => {
       send(ws, { type: "server_error", sessionId: null, message: "Handshake timed out" });
       ws.close(1008, "Handshake required");
@@ -465,6 +513,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
 
         peer.session = session;
         peer.role = isHost ? "host" : "guest";
+        const supportsChat = message.supportsChat === true;
         const clientId =
           typeof message.clientId === "string" ? message.clientId.slice(0, 64) : "";
         const displayName =
@@ -473,7 +522,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
             : "Guest";
 
         if (isHost) {
-          session.host = { ws, participantId: randomUUID() };
+          session.host = { ws, participantId: randomUUID(), supportsChat };
           send(ws, {
             type: "server_welcome",
             protocolVersion: PROTOCOL_VERSION,
@@ -482,6 +531,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
             role: "HOST",
             isPending: false,
             settings: session.settings,
+            supportsChat,
           });
           for (const guest of session.guests.values()) {
             if (guest.pending) {
@@ -516,6 +566,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
           participantId: randomUUID(),
           clientId,
           name: displayName,
+          supportsChat,
           pending: session.settings.requireHostApprovalToJoin,
           joined: !session.settings.requireHostApprovalToJoin,
         };
@@ -529,6 +580,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
           role: "GUEST",
           isPending: guest.pending,
           settings: session.settings,
+          supportsChat,
         });
 
         if (session.host) {

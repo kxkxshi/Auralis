@@ -181,4 +181,4 @@ function createUsage({ redis, now = Date.now }) {
   };
 }
 
-module.exports = { PHONE_ID, createUsage, dayFormat, parseReport };
+module.exports = { PHONE_ID, VERSION, createUsage, dayFormat, parseReport };

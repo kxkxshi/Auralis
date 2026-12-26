@@ -1,11 +1,21 @@
 "use strict";
 
-const { EFFECTS, FEATURES, THEMES, MAX_ANNOUNCEMENT_LENGTH } = require("./config");
+const {
+  EFFECTS,
+  FEATURES,
+  THEMES,
+  MAX_ANNOUNCEMENT_LENGTH,
+  MAX_MAINTENANCE_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_PICKS,
+  MAX_UPDATE_NOTES_LENGTH,
+} = require("./config");
 
 const MAX_ROWS = 500;
 
 const labelFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
 const labelOf = (day) => labelFormat.format(new Date(`${day}T00:00:00Z`));
+const timeFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
@@ -66,6 +76,7 @@ thead th { color: #D4C2C7; font-size: 13px; }
 th + th { text-align: right; }
 .note { margin-top: 16px; font-size: 13px; }
 form { display: grid; gap: 12px; }
+p + form, p + .wish, .feature + form { margin-top: 12px; }
 .login { max-width: 360px; }
 input, select, textarea, button { width: 100%; padding: 14px 16px; border-radius: 12px; font: inherit; }
 input, select, textarea { background: #1A1417; color: inherit; border: 1px solid #A38B8E; }
@@ -78,6 +89,8 @@ button { background: #E8C17A; color: #271900; border: 0; font-weight: 700; }
 .feature span { flex: 1; }
 .feature small { display: block; color: #D4C2C7; }
 .feature button { width: auto; padding: 10px 16px; }
+.feature span { overflow-wrap: anywhere; }
+.stack { max-height: 320px; overflow: auto; margin: 0 0 12px; padding: 12px; border-radius: 12px; background: #0D0A0C; font-size: 12px; }
 .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
 .theme { padding: 12px; border-radius: 12px; border: 1px solid; }
 .dots { display: flex; gap: 6px; }
@@ -132,12 +145,126 @@ ${barsOf(items, ["12 am", "6 am", "12 pm", "6 pm"], "11 pm")}
 
 function wishesOf(wishes) {
   if (!wishes.length) return "";
-  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   const items = wishes.map(({ id, name, text, at }) => `<div class="wish"><p class="current">${escapeHtml(text)}</p>
-<form class="feature" method="post" action="/admin/wish/remove"><span>${escapeHtml(name || "Someone")}<small>${time.format(at)}</small></span><input type="hidden" name="id" value="${id}"><button class="quiet">Remove</button></form></div>`).join("");
+<form class="feature" method="post" action="/admin/wish/remove"><span>${escapeHtml(name || "Someone")}<small>${timeFormat.format(at)}</small></span><input type="hidden" name="id" value="${id}"><button class="quiet">Remove</button></form></div>`).join("");
   return `<div class="card section">
 <h2>Wishes (${wishes.length})</h2>
 ${items}
+</div>`;
+}
+
+function feedbackOf(feedback) {
+  const items = feedback.map(({ id, kind, name, text, version, model, at }) => `<div class="wish"><p class="current">${escapeHtml(text)}</p>
+<form class="feature" method="post" action="/admin/feedback/remove"><span>${kind === "idea" ? "Idea" : "Problem"} from ${escapeHtml(name || "someone")}<small>${timeFormat.format(at)}, version ${escapeHtml(version)}${model ? `, ${escapeHtml(model)}` : ""}</small></span><input type="hidden" name="id" value="${id}"><button class="quiet">Remove</button></form></div>`).join("");
+  return `<div class="card section">
+<h2>Feedback (${feedback.length})</h2>
+${items || "<p>Ideas and problems that people send from the app's settings arrive here.</p>"}
+</div>`;
+}
+
+function crashesOf(crashes) {
+  const items = crashes.map(({ id, error, place, stack, count: times, lastAt, versions, phones }) => `<div class="wish"><form class="feature" method="post" action="/admin/crash/remove"><span>${escapeHtml(error)}${place ? ` in ${escapeHtml(place)}` : ""}<small>${count(times, "time")}, last on ${timeFormat.format(lastAt)}, version ${escapeHtml(versions.join(", "))}</small><small>${escapeHtml(phones.join("; "))}</small></span><input type="hidden" name="id" value="${id}"><button class="quiet">Remove</button></form>
+<details><summary>Show the details</summary><pre class="stack">${escapeHtml(stack)}</pre></details></div>`).join("");
+  return `<div class="card section">
+<h2>Crash reports (${crashes.length})</h2>
+<p>The same crash on many phones is shown once. Remove it after it is fixed, and it comes back if it happens again.</p>
+${items}
+</div>`;
+}
+
+function roomsOf({ rooms, people }) {
+  return `<div class="card section">
+<h2>Listen Together right now</h2>
+<p>${rooms ? `${count(rooms, "room")} with ${people} ${people === 1 ? "person" : "people"} in total` : "No rooms are running"}. Rooms on the same Wi-Fi don't go through the server, so they aren't counted.</p>
+</div>`;
+}
+
+const songName = ({ id, title, artist }) => (title ? `${title}${artist ? ` by ${artist}` : ""}` : `Song ${id}`);
+
+function songOfDayOf(song, today) {
+  const current = song
+    ? `<p>On now:</p>
+<p class="current">${escapeHtml(songName(song))}${song.note ? `\n${escapeHtml(song.note)}` : ""}
+Up to and including ${dateLabel(song.expiresAtMs)}</p>
+<form method="post" action="/admin/song/remove"><button class="quiet">Take it off</button></form>`
+    : "";
+  return `<div class="card section">
+<h2>Song of the Day</h2>
+<p>One song on everyone's home screen. Phones show it the next time the app is opened.</p>
+${current}
+<form method="post" action="/admin/song">
+<label>Link from YouTube Music or YouTube<input name="link" inputmode="url" required></label>
+<label>A few words about it (optional)<input name="note" maxlength="${MAX_NOTE_LENGTH}"></label>
+<label>Last day<input type="date" name="lastDay" value="${today}" min="${today}" required></label>
+<button>Show it to everyone</button>
+</form>
+</div>`;
+}
+
+function picksOf(picks) {
+  const button = (action, id, label, name) =>
+    `<form method="post" action="/admin/picks/${action}"><input type="hidden" name="id" value="${id}"><button class="quiet" aria-label="${label} ${escapeHtml(name)}">${label}</button></form>`;
+  const rows = picks.map((song, i) => {
+    const name = songName(song);
+    return `<div class="feature"><span>${i + 1}. ${escapeHtml(name)}</span>${i ? button("up", song.id, "Up", name) : ""}${button("remove", song.id, "Remove", name)}</div>`;
+  }).join("");
+  return `<div class="card section">
+<h2>Pradeep's Picks (${picks.length})</h2>
+<p>A playlist on everyone's home screen. It shows as long as there is a song in it.</p>
+${rows}
+<form method="post" action="/admin/picks">
+<label>Add songs by their links, one on each line<textarea name="links" rows="4" required></textarea></label>
+<button>Add to the list</button>
+<p>Up to ${MAX_PICKS} songs.</p>
+</form>
+</div>`;
+}
+
+function maintenanceOf(maintenance) {
+  const current = maintenance
+    ? `<p>Showing until ${timeFormat.format(maintenance.expiresAtMs)}:</p>
+<p class="current">${escapeHtml(maintenance.text)}</p>
+<form method="post" action="/admin/maintenance/remove"><button class="quiet">Everything works again</button></form>`
+    : "";
+  return `<div class="card section">
+<h2>Maintenance message</h2>
+<p>Shows on the home screen and in place of an error when a song doesn't play.</p>
+${current}
+<form method="post" action="/admin/maintenance">
+<label>Message<textarea name="text" rows="2" maxlength="${MAX_MAINTENANCE_LENGTH}" required>We're fixing something. Please try again in a while.</textarea></label>
+<label>Take it off by itself after<select name="hours"><option value="1">1 hour</option><option value="6" selected>6 hours</option><option value="24">1 day</option><option value="72">3 days</option></select></label>
+<button>Show it to everyone</button>
+</form>
+</div>`;
+}
+
+/** A moment the way a date and time field wants it, in India. */
+const fieldTime = (ms) => new Date(ms + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 16);
+
+function updateOf(update, requiredVersion, latest) {
+  if (!latest) return '<div class="card section"><h2>Update pop-up</h2><p>GitHub can\'t be reached right now.</p></div>';
+  const name = escapeHtml(latest.versionName);
+  // Settings for an older version no longer do anything.
+  const current = update?.versionCode === latest.versionCode ? update : null;
+  const when = current?.hidden ? "never" : current?.showFromMs ? "later" : "now";
+  const option = (value, label) => `<option value="${value}"${when === value ? " selected" : ""}>${label}</option>`;
+  const isRequired = requiredVersion?.versionCode === latest.versionCode;
+  const state = requiredVersion
+    ? `Everyone needs version ${escapeHtml(requiredVersion.versionName)} or newer`
+    : "People can choose Later";
+  const requiredButton = (on, label) =>
+    `<form method="post" action="/admin/update/required"><input type="hidden" name="on" value="${on}"><button class="quiet">${label}</button></form>`;
+  return `<div class="card section">
+<h2>Update pop-up for version ${name}</h2>
+<p>Phones that have version 1.3 or newer follow this. Older ones always show the normal pop-up.</p>
+<form method="post" action="/admin/update">
+<label>What's new, one point on each line<textarea name="notes" rows="4" maxlength="${MAX_UPDATE_NOTES_LENGTH}">${escapeHtml(current?.notes || latest.notes)}</textarea></label>
+<label>When it appears<select name="when">${option("now", "Right away")}${option("later", "From the date and time below")}${option("never", "Not at all")}</select></label>
+<label>Date and time in India<input type="datetime-local" name="showFrom" value="${current?.showFromMs ? fieldTime(current.showFromMs) : ""}"></label>
+<button>Save the pop-up</button>
+</form>
+${current ? '<form method="post" action="/admin/update/remove"><button class="quiet">Back to normal</button></form>' : ""}
+<div class="feature"><span>Compulsory update<small>${state}</small></span>${isRequired ? "" : requiredButton(1, `Make ${name} compulsory`)}${requiredVersion ? requiredButton(0, "Stop") : ""}</div>
 </div>`;
 }
 
@@ -269,7 +396,7 @@ ${rows}
 </div>`;
 }
 
-function adminPage({ online, days, hours, users, downloads, config, wishes, message }) {
+function adminPage({ online, days, hours, users, downloads, config, latest, rooms, wishes, feedback, crashes, message }) {
   const activeSince = (day) => users.filter((user) => user.lastDay >= day).length;
   const listened = users.reduce((sum, user) => sum + user.listenedSeconds, 0);
   return pageOf(`${message ? `<p class="alert" role="alert">${message}</p>` : ""}
@@ -284,11 +411,18 @@ function adminPage({ online, days, hours, users, downloads, config, wishes, mess
 <div class="card"><p>Last 7 days</p><strong>${activeSince(days.at(-7).day)}</strong></div>
 <div class="card"><p>Last 30 days</p><strong>${activeSince(days[0].day)}</strong></div>
 </div>
+${roomsOf(rooms)}
 ${wishesOf(wishes)}
+${feedbackOf(feedback)}
+${crashesOf(crashes)}
 ${chartOf(days)}
 ${hoursOf(hours)}
 ${versionsOf(users.filter((user) => user.lastDay >= days[0].day))}
+${songOfDayOf(config.songOfDay, days.at(-1).day)}
+${picksOf(config.picks)}
 ${announcementOf(config.announcement)}
+${maintenanceOf(config.maintenance)}
+${updateOf(config.update, config.requiredVersion, latest)}
 ${themesOf(config.theme, days.at(-1).day)}
 ${featuresOf(config.disabledFeatures)}
 ${usersOf(users, days.at(-1).day)}
