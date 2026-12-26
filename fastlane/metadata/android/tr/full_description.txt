@@ -20,5 +20,4 @@ Material 3 ile geliştirilmiş Android için müzik akış istemcisi
 - Açık - Koyu - Siyah - Dinamik tema
 - Uyku zamanlayıcısı
 - Material 3
-- Özelleştirilebilir Discord durumu
 - vb.

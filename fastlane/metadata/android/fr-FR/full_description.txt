@@ -20,5 +20,4 @@ Fonctionnalités :
 - Thème Clair – Sombre – Noir – Dynamique
 - Minuteur de mise en veille
 - Material 3
-- Présence Discord personnalisable
 - etc.

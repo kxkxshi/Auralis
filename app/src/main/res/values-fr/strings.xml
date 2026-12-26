@@ -325,7 +325,6 @@
     <string name="dark_theme">Thème sombre</string>
     <string name="dark_theme_on">Activé</string>
     <string name="dark_theme_off">Désactivé</string>
-    <string name="show_button">Afficher le bouton</string>
     <string name="corner_radius">Rayon d\'angle : %1$d</string>
     <string name="adjust_radius">Ajuster le rayon des coins</string>
     <string name="cancel_button">Annuler</string>
@@ -341,9 +340,6 @@
     <string name="custom_value">Valeur personnalisée</string>
     <string name="new_library_design">Conception de la nouvelle bibliothèque</string>
     <string name="new_library_design_description">Activer la nouvelle conception de la bibliothèque (peut être instable)</string>
-    <string name="show_button1_description">Afficher/masquer le bouton 1 dans Discord Rich Presence</string>
-    <string name="show_button2_description">Afficher/masquer le bouton 2 dans Discord Rich Presence</string>
-    <string name="discord_activity_type">Type d\'activité</string>
     <string name="dark_theme_follow_system">Suivre le système</string>
     <string name="pure_black">Noir pur</string>
     <string name="disable_blur">Désactiver les effets de flou</string>
@@ -445,12 +441,8 @@
     <string name="backup_create_success">Sauvegarde créée avec succès</string>
     <string name="backup_create_failed">Impossible de créer une sauvegarde</string>
     <string name="restore_failed">Échec de la restauration de la sauvegarde</string>
-    <string name="discord_integration">Intégration Discord</string>
-    <string name="discord_information">Auralis utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique l\'utilisation de la passerelle Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Cependant, aucun cas de suspension de compte utilisateur pour cette raison n\'a été recensé. Utilisez ce service à vos risques et périls. Auralis extrait uniquement votre jeton ; toutes les autres données sont stockées localement.</string>
     <string name="dismiss">Rejeter</string>
     <string name="options">Options</string>
-    <string name="preview">Aperçu</string>
-    <string name="enable_discord_rpc">Activer la présence enrichie</string>
     <!-- Last.fm -->
     <string name="scrobbling">Scrobbling</string>
     <string name="lastfm_integration">Intégration Last.fm</string>
@@ -468,35 +460,7 @@
     <string name="listenbrainz_scrobbling_description">Activez l\'envoi des titres en cours d\'écoute et des titres terminés à ListenBrainz</string>
     <string name="set_listenbrainz_token">Définir le jeton ListenBrainz</string>
     <string name="edit_listenbrainz_token">Modifier le jeton ListenBrainz</string>
-    <!-- Discord activity customization -->
-    <string name="discord_activity_name">Nom de l\'activité</string>
-    <string name="discord_activity_details">Détails de l\'activité</string>
-    <string name="discord_activity_state">État d\'activité</string>
-    <string name="discord_activity_button_1_url">URL source du bouton 1</string>
-    <string name="discord_activity_button_2_url">URL source du bouton 2</string>
-    <string name="discord_activity_button1_label">Étiquette du bouton 1</string>
-    <string name="discord_activity_button1_url">URL personnalisée du bouton 1</string>
-    <string name="discord_activity_button2_label">Étiquette du bouton 2</string>
-    <string name="discord_activity_button2_url">URL personnalisée du bouton 2</string>
-    <string name="large_image_custom_url">URL personnalisée de la grande image</string>
-    <string name="large_image">Grande image</string>
-    <string name="large_text">Texte en gros caractères</string>
-    <string name="custom_large_text">Texte personnalisé en gros caractères</string>
-    <string name="small_image">Petite image</string>
-    <string name="small_image_custom_url">URL personnalisée de la petite image</string>
-    <string name="activity_status">État de l\'activité</string>
-    <string name="platform_status">Plate-forme</string>
-    <string name="update_interval">Intervalle de mise à jour de présence</string>
-    <!--Discord Tranalstor Settings-->
-    <string name="translator_options">Options du traducteur</string>
-    <string name="enable_translator">Activer le traducteur</string>
-    <string name="enable_translator_desc">Traduire les champs sélectionnés avant l\'envoi à Discord RPC</string>
-    <string name="context_info">Contextes (séparés par des virgules)</string>
-    <string name="translator_info_usage">Exemple d\'utilisation : {song}, {artist}, {album}</string>
-    <string name="target_language">Langue cible</string>
-    <string name="select_language">Sélectionner la langue</string>
     <string name="close_dialog">Fermer</string>
-    <string name="select_dialog">Sélectionner</string>
     <string name="support_github">Évaluez Auralis !</string>
     <!-- Update dialog -->
     <string name="new_update_available">Nouvelle mise à jour disponible !</string>
@@ -508,29 +472,12 @@
     <string name="lyrics">Paroles</string>
     <string name="translation_success">Traduction enregistrée</string>
     <string name="translation_failed">Échec de la traduction</string>
-    <!-- Discord settings additions -->
-    <string name="discord_button_options">Options des boutons</string>
-    <string name="discord_image_options">Options d\'image</string>
     <string name="refresh">Rafraîchir</string>
-    <string name="description_refresh">Actualiser manuellement Discord Rich Presence</string>
-    <string name="discord_show_when_paused">Afficher RPC en pause</string>
-    <string name="discord_show_when_paused_desc">Si cette option est activée, Rich Presence restera visible pendant la pause, avec une icône de pause. Si elle est désactivée, RPC disparaîtra pendant la pause.</string>
-    <string name="discord_paused">En pause</string>
     <string name="show_small_image">Afficher une petite image</string>
-    <string name="description_show_small_image">Lorsqu\'elle est activée, une petite image circulaire s\'affiche dans l\'aperçu Rich Presence et est envoyée à Discord si disponible.</string>
-    <string name="logout_confirm_title">Confirmer la déconnexion</string>
-    <string name="logout_confirm_message">Êtes-vous sûr de vouloir vous déconnecter de Discord ?</string>
-    <string name="logout_confirm_yes">Déconnexion</string>
-    <string name="logout_confirm_no">Annuler</string>
     <!--Misc settings additions-->
     <string name="experiment_settings">Paramètres avancés</string>
-    <string name="show_discord_debug_ui">Afficher l\'interface utilisateur de débogage</string>
-    <string name="enable_discord_debug_lines">Activer les lignes de paramètres de débogage</string>
-    <string name="presence_manager_running">Gestionnaire de présence : en cours d\'exécution</string>
-    <string name="presence_manager_stopped">Gestionnaire de présence : arrêté</string>
     <string name="filter_levels">Niveaux de filtre</string>
     <string name="experimental_features">Fonctionnalités expérimentales</string>
-    <string name="experimental_features_description">Options Discord avancées ou expérimentales (déplacées sur un écran séparé)</string>
     <string name="experimental_feature">Fonctionnalité expérimentale</string>
     <string name="open">Ouvrir</string>
     <string name="reset_to_default_levels">Réinitialiser par défaut</string>
@@ -627,18 +574,12 @@
     <string name="permanent_shuffle">Mode de lecture aléatoire permanent</string>
     <string name="permanent_shuffle_desc">Gardez la lecture aléatoire activée lorsque vous démarrez un nouveau titre</string>
     <string name="next_song">Titre Suivant</string>
-    <string name="status_active">ACTIF</string>
-    <string name="status_inactive">INACTIF</string>
-    <string name="last_start">Dernier Démarrage</string>
-    <string name="last_end">Dernière Fin</string>
     <string name="debug_logs">Journaux de débogage</string>
     <string name="log_level_verbose">Détaillé</string>
     <string name="log_level_debug">Débogage</string>
     <string name="log_level_info">Informations</string>
     <string name="log_level_warning">Avertissement</string>
     <string name="log_level_error">Erreur</string>
-    <string name="filter_discord_only">Discord</string>
-    <string name="filter_all_logs">Tout</string>
     <string name="clear">Effacer</string>
     <string name="logs_empty_message">Les journaux apparaîtront ici lorsqu\'ils seront disponibles.</string>
     <string name="real_time_playback_stats">Statistiques de lecture en temps réel</string>

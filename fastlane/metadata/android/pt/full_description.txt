@@ -20,5 +20,4 @@ Funcionalidades:
 - Tema Claro – Escuro – Preto – Dinâmico
 - Temporizador de desligamento
 - Material 3
-- Presença no Discord personalizável
 - etc.

@@ -14,6 +14,7 @@ import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import android.widget.Toast.LENGTH_SHORT
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -168,6 +169,14 @@ class App : Application(), SingletonImageLoader.Factory {
             } catch (e: Exception) {
                 Timber.e(e, "Error during deferred initialization")
                 reportException(e)
+            }
+        }
+
+        applicationScope.launch(Dispatchers.IO) {
+            // Version 1.2 and older kept a Discord login here, which nothing uses any more.
+            val isDiscordKey = { key: Preferences.Key<*> -> key.name.startsWith("discord", ignoreCase = true) }
+            if (dataStore.data.first().asMap().keys.any(isDiscordKey)) {
+                dataStore.edit { settings -> settings.asMap().keys.filter(isDiscordKey).forEach { settings.remove(it) } }
             }
         }
 

@@ -20,5 +20,4 @@ Funkcije:
 - Svetla – Temna – Črna – Dinamična tema
 - Časovnik za spanje
 - Material 3
-- Prilagodljiva prisotnost na Discordu
 - itd.

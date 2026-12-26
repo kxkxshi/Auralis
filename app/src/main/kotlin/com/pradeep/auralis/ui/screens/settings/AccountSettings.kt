@@ -243,7 +243,7 @@ fun AccountSettings(
                 SettingsClickableItem(
                     icon = painterResource(R.drawable.integration),
                     title = stringResource(R.string.integration),
-                    subtitle = "Discord, Last.fm, ListenBrainz",
+                    subtitle = "Last.fm, ListenBrainz",
                     onClick = {
                         onClose()
                         navController.navigate("settings/integration")

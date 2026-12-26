@@ -102,7 +102,6 @@
     <string name="show_top_playlist">「トップ」プレイリストを表示</string>
     <string name="show_cached_playlist">「キャッシュされた」プレイリストを表示する</string>
     <string name="google">グーグル</string>
-    <string name="discord">不和</string>
     <string name="advanced_login">トークンを使用してログインする</string>
     <string name="token_hidden">タップしてトークンを表示</string>
     <string name="token_shown">もう一度タップしてコピーまたは編集します</string>

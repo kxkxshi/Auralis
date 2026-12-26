@@ -74,8 +74,6 @@ import com.pradeep.auralis.ui.screens.settings.VeluneAccountSettingsScreen
 import com.pradeep.auralis.ui.screens.settings.ChangelogScreen
 import com.pradeep.auralis.ui.screens.settings.ContentSettings
 import com.pradeep.auralis.ui.screens.settings.DarkMode
-import com.pradeep.auralis.ui.screens.settings.DiscordLoginScreen
-import com.pradeep.auralis.ui.screens.settings.DiscordSettings
 import com.pradeep.auralis.ui.screens.settings.DebugSettings
 import com.pradeep.auralis.ui.screens.settings.IntegrationScreen
 import com.pradeep.auralis.ui.screens.settings.LastFMSettings
@@ -335,9 +333,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/backup_restore") {
         BackupAndRestore(navController, scrollBehavior)
     }
-    composable("settings/discord") {
-        DiscordSettings(navController, scrollBehavior)
-    }
     composable("settings/integration") {
         IntegrationScreen(navController, scrollBehavior)
     }
@@ -347,18 +342,12 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/lastfm") {
         LastFMSettings(navController, scrollBehavior)
     }
-    composable("settings/discord/experimental") {
-        com.pradeep.auralis.ui.screens.settings.DiscordExperimental(navController)
-    }
     composable("settings/misc") {
         DebugSettings(navController)
     }
 
     composable("settings/changelog") {
         ChangelogScreen(navController, scrollBehavior)
-    }
-    composable("settings/discord/login") {
-        DiscordLoginScreen(navController)
     }
     composable("settings/about") {
         AboutScreen(navController, scrollBehavior)

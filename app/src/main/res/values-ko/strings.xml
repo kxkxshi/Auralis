@@ -308,7 +308,6 @@
     <string name="dark_theme">동적 테마 활성화</string>
     <string name="dark_theme_on">어두운 테마</string>
     <string name="dark_theme_off">켜기</string>
-    <string name="show_button">끄기</string>
     <string name="corner_radius">버튼 표시</string>
     <string name="adjust_radius">모서리 반경: %1$d</string>
     <string name="cancel_button">모서리 반경 조정</string>
@@ -326,9 +325,6 @@
     <string name="new_library_design_description">새 라이브러리 디자인</string>
     <string name="velune_canvas">Auralis Canvas</string>
     <string name="velune_canvas_desc">재생 중 앨범 아트워크 애니메이션 (BetterLyrics 제공)</string>
-    <string name="show_button1_description">새 라이브러리 디자인 활성화(불안정할 수 있음)</string>
-    <string name="show_button2_description">Discord Rich의 버튼 1 가시성 전환 현재 상태</string>
-    <string name="discord_activity_type">Discord Rich Presence에서 버튼 2의 가시성 전환</string>
     <string name="dark_theme_follow_system">활동 유형</string>
     <string name="pure_black">시스템 팔로우</string>
     <string name="disable_blur">흐림 효과 비활성화</string>
@@ -428,12 +424,8 @@
     <string name="backup_create_success">가져온 재생 목록</string>
     <string name="backup_create_failed">백업이 성공적으로 생성됨</string>
     <string name="restore_failed">백업을 생성할 수 없음</string>
-    <string name="discord_integration">백업 복원 실패</string>
-    <string name="discord_information">Discord 통합</string>
-    <string name="dismiss">Auralis은 KizzyRPC 라이브러리를 사용하여 Discord 계정 상태를 설정합니다. 여기에는 Discord 게이트웨이 연결 사용이 포함되며 이는 Discord의 TOS 위반으로 간주될 수 있습니다. 그러나 이러한 이유로 사용자 계정이 정지된 사례는 알려진 바가 없습니다. 사용에 따른 책임은 사용자에게 있습니다.Auralis은 토큰만 추출하며 그 밖의 모든 항목은 로컬에 저장됩니다.</string>
+    <string name="dismiss">닫기</string>
     <string name="options">해제</string>
-    <string name="preview">옵션</string>
-    <string name="enable_discord_rpc">미리보기</string>
     <!-- Last.fm -->
     <string name="scrobbling">스크로블링</string>
     <string name="lastfm_integration">Last.fm 연동</string>
@@ -451,35 +443,7 @@
     <string name="listenbrainz_scrobbling_description">현재 재생 중 및 재생이 완료된 트랙을 ListenBrainz에 전송하도록 활성화합니다</string>
     <string name="set_listenbrainz_token">ListenBrainz 토큰 설정</string>
     <string name="edit_listenbrainz_token">ListenBrainz 토큰 수정</string>
-    <!-- Discord activity customization -->
-    <string name="discord_activity_name">리치 프레즌스 활성화</string>
-    <string name="discord_activity_details">활동 이름</string>
-    <string name="discord_activity_state">활동 세부정보</string>
-    <string name="discord_activity_button_1_url">활동 상태</string>
-    <string name="discord_activity_button_2_url">버튼 1 URL 소스</string>
-    <string name="discord_activity_button1_label">버튼 2 URL 소스</string>
-    <string name="discord_activity_button1_url">버튼 1 라벨</string>
-    <string name="discord_activity_button2_label">버튼 1 사용자 정의 URL</string>
-    <string name="discord_activity_button2_url">버튼 2 라벨</string>
-    <string name="large_image_custom_url">큰 이미지 사용자 지정 URL</string>
-    <string name="large_image">큰 이미지</string>
-    <string name="large_text">큰 텍스트</string>
-    <string name="custom_large_text">사용자 지정 큰 텍스트</string>
-    <string name="small_image">작은 이미지</string>
-    <string name="small_image_custom_url">작은 이미지 사용자 지정 URL</string>
-    <string name="activity_status">활동 상태</string>
-    <string name="platform_status">플랫폼</string>
-    <string name="update_interval">상태 업데이트 간격</string>
-    <!--Discord Tranalstor Settings-->
-    <string name="translator_options">버튼 2 맞춤 URL</string>
-    <string name="enable_translator">번역기 옵션</string>
-    <string name="enable_translator_desc">번역기 활성화</string>
-    <string name="context_info">Discord RPC로 보내기 전에 선택한 필드 번역</string>
-    <string name="translator_info_usage">컨텍스트(쉼표로 구분)</string>
-    <string name="target_language">사용 예: {노래}, {아티스트}, {앨범}</string>
-    <string name="select_language">대상 언어</string>
     <string name="close_dialog">언어 선택</string>
-    <string name="select_dialog">닫기</string>
     <string name="support_github">선택</string>
     <!-- Update dialog -->
     <string name="new_update_available">Auralis 별표 표시!</string>
@@ -491,29 +455,12 @@
     <string name="lyrics">언어</string>
     <string name="translation_success">가사</string>
     <string name="translation_failed">번역 저장됨</string>
-    <!-- Discord settings additions -->
-    <string name="discord_button_options">번역 실패</string>
-    <string name="discord_image_options">버튼 옵션</string>
     <string name="refresh">이미지 옵션</string>
-    <string name="description_refresh">새로 고침</string>
-    <string name="discord_show_when_paused">Discord Rich Presence 수동 새로 고침</string>
-    <string name="discord_show_when_paused_desc">일시 중지 시 RPC 표시</string>
-    <string name="discord_paused">활성화된 경우 Rich Presence는 일시 중지된 동안 일시 중지 아이콘과 함께 계속 표시됩니다. 비활성화하면 RPC는 일시 중지 시 사라집니다.</string>
     <string name="show_small_image">일시 중지됨</string>
-    <string name="description_show_small_image">작은 이미지 표시</string>
-    <string name="logout_confirm_title">활성화되면 작은 원형 이미지가 Rich Presence 미리 보기에 표시되고 사용 가능한 경우 Discord로 전송됩니다.</string>
-    <string name="logout_confirm_message">로그아웃 확인</string>
-    <string name="logout_confirm_yes">Discord에서 로그아웃하시겠습니까?</string>
-    <string name="logout_confirm_no">로그아웃</string>
     <!--Misc settings additions-->
     <string name="experiment_settings">취소</string>
-    <string name="show_discord_debug_ui">실험 설정</string>
-    <string name="enable_discord_debug_lines">디버그 UI 표시+--+디버그 설정 라인 활성화</string>
-    <string name="presence_manager_running">프레즌스 관리자: 실행 중</string>
-    <string name="presence_manager_stopped">프레즌스 관리자: 중지됨</string>
     <string name="filter_levels">필터 수준</string>
     <string name="experimental_features">실험적 기능</string>
-    <string name="experimental_features_description">고급 또는 실험적 Discord 옵션(별도의 화면으로 이동됨)</string>
     <string name="experimental_feature">실험적 기능</string>
     <string name="open">열기</string>
     <string name="reset_to_default_levels">기본값으로 재설정</string>
@@ -604,18 +551,12 @@
     <string name="smart_trimmer_description">스마트 트리머는 이미지 캐시와 노래 캐시를 동적으로 관리하여 오래된 항목을 정리하고 디스크 공간을 절약합니다.</string>
     <string name="hide_video">뮤직 비디오 숨기기</string>
     <string name="restore_success">백업이 성공적으로 복원되었습니다.</string>
-    <string name="status_active">활성</string>
-    <string name="status_inactive">비활성</string>
-    <string name="last_start">마지막 시작</string>
-    <string name="last_end">마지막 종료</string>
     <string name="debug_logs">디버그 로그</string>
     <string name="log_level_verbose">Verbose</string>
     <string name="log_level_debug">Debug</string>
     <string name="log_level_info">Info</string>
     <string name="log_level_warning">Warning</string>
     <string name="log_level_error">Error</string>
-    <string name="filter_discord_only">Discord</string>
-    <string name="filter_all_logs">전체</string>
     <string name="clear">지우기</string>
     <string name="logs_empty_message">로그가 여기에 표시됩니다.</string>
     <string name="real_time_playback_stats">실시간 재생 통계</string>

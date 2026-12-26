@@ -119,7 +119,6 @@
     <string name="show_top_playlist">Hiển thị danh sách phát \"Hàng đầu\"</string>
     <string name="show_cached_playlist">Hiển thị danh sách phát \"Đã cache\"</string>
     <string name="google">Google</string>
-    <string name="discord">Discord</string>
     <string name="advanced_login">Đăng nhập bằng token</string>
     <string name="token_hidden">Nhấn để hiện token</string>
     <string name="token_shown">Nhấn lại để sao chép hoặc chỉnh sửa</string>

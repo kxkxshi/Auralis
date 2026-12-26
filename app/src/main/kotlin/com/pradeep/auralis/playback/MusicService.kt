@@ -93,8 +93,6 @@ import com.pradeep.auralis.constants.AutoDownloadOnLikeKey
 import com.pradeep.auralis.constants.AutoLoadMoreKey
 import com.pradeep.auralis.constants.AutoSkipNextOnErrorKey
 import com.pradeep.auralis.constants.AutoStartOnBluetoothKey
-import com.pradeep.auralis.constants.DiscordTokenKey
-import com.pradeep.auralis.constants.EnableDiscordRPCKey
 import com.pradeep.auralis.constants.EnableLastFMScrobblingKey
 import com.pradeep.auralis.constants.EqualizerBandLevelsMbKey
 import com.pradeep.auralis.constants.EqualizerBassBoostEnabledKey
@@ -172,12 +170,10 @@ import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.playback.queues.withoutRemixes
 import com.pradeep.auralis.playback.queues.filterExplicit
 import com.pradeep.auralis.playback.queues.filterVideo
-import com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager
 import com.pradeep.auralis.ui.screens.settings.ListenBrainzManager
 import com.pradeep.auralis.utils.RemoteFeature
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.CoilBitmapLoader
-import com.pradeep.auralis.utils.DiscordRPC
 import com.pradeep.auralis.utils.NetworkConnectivityObserver
 import com.pradeep.auralis.utils.StreamClientUtils
 import com.pradeep.auralis.utils.SyncUtils
@@ -186,7 +182,6 @@ import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.enumPreference
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.getAsync
-import com.pradeep.auralis.utils.getPresenceIntervalMillis
 import com.pradeep.auralis.utils.reportException
 import com.pradeep.auralis.ui.widget.updateVeluneWidgetState
 import dagger.hilt.android.AndroidEntryPoint
@@ -322,9 +317,9 @@ class MusicService :
     private val persistentStateLock = Any()
     @Volatile
     private var suppressAutoPlayback = false
-    private var lastPresenceToken: String? = null
     @Volatile
-    private var lastPresenceUpdateTime = 0L
+    private var lastListenBrainzSongId: String? = null
+    private var lastListenBrainzUpdateTime = 0L
 
     val currentMediaMetadata = MutableStateFlow<com.pradeep.auralis.models.MediaMetadata?>(null)
     val queueRestoreCompleted = MutableStateFlow(false)
@@ -384,8 +379,6 @@ class MusicService :
     private var virtualizer: Virtualizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
 
-    private var discordRpc: DiscordRPC? = null
-    private var lastDiscordUpdateTime = 0L
 
     private var scrobbleManager: com.pradeep.auralis.utils.ScrobbleManager? = null
 
@@ -648,11 +641,6 @@ class MusicService :
 
         currentSong.debounce(300).collect(scope) { song ->
             updateNotification()
-            if (song != null && player.playWhenReady && player.playbackState == Player.STATE_READY) {
-                ensurePresenceManager()
-            } else {
-                discordRpc?.closeRPC()
-            }
         }
 
         combine(
@@ -817,40 +805,6 @@ class MusicService :
         }
 
         dataStore.data
-            .map { it[DiscordTokenKey] to (it[EnableDiscordRPCKey] ?: true) }
-            .debounce(300)
-            .distinctUntilChanged()
-            .collectLatest(scope) { (key, enabled) ->
-                val newRpc =
-                    withContext(Dispatchers.IO) {
-                        if (!key.isNullOrBlank() && enabled) {
-                            runCatching { DiscordRPC(this@MusicService, key) }
-                                .onFailure { Timber.tag("MusicService").e(it, "failed to create DiscordRPC client") }
-                                .getOrNull()
-                        } else {
-                            null
-                        }
-                    }
-
-                try {
-                    if (discordRpc?.isRpcRunning() == true) {
-                        withContext(Dispatchers.IO) { discordRpc?.closeRPC() }
-                    }
-                } catch (_: Exception) {}
-                discordRpc = newRpc
-
-                if (discordRpc != null) {
-                    if (player.playbackState == Player.STATE_READY && player.playWhenReady) {
-                        currentSong.value?.let {
-                            ensurePresenceManager()
-                        }
-                    }
-                } else {
-                    try { DiscordPresenceManager.stop() } catch (_: Exception) {}
-                }
-            }
-
-        dataStore.data
             .map { prefs ->
                 (prefs[SmartTrimmerKey] ?: false) to (prefs[MaxSongCacheSizeKey] ?: 1024)
             }
@@ -977,65 +931,22 @@ class MusicService :
         }
     }
 
-    private fun ensurePresenceManager() {
-        if (DiscordPresenceManager.isRunning() && lastPresenceToken != null) return
-
-        scope.launch {
-            if (!dataStore.get(EnableDiscordRPCKey, true)) {
-                if (DiscordPresenceManager.isRunning()) {
-                    Timber.tag("MusicService").d("Discord RPC disabled → stopping presence manager")
-                    try { DiscordPresenceManager.stop() } catch (_: Exception) {}
-                    lastPresenceToken = null
-                }
-                return@launch
-            }
-
-            val key: String = dataStore.get(DiscordTokenKey, "")
-            if (key.isNullOrBlank()) {
-                if (DiscordPresenceManager.isRunning()) {
-                    Timber.tag("MusicService").d("No Discord token → stopping presence manager")
-                    try { DiscordPresenceManager.stop() } catch (_: Exception) {}
-                    lastPresenceToken = null
-                }
-                return@launch
-            }
-
-            if (DiscordPresenceManager.isRunning() && lastPresenceToken == key) {
-                // try {
-                //     if (DiscordPresenceManager.restart()) {
-                //         Timber.tag("MusicService").d("Presence manager restarted with same token")
-                //     }
-                // } catch (ex: Exception) {
-                //     Timber.tag("MusicService").e(ex, "Failed to restart presence manager")
-                // }
-                return@launch
-            }
-
-            try {
-                DiscordPresenceManager.stop()
-                DiscordPresenceManager.start(
-                    context = this@MusicService,
-                    token = key,
-                    songProvider = { player.currentMetadata?.let { createTransientSongFromMedia(it) } ?: currentSong.value },
-                    positionProvider = { player.currentPosition },
-                    isPausedProvider = { !player.isPlaying },
-                    intervalProvider = { getPresenceIntervalMillis(this@MusicService) }
-                )
-                Timber.tag("MusicService").d("Presence manager started")
-                lastPresenceToken = key
-            } catch (ex: Exception) {
-                Timber.tag("MusicService").e(ex, "Failed to start presence manager")
-            }
-        }
-    }
-
-    private fun canUpdatePresence(): Boolean {
+    /** Shows the song as playing now on ListenBrainz. Pausing and resuming one song isn't sent again right away. */
+    private fun updateListenBrainz() {
+        val songId = player.currentMediaItem?.mediaId ?: return
+        if (!player.isPlaying) return
+        val metadata = player.currentMetadata
+        val position = player.currentPosition
         val now = System.currentTimeMillis()
-        synchronized(this) {
-            return if (now - lastPresenceUpdateTime > MIN_PRESENCE_UPDATE_INTERVAL) {
-                lastPresenceUpdateTime = now
-                true
-            } else false
+        if (songId == lastListenBrainzSongId && now - lastListenBrainzUpdateTime < MIN_LISTENBRAINZ_UPDATE_INTERVAL) return
+        lastListenBrainzSongId = songId
+        lastListenBrainzUpdateTime = now
+
+        ioScope.launch(SilentHandler) {
+            val token = dataStore.get(ListenBrainzTokenKey, "")
+            if (!dataStore.get(ListenBrainzEnabledKey, false) || token.isBlank()) return@launch
+            val song = database.song(songId).first() ?: metadata?.let { createTransientSongFromMedia(it) }
+            ListenBrainzManager.submitPlayingNow(this@MusicService, token, song, position)
         }
     }
 
@@ -3453,8 +3364,6 @@ class MusicService :
                 currentQueue.nextPage().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
             if (player.playbackState != STATE_IDLE) {
                 player.addMediaItems(mediaItems.drop(1))
-            } else {
-                scope.launch { discordRpc?.stopActivity() }
             }
         }
     }
@@ -3507,7 +3416,6 @@ class MusicService :
             saveQueueToDisk()
         }
     }
-    ensurePresenceManager()
 }
 
     override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
@@ -3603,57 +3511,6 @@ class MusicService :
         }
     }
 
-    ensurePresenceManager()
-    scope.launch {
-        try {
-            val token = withContext(Dispatchers.IO) { dataStore.get(DiscordTokenKey, "") }
-            if (token.isNotBlank() && DiscordPresenceManager.isRunning()) {
-                val mediaId = player.currentMediaItem?.mediaId
-                val song = if (mediaId != null) withContext(Dispatchers.IO) { database.song(mediaId).first() } else null
-                val finalSong = song ?: player.currentMetadata?.let { createTransientSongFromMedia(it) }
-
-                if (canUpdatePresence()) {
-                    val success = withContext(Dispatchers.IO) {
-                        DiscordPresenceManager.updateNow(
-                            context = this@MusicService,
-                            token = token,
-                            song = finalSong,
-                            positionMs = player.currentPosition,
-                            isPaused = !player.playWhenReady,
-                        )
-                    }
-                    if (!success) {
-                        Timber.tag("MusicService").w("immediate presence update returned false — attempting restart")
-                        if (DiscordPresenceManager.isRunning()) {
-                            try {
-                                if (DiscordPresenceManager.restart()) {
-                                    Timber.tag("MusicService").d("presence manager restarted after failed update")
-                                }
-                            } catch (ex: Exception) {
-                                Timber.tag("MusicService").e(ex, "restart after failed presence update threw")
-                            }
-                        }
-                    }
-
-                    try {
-                        val lbEnabled = withContext(Dispatchers.IO) { dataStore.get(ListenBrainzEnabledKey, false) }
-                        val lbToken = withContext(Dispatchers.IO) { dataStore.get(ListenBrainzTokenKey, "") }
-                        if (lbEnabled && !lbToken.isNullOrBlank()) {
-                            scope.launch(Dispatchers.IO) {
-                                try {
-                                    ListenBrainzManager.submitPlayingNow(this@MusicService, lbToken, finalSong, player.currentPosition)
-                                } catch (ie: Exception) {
-                                    Timber.tag("MusicService").v(ie, "ListenBrainz playing_now submit failed")
-                                }
-                            }
-                        }
-                    } catch (_: Exception) {}
-                }
-            }
-        } catch (e: Exception) {
-            Timber.tag("MusicService").v(e, "immediate presence update failed")
-        }
-    }
 }
 
 
@@ -3740,55 +3597,13 @@ class MusicService :
 
        if (events.containsAny(EVENT_TIMELINE_CHANGED, EVENT_POSITION_DISCONTINUITY)) {
             currentMediaMetadata.value = player.currentMetadata
-            scope.launch {
-                try {
-                    val token = dataStore.get(DiscordTokenKey, "")
-                    if (token.isNotBlank() && DiscordPresenceManager.isRunning()) {
-                        val mediaId = player.currentMediaItem?.mediaId
-                        val song = if (mediaId != null) withContext(Dispatchers.IO) { database.song(mediaId).first() } else null
-                        val finalSong = song ?: player.currentMetadata?.let { createTransientSongFromMedia(it) }
-
-                        if (canUpdatePresence()) {
-                            val success = DiscordPresenceManager.updateNow(
-                                context = this@MusicService,
-                                token = token,
-                                song = finalSong,
-                                positionMs = player.currentPosition,
-                                isPaused = !player.isPlaying,
-                            )
-                            if (!success) {
-                                Timber.tag("MusicService").w("transition immediate presence update failed — attempting restart")
-                                try { DiscordPresenceManager.stop(); DiscordPresenceManager.start(this@MusicService, dataStore.get(DiscordTokenKey, ""), { song }, { player.currentPosition }, { !player.isPlaying }, { getPresenceIntervalMillis(this@MusicService) }) } catch (_: Exception) {}
-                            }
-                            try {
-                                val lbEnabled = dataStore.get(ListenBrainzEnabledKey, false)
-                                val lbToken = dataStore.get(ListenBrainzTokenKey, "")
-                                if (lbEnabled && !lbToken.isNullOrBlank()) {
-                                    scope.launch(Dispatchers.IO) {
-                                        try {
-                                            ListenBrainzManager.submitPlayingNow(this@MusicService, lbToken, finalSong, player.currentPosition)
-                                        } catch (ie: Exception) {
-                                            Timber.tag("MusicService").v(ie, "ListenBrainz playing_now submit failed on transition")
-                                        }
-                                    }
-                                }
-
-                            } catch (_: Exception) {}
-                        }
-                    }
-                } catch (e: Exception) {
-                    Timber.tag("MusicService").v(e, "immediate presence update failed on transition")
-                }
-            }
         }
 
         if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 currentMediaMetadata.value = player.currentMetadata
             }
-            val currentMediaId = player.currentMediaItem?.mediaId
             val currentMetadata = player.currentMetadata
-            val currentPosition = player.currentPosition
             val isPlaying = player.isPlaying
 
             updateVeluneWidgetState(
@@ -3799,62 +3614,11 @@ class MusicService :
                 thumbnailUrl = currentMetadata?.thumbnailUrl
             )
 
-
-
-
-
-            scope.launch {
-                try {
-                    val token = withContext(Dispatchers.IO) { dataStore.get(DiscordTokenKey, "") }
-                    if (token.isNotBlank() && DiscordPresenceManager.isRunning()) {
-                        val song = if (currentMediaId != null) withContext(Dispatchers.IO) { database.song(currentMediaId).first() } else null
-                        val finalSong = song ?: currentMetadata?.let { createTransientSongFromMedia(it) }
-
-                        if (canUpdatePresence()) {
-                            val success = withContext(Dispatchers.IO) {
-                                DiscordPresenceManager.updateNow(
-                                    context = this@MusicService,
-                                    token = token,
-                                    song = finalSong,
-                                    positionMs = currentPosition,
-                                    isPaused = !isPlaying,
-                                )
-                            }
-                            if (!success) {
-                                Timber.tag("MusicService").w("isPlaying/mediaTransition immediate presence update failed — restarting manager")
-                                if (DiscordPresenceManager.isRunning()) {
-                                    try { DiscordPresenceManager.stop(); DiscordPresenceManager.restart() } catch (_: Exception) {}
-                                }
-                            }
-                            try {
-                                val lbEnabled = withContext(Dispatchers.IO) { dataStore.get(ListenBrainzEnabledKey, false) }
-                                val lbToken = withContext(Dispatchers.IO) { dataStore.get(ListenBrainzTokenKey, "") }
-                                if (lbEnabled && !lbToken.isNullOrBlank()) {
-                                    scope.launch(Dispatchers.IO) {
-                                        try {
-                                            ListenBrainzManager.submitPlayingNow(this@MusicService, lbToken, finalSong, currentPosition)
-                                        } catch (ie: Exception) {
-                                            Timber.tag("MusicService").v(ie, "ListenBrainz playing_now submit failed for isPlaying/mediaTransition")
-                                        }
-                                    }
-                                }
-
-                            } catch (_: Exception) {}
-                        }
-                    }
-                } catch (e: Exception) {
-                    Timber.tag("MusicService").v(e, "immediate presence update failed for isPlaying/mediaTransition")
-                }
-            }
+            updateListenBrainz()
         }
 
    if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED)) {
-        ensurePresenceManager()
         scrobbleManager?.onPlayerStateChanged(player.isPlaying, player.currentMetadata, duration = player.duration)
-    } else if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-        ensurePresenceManager()
-    } else {
-        ensurePresenceManager()
     }
   }
 
@@ -4546,13 +4310,6 @@ class MusicService :
             scope.launch { stopTogetherInternal() }
         } catch (_: Exception) {}
         try {
-            DiscordPresenceManager.stop()
-        } catch (_: Exception) {}
-        try {
-            discordRpc?.closeRPC()
-        } catch (_: Exception) {}
-        discordRpc = null
-        try {
             connectivityObserver.unregister()
         } catch (_: Exception) {}
         abandonAudioFocus()
@@ -4634,21 +4391,6 @@ class MusicService :
             }
         } catch (_: Exception) {}
         super.onTaskRemoved(rootIntent)
-        try {
-            scope.launch {
-                try { discordRpc?.stopActivity() } catch (_: Exception) {}
-            }
-        } catch (_: Exception) {}
-
-        try {
-            if (discordRpc?.isRpcRunning() == true) {
-                try { discordRpc?.closeRPC() } catch (_: Exception) {}
-            }
-        } catch (_: Exception) {}
-        discordRpc = null
-        try { DiscordPresenceManager.stop() } catch (_: Exception) {}
-        lastPresenceToken = null
-
         val stopMusicOnTaskClearEnabled = dataStore.get(StopMusicOnTaskClearKey, false)
 
         try {
@@ -4761,6 +4503,6 @@ class MusicService :
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
         const val MAX_CONSECUTIVE_ERR = 5
-        const val MIN_PRESENCE_UPDATE_INTERVAL = 20_000L
+        const val MIN_LISTENBRAINZ_UPDATE_INTERVAL = 20_000L
     }
 }

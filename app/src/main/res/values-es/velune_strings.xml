@@ -261,5 +261,4 @@
     <string name="restore_step_restoring_settings">Restaurar ajustes</string>
     <string name="restore_step_restoring_file">Restaurando %1$s</string>
     <string name="restore_step_restarting">Reiniciar la aplicación</string>
-    <string name="discord">Discord</string>
 </resources>

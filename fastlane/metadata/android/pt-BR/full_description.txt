@@ -20,5 +20,4 @@ Recursos:
 - Tema Claro – Escuro – Preto – Dinâmico
 - Timer de sono
 - Material 3
-- Presença no Discord personalizável
 - etc.

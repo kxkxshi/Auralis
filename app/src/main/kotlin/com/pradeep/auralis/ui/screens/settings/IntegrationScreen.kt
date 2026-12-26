@@ -70,18 +70,6 @@ fun IntegrationScreen(
         )
 
         PreferenceGroupTitle(
-                title = stringResource(R.string.general),
-            )
-
-        PreferenceEntry(
-            title = { Text(stringResource(R.string.discord_integration)) },
-            icon = { Icon(painterResource(R.drawable.discord), null) },
-            onClick = {
-                navController.navigate("settings/discord")
-            },
-        )
-
-        PreferenceGroupTitle(
             title = stringResource(R.string.scrobbling),
         )
 

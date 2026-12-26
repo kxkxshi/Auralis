@@ -199,7 +199,6 @@
     <string name="select_palette">Vali värvipalett</string>
     <string name="palette_applied">Värvipalett on kasutusel</string>
     <string name="palette_default">Vaikimisi</string>
-    <string name="show_button">Näita nuppu</string>
     <string name="corner_radius">Nurga raadius: %1$d</string>
     <string name="adjust_radius">Kohenda nurga raadiust</string>
     <string name="cancel_button">Katkesta</string>
@@ -290,11 +289,8 @@
     <string name="backup_create_success">Varukoopia tegemine õnnestus</string>
     <string name="backup_create_failed">Varukoopia tegemine ei õnnestunud</string>
     <string name="restore_failed">Varukoopiast taastamine ei õnnestunud</string>
-    <string name="discord_integration">Lõiming Discordiga</string>
     <string name="dismiss">Loobu</string>
     <string name="options">Valikud</string>
-    <string name="preview">Eelvaade</string>
-    <string name="enable_discord_rpc">Näita oma tegevust Auralis\'i rakenduses Discordi olekuteatena</string>
     <string name="scrobbling">Kraasimine</string>
     <string name="lastfm_integration">Last.fm-i lõiming</string>
     <string name="enable_scrobbling">Lülita kraasimine sisse</string>

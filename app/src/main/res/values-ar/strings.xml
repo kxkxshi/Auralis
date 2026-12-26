@@ -323,7 +323,6 @@
     <string name="dark_theme">السمة الداكنة</string>
     <string name="dark_theme_on">مفعل</string>
     <string name="dark_theme_off">معطل</string>
-    <string name="show_button">إظهار الزر</string>
     <string name="corner_radius">نصف قطر الزاوية: %1$d</string>
     <string name="adjust_radius">اضبط نصف قطر الزاوية</string>
     <string name="cancel_button">إلغاﺀ</string>
@@ -339,9 +338,6 @@
     <string name="custom_value">القيمة المخصصة</string>
     <string name="new_library_design">تصميم مكتبة جديد</string>
     <string name="new_library_design_description">تفعيل تصميم المكتبة الجديد (قد يكون غير مستقر)</string>
-    <string name="show_button1_description">تبديل رؤية الزر 1 في حالة حضور ديسكورد</string>
-    <string name="show_button2_description">تبديل رؤية الزر 2 في حالة حضور ديسكورد</string>
-    <string name="discord_activity_type">نوع النشاط</string>
     <string name="dark_theme_follow_system">اتبع النظام</string>
     <string name="pure_black">أسود نقي</string>
     <string name="disable_blur">تعطيل تأثيرات الضبابية</string>

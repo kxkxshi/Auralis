@@ -217,7 +217,6 @@ import com.pradeep.auralis.ui.screens.navigationBuilder
 import com.pradeep.auralis.ui.screens.search.LocalSearchScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchScreen
 import com.pradeep.auralis.ui.screens.settings.DarkMode
-import com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager
 import com.pradeep.auralis.ui.screens.settings.NavigationTab
 import com.pradeep.auralis.ui.theme.VeluneTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
@@ -405,12 +404,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        // Only clear/stop presence when the activity is actually finishing (not on rotation)
-        // and do not clear it for transient configuration changes.
-        if (isFinishing && !isChangingConfigurations) {
-            try { DiscordPresenceManager.stop() } catch (_: Exception) {}
-        }
-
         val shouldStopOnTaskClear =
             if (!isFinishing) {
                 false
@@ -653,7 +646,7 @@ class MainActivity : ComponentActivity() {
                     val glassEnabled = prefersGlass && remoteConfig.isOn(RemoteFeature.LiquidGlass)
                     val glassBackdrop = rememberGlassBackdrop()
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
-                    val isWebScreen = currentRoute == "login" || currentRoute == "settings/discord/login"
+                    val isWebScreen = currentRoute == "login"
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                     val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                     val defaultOpenTab by rememberEnumPreference(DefaultOpenTabKey, NavigationTab.HOME)
