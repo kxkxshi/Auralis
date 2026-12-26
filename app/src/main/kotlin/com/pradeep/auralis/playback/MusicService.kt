@@ -165,6 +165,7 @@ import com.pradeep.auralis.models.PersistPlayerState
 import com.pradeep.auralis.models.PersistQueue
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.EmptyQueue
+import com.pradeep.auralis.playback.queues.ListQueue
 import com.pradeep.auralis.playback.queues.Queue
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.playback.queues.withoutRemixes
@@ -189,7 +190,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -252,7 +255,8 @@ class MusicService :
     private var autoStartOnBluetoothEnabled = false
     private var bluetoothReceiverRegistered = false
 
-    private var scopeJob = Job()
+    // A supervisor, so that one failed request can't stop everything else, such as saving and restoring the queue.
+    private var scopeJob = SupervisorJob()
     private var scope = CoroutineScope(Dispatchers.Main + scopeJob)
     private var ioScope = CoroutineScope(Dispatchers.IO + scopeJob)
     private val binder = MusicBinder()
@@ -870,10 +874,15 @@ class MusicService :
             }
 
         scope.launch(Dispatchers.IO) {
-            if (dataStore.get(PersistentQueueKey, true)) {
-                restoreLastSession()
-            }
-            withContext(Dispatchers.Main) {
+            try {
+                if (dataStore.get(PersistentQueueKey, true)) {
+                    restoreLastSession()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reportException(e)
+            } finally {
                 queueRestoreCompleted.value = true
             }
         }
@@ -893,10 +902,15 @@ class MusicService :
 
     private suspend fun restoreLastSession() {
         // Read everything first: loading the queue triggers a save that overwrites these files.
-        val persistedQueue = readPersistentObject<PersistQueue>(PERSISTENT_QUEUE_FILE) ?: return
+        val persistedQueue =
+            readPersistentObject<PersistQueue>(PERSISTENT_QUEUE_FILE)?.takeIf { it.items.isNotEmpty() }
         val persistedAutomix = readPersistentObject<PersistQueue>(PERSISTENT_AUTOMIX_FILE)
         val persistedState = readPersistentObject<PersistPlayerState>(PERSISTENT_PLAYER_STATE_FILE)
-        val restoredQueue = persistedQueue.toQueue()
+        // The history still knows the last song when the saved queue is missing or can't be read.
+        val restoredQueue =
+            persistedQueue?.toQueue()
+                ?: database.lastPlayedSong()?.let { ListQueue(items = listOf(it.toMediaItem())) }
+                ?: return
 
         withContext(Dispatchers.Main) {
             // Don't replace something the user already started while the files were being read.
@@ -924,7 +938,7 @@ class MusicService :
 
     private fun ensureScopesActive() {
         if (!scopeJob.isActive) {
-            scopeJob = Job()
+            scopeJob = SupervisorJob()
         }
         if (!scope.isActive) {
             scope = CoroutineScope(Dispatchers.Main + scopeJob)
@@ -4279,7 +4293,6 @@ class MusicService :
                 }
             }.onFailure {
                 Timber.tag("MusicService").w(it, "Failed to read persistent file: $fileName")
-                runCatching { persistentFile.delete() }
             }.getOrNull()
         }
     }

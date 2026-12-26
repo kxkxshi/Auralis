@@ -940,6 +940,10 @@ class MainActivity : ComponentActivity() {
                     DisposableEffect(playerConnection, playerBottomSheetState) {
                         val player =
                             playerConnection?.player ?: return@DisposableEffect onDispose { }
+                        // The last song can be back before anyone listens for it.
+                        if (player.currentMediaItem != null && playerBottomSheetState.isDismissed && !isYearInMusicScreen) {
+                            playerBottomSheetState.collapseSoft()
+                        }
                         val listener =
                             object : Player.Listener {
                                 override fun onMediaItemTransition(
