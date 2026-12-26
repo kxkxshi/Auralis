@@ -43,7 +43,7 @@
     <string name="most_played_albums">Album yang paling sering diputar</string>
     <!-- Search -->
     <string name="search">Penelusuran</string>
-    <string name="search_yt_music">Telusuri YouTube Musik…</string>
+    <string name="search_auralis">Telusuri Auralis…</string>
     <string name="search_library">Pencarian pustaka…</string>
     <string name="filter_library">Perpustakaan</string>
     <string name="filter_liked">Disukai</string>

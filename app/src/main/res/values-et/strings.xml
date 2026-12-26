@@ -30,7 +30,7 @@
     <string name="most_played_artists">Kõige rohkem esitatud esinejad</string>
     <string name="most_played_albums">Kõige rohkem esitatud albumid</string>
     <string name="search">Otsi</string>
-    <string name="search_yt_music">Otsi YouTube Musicust…</string>
+    <string name="search_auralis">Otsi Auralisest…</string>
     <string name="search_library">Otsi muusikakogust…</string>
     <string name="filter_library">Muusikakogu</string>
     <string name="filter_liked">Meeldivaks märgitud</string>

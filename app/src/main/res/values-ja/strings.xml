@@ -35,7 +35,7 @@
     <string name="most_played_albums">最も再生されたアルバム</string>
     <!-- Search -->
     <string name="search">検索</string>
-    <string name="search_yt_music">YouTube Musicを検索…</string>
+    <string name="search_auralis">Auralisを検索…</string>
     <string name="search_library">ライブラリを検索…</string>
     <string name="filter_library">ライブラリ</string>
     <string name="filter_liked">高評価</string>

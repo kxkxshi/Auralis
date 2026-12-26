@@ -37,7 +37,7 @@
     <string name="most_played_albums">Gli album più ascoltati</string>
     <!-- Search -->
     <string name="search">Cerca</string>
-    <string name="search_yt_music">Cerca su YouTube Musica...</string>
+    <string name="search_auralis">Cerca su Auralis...</string>
     <string name="search_library">Cerca nella libreria…</string>
     <string name="filter_library">Biblioteca</string>
     <string name="filter_liked">Mi è piaciuto</string>
