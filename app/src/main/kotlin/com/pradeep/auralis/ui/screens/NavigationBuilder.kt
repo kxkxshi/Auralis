@@ -84,6 +84,7 @@ import com.pradeep.auralis.ui.screens.settings.PlayerSettings
 import com.pradeep.auralis.ui.screens.settings.PoTokenScreen
 import com.pradeep.auralis.ui.screens.settings.PrivacySettings
 import com.pradeep.auralis.ui.screens.settings.SettingsScreen
+import com.pradeep.auralis.ui.screens.settings.SpotifyImportScreen
 import com.pradeep.auralis.ui.screens.settings.StorageSettings
 import com.pradeep.auralis.ui.screens.settings.ThemeCreatorScreen
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
@@ -343,6 +344,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/backup_restore") {
         BackupAndRestore(navController, scrollBehavior)
+    }
+    composable("settings/spotify_import") {
+        SpotifyImportScreen(navController)
     }
     composable("settings/integration") {
         IntegrationScreen(navController, scrollBehavior)

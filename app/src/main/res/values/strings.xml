@@ -754,4 +754,32 @@
         <item quantity="one">%d new message</item>
         <item quantity="other">%d new messages</item>
     </plurals>
+
+    <!-- Import from Spotify -->
+    <string name="spotify_import">Import playlists from Spotify</string>
+    <string name="spotify_liked_songs">Spotify liked songs</string>
+    <string name="spotify_no_playlists">There are no playlists in that file. Choose the ZIP file from Spotify, or a CSV file with a song and an artist column.</string>
+    <string name="spotify_import_failed">The import didn\'t work. Please try again.</string>
+    <string name="spotify_step_get">1. Ask Spotify for your playlists</string>
+    <string name="spotify_step_get_text">Open your Spotify privacy page, sign in, and request your account data under Download your data. Spotify emails you a file, which can take a few days. You don\'t sign in to Spotify inside Auralis.</string>
+    <string name="spotify_open">Open Spotify\'s page</string>
+    <string name="spotify_step_file">2. Choose the file</string>
+    <string name="spotify_step_file_text">Choose the ZIP file as Spotify sent it. If you already have a CSV file of a playlist from an export tool, that works too.</string>
+    <string name="spotify_choose_file">Choose file</string>
+    <string name="spotify_choose_playlists">Which playlists do you want?</string>
+    <string name="spotify_start_import">Import</string>
+    <string name="spotify_importing">%1$d of %2$d songs. Keep this screen open.</string>
+    <string name="spotify_finished">All done</string>
+    <string name="spotify_stopped">The import stopped</string>
+    <string name="spotify_lost_connection">The internet connection was lost.</string>
+    <string name="spotify_find_them">You can find them under Library, in Playlists.</string>
+    <string name="spotify_again">Import another file</string>
+    <plurals name="spotify_songs_added">
+        <item quantity="one">%d song was added.</item>
+        <item quantity="other">%d songs were added.</item>
+    </plurals>
+    <plurals name="spotify_not_found">
+        <item quantity="one">%d song wasn\'t found</item>
+        <item quantity="other">%d songs weren\'t found</item>
+    </plurals>
 </resources>
