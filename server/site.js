@@ -21,7 +21,11 @@ const FILES = new Map([
   ["/song", song],
   ["/song/", song],
   ["/Auralis.png", logo],
-  // The font of the admin page.
+  ["/site.css", load("site.css", "text/css; charset=utf-8", 300)],
+  ...["together", "lyrics", "lyric-card", "library"].map((name) => (
+    [`/shots/${name}.webp`, load(`shots/${name}.webp`, "image/webp", 86_400)]
+  )),
+  // The font of the website and the admin page.
   ["/fonts/poppins-400.woff2", load("fonts/poppins-400.woff2", "font/woff2", 31_536_000)],
   ["/fonts/poppins-600.woff2", load("fonts/poppins-600.woff2", "font/woff2", 31_536_000)],
 ]);
