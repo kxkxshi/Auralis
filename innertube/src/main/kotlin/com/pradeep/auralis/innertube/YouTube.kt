@@ -162,8 +162,10 @@ object YouTube {
     suspend fun searchSummary(query: String): Result<SearchSummaryPage> = runCatching {
         val response = innerTube.search(WEB_REMIX, query).body<SearchResponse>()
 
-        var parsedSummaries = response.contents?.tabbedSearchResultsRenderer?.tabs?.firstOrNull()
-            ?.tabRenderer?.content?.sectionListRenderer?.contents?.mapNotNull { section ->
+        val sections = response.contents?.tabbedSearchResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty()
+
+        var parsedSummaries = sections.mapNotNull { section ->
                 try {
                     when {
                         section.musicCardShelfRenderer != null -> {
@@ -218,7 +220,7 @@ object YouTube {
                 } catch (e: Exception) {
                     null
                 }
-            }?.filter { it.items.isNotEmpty() }.orEmpty()
+            }.filter { it.items.isNotEmpty() } + SearchSummaryPage.fromItemSections(sections)
 
         if (parsedSummaries.size <= 1) {
 

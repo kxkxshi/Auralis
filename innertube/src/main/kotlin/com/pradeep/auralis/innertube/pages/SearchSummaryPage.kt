@@ -18,7 +18,11 @@ import com.pradeep.auralis.innertube.models.BrowseEndpoint.BrowseEndpointContext
 import com.pradeep.auralis.innertube.models.MusicCardShelfRenderer
 import com.pradeep.auralis.innertube.models.MusicResponsiveListItemRenderer
 import com.pradeep.auralis.innertube.models.PlaylistItem
+import com.pradeep.auralis.innertube.models.SectionListRenderer
 import com.pradeep.auralis.innertube.models.SongItem
+import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
+import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
+import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
 import com.pradeep.auralis.innertube.models.YTItem
 import com.pradeep.auralis.innertube.models.clean
 import com.pradeep.auralis.innertube.models.filterExplicit
@@ -67,6 +71,44 @@ data class SearchSummaryPage(
         }
 
     companion object {
+        /**
+         * YouTube Music sends most results of an unfiltered search as a flat list, each result in an
+         * itemSectionRenderer of its own. This groups them by type, in the order the types first appear.
+         */
+        fun fromItemSections(sections: List<SectionListRenderer.Content>): List<SearchSummary> =
+            sections
+                .flatMap { it.itemSectionRenderer?.contents.orEmpty() }
+                .mapNotNull { it.musicResponsiveListItemRenderer }
+                .mapNotNull { renderer ->
+                    val item =
+                        try {
+                            fromMusicResponsiveListItemRenderer(renderer)
+                        } catch (e: Exception) {
+                            null
+                        } ?: return@mapNotNull null
+                    when (item) {
+                        is SongItem -> {
+                            val endpoint =
+                                renderer.overlay
+                                    ?.musicItemThumbnailOverlayRenderer
+                                    ?.content
+                                    ?.musicPlayButtonRenderer
+                                    ?.playNavigationEndpoint
+                                    ?.watchEndpoint
+                            when (endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType) {
+                                MUSIC_VIDEO_TYPE_PODCAST_EPISODE -> null
+                                // The endpoint is what lets filterVideo recognise videos
+                                MUSIC_VIDEO_TYPE_OMV, MUSIC_VIDEO_TYPE_UGC -> "Videos" to item.copy(endpoint = endpoint)
+                                else -> "Songs" to item
+                            }
+                        }
+                        is AlbumItem -> "Albums" to item
+                        is ArtistItem -> "Artists" to item
+                        is PlaylistItem -> "Playlists" to item
+                    }
+                }.groupBy({ it.first }, { it.second })
+                .map { (title, items) -> SearchSummary(title = title, items = items.distinctBy { it.id }) }
+
         fun fromMusicCardShelfRenderer(renderer: MusicCardShelfRenderer): YTItem? {
             val subtitle = renderer.subtitle.runs?.splitBySeparator()
             return when {
