@@ -3,9 +3,13 @@
 const { createHmac, timingSafeEqual } = require("node:crypto");
 const { adminPage, loginPage, pageOf } = require("./admin-pages");
 const { readText } = require("./body");
-const { createConfig } = require("./config");
+const { MAX_PICKS, createConfig } = require("./config");
+const { createCrashes, parseCrash } = require("./crashes");
 const { connectDatabase } = require("./database");
 const { createDownloads } = require("./downloads");
+const { createFeedback, parseFeedback } = require("./feedback");
+const { createLatestVersion } = require("./latest-version");
+const { createSongLookup } = require("./songs");
 const { createUsage, parseReport } = require("./usage");
 const { createWishes, parseWish } = require("./wishes");
 
@@ -14,6 +18,8 @@ const MAX_WRONG_PASSWORDS_PER_HOUR = 20;
 const COOKIE = "auralis_admin";
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_ANNOUNCEMENT_DAYS = 30;
+const MAX_MAINTENANCE_HOURS = 72;
+const NO_ROOMS = { rooms: 0, people: 0 };
 
 function sendPage(response, status, html, headers = {}) {
   response.writeHead(status, {
@@ -37,10 +43,14 @@ function createAdmin({
   password = process.env.STATS_PASSWORD,
   now = Date.now,
   downloads = createDownloads({ now }),
+  latestVersion = createLatestVersion({ now }),
+  findSong = createSongLookup(),
 } = {}) {
   const redis = connectDatabase(database);
   const usage = redis && createUsage({ redis, now });
   const wishes = redis && createWishes({ redis, now });
+  const feedback = redis && createFeedback({ redis, now });
+  const crashes = redis && createCrashes({ redis, now });
   const config = createConfig({ redis, now });
   const secret = password?.trim() ?? "";
   const isReady = Boolean(redis) && secret.length >= MIN_PASSWORD_LENGTH;
@@ -89,59 +99,123 @@ function createAdmin({
     });
   }
 
-  async function showPage(response, status = 200, message = "") {
-    const [loaded, downloadCounts, current, received] = await Promise.all([
+  async function showPage(response, rooms, status = 200, message = "") {
+    const [loaded, downloadCounts, current, latest, receivedWishes, receivedFeedback, receivedCrashes] = await Promise.all([
       usage.load(),
       downloads(),
       config.load(),
+      latestVersion(),
       wishes.load(),
+      feedback.load(),
+      crashes.load(),
     ]);
     sendPage(response, status, adminPage({
-      ...loaded, downloads: downloadCounts, config: current, wishes: received, message,
+      ...loaded,
+      downloads: downloadCounts,
+      config: current,
+      latest,
+      rooms,
+      wishes: receivedWishes,
+      feedback: receivedFeedback,
+      crashes: receivedCrashes,
+      message,
     }));
   }
 
-  async function announce(form, response) {
-    const days = Math.min(MAX_ANNOUNCEMENT_DAYS, Math.max(1, Math.trunc(Number(form.get("days"))) || 1));
-    if (await config.announce(form.get("text") || "", days, form.get("wishes") === "1")) redirect(response);
-    else await showPage(response, 400, "The announcement was not sent. It has to be 1 to 300 characters long.");
+  const numberIn = (form, name, most) => Math.min(most, Math.max(1, Math.trunc(Number(form.get(name))) || 1));
+
+  async function announce(form) {
+    const isSent = await config.announce(
+      form.get("text") || "", numberIn(form, "days", MAX_ANNOUNCEMENT_DAYS), form.get("wishes") === "1",
+    );
+    if (!isSent) return "The announcement was not sent. It has to be 1 to 300 characters long.";
   }
 
-  async function setTheme(form, response) {
-    if (await config.setTheme(Object.fromEntries(form))) redirect(response);
-    else await showPage(response, 400, "The theme was not changed. Check the name, and pick a last day from today up to 60 days from now.");
+  async function setTheme(form) {
+    if (!(await config.setTheme(Object.fromEntries(form)))) {
+      return "The theme was not changed. Check the name, and pick a last day from today up to 60 days from now.";
+    }
   }
 
-  /** Each of these changes what every phone shows, so they all need the password. */
+  async function setSongOfDay(form) {
+    const song = await findSong(form.get("link") || "");
+    if (!song) return "The song was not changed. Paste the link of one song from YouTube Music or YouTube.";
+    if (!(await config.setSongOfDay(song, form.get("note") || "", form.get("lastDay")))) {
+      return "The song was not changed. Pick a last day from today up to 29 days from now, and keep the note under 120 characters.";
+    }
+  }
+
+  async function addPicks(form) {
+    const links = (form.get("links") || "").split(/\s+/).filter(Boolean);
+    if (!links.length || links.length > MAX_PICKS) return `No songs were added. Paste 1 to ${MAX_PICKS} links, one on each line.`;
+    const songs = await Promise.all(links.map(findSong));
+    const wrong = songs.findIndex((song) => !song);
+    if (wrong >= 0) return `No songs were added. Link ${wrong + 1} isn't the link of one song from YouTube Music or YouTube.`;
+    if (!(await config.addPicks(songs))) return `No songs were added. The list can have up to ${MAX_PICKS} songs.`;
+  }
+
+  async function setMaintenance(form) {
+    if (!(await config.setMaintenance(form.get("text") || "", numberIn(form, "hours", MAX_MAINTENANCE_HOURS)))) {
+      return "The message was not shown. It has to be 1 to 200 characters long.";
+    }
+  }
+
+  const NO_LATEST_VERSION = "Nothing was changed, because GitHub can't be reached. Try again in a minute.";
+
+  async function setUpdate(form) {
+    const latest = await latestVersion();
+    if (!latest) return NO_LATEST_VERSION;
+    const [notes, when, showFrom] = ["notes", "when", "showFrom"].map((name) => form.get(name) || "");
+    if (!(await config.setUpdate(latest.versionCode, { notes, when, showFrom }))) {
+      return "The pop-up was not changed. Fill in the date and time if it should appear later, and keep the text under 600 characters.";
+    }
+  }
+
+  async function setRequired(form) {
+    if (form.get("on") !== "1") return void (await config.setRequiredVersion(null));
+    const latest = await latestVersion();
+    if (!latest) return NO_LATEST_VERSION;
+    await config.setRequiredVersion({ versionCode: latest.versionCode, versionName: latest.versionName });
+  }
+
+  /**
+   * The buttons on the page, which all need the password. Each one returns what went wrong, or nothing when it worked.
+   */
   const actions = {
     "/admin/announcement": announce,
-    "/admin/announcement/remove": async (form, response) => {
-      await config.removeAnnouncement();
-      redirect(response);
-    },
-    "/admin/wish/remove": async (form, response) => {
-      await wishes.remove(form.get("id"));
-      redirect(response);
-    },
+    "/admin/announcement/remove": () => config.removeAnnouncement(),
+    "/admin/wish/remove": (form) => wishes.remove(form.get("id")),
+    "/admin/feedback/remove": (form) => feedback.remove(form.get("id")),
+    "/admin/crash/remove": (form) => crashes.remove(form.get("id") || ""),
     "/admin/theme": setTheme,
-    "/admin/theme/remove": async (form, response) => {
-      await config.removeTheme();
-      redirect(response);
-    },
-    "/admin/feature": async (form, response) => {
-      await config.setFeature(form.get("id"), form.get("on") === "1");
-      redirect(response);
-    },
+    "/admin/theme/remove": () => config.removeTheme(),
+    "/admin/song": setSongOfDay,
+    "/admin/song/remove": () => config.removeSongOfDay(),
+    "/admin/picks": addPicks,
+    "/admin/picks/remove": (form) => config.removePick(form.get("id")),
+    "/admin/picks/up": (form) => config.raisePick(form.get("id")),
+    "/admin/maintenance": setMaintenance,
+    "/admin/maintenance/remove": () => config.removeMaintenance(),
+    "/admin/update": setUpdate,
+    "/admin/update/remove": () => config.removeUpdate(),
+    "/admin/update/required": setRequired,
+    "/admin/feature": (form) => config.setFeature(form.get("id"), form.get("on") === "1"),
   };
 
-  async function serveAdmin(request, path, response) {
+  async function act(path, form, rooms, response) {
+    const problem = await actions[path](form);
+    if (typeof problem === "string") await showPage(response, rooms, 400, problem);
+    else redirect(response);
+  }
+
+  async function serveAdmin(request, path, rooms, response) {
     if (!isReady) {
       sendPage(response, 503, pageOf("<p>Not set up yet. Add the database and a password of at least 8 characters in Render.</p>"));
       return;
     }
     if (request.method === "GET") {
       if (path !== "/admin") redirect(response);
-      else if (isSignedIn(request)) await showPage(response);
+      else if (isSignedIn(request)) await showPage(response, rooms);
       else sendPage(response, 200, loginPage(""));
       return;
     }
@@ -154,7 +228,7 @@ function createAdmin({
     const form = new URLSearchParams(await readText(request));
     if (path === "/admin") signIn(form, response);
     else if (!isSignedIn(request)) sendPage(response, 401, loginPage("Please sign in again."));
-    else await actions[path](form, response);
+    else await act(path, form, rooms, response);
   }
 
   function answer(response, status, value) {
@@ -178,21 +252,39 @@ function createAdmin({
     else answer(response, (await wishes.add(wish)) ? 204 : 429);
   }
 
+  async function receive(parse, list, request, response) {
+    const message = parse(await readText(request));
+    if (!message) answer(response, 400);
+    else if (!list) answer(response, 503);
+    else answer(response, (await list.add(message)) ? 204 : 429);
+  }
+
+  const receivers = {
+    "/v1/usage": record,
+    "/v1/wish": receiveWish,
+    "/v1/feedback": (request, response) => receive(parseFeedback, feedback, request, response),
+    "/v1/crash": (request, response) => receive(parseCrash, crashes, request, response),
+  };
+
   return {
     /** Saves what is only in memory so far. */
     flush: async () => usage?.flush(),
 
-    /** Returns the handler for a request, or null when it isn't for this part of the server. */
-    route(request, rawPath) {
+    /**
+     * Returns the handler for a request, or null when it isn't for this part of the server.
+     * [rooms] is how many Listen Together rooms are running and how many people are in them.
+     */
+    route(request, rawPath, rooms = NO_ROOMS) {
       const path = rawPath.length > 1 ? rawPath.replace(/\/$/, "") : rawPath;
       let handler = null;
-      if (request.method === "POST" && path === "/v1/usage") handler = (response) => record(request, response);
-      if (request.method === "POST" && path === "/v1/wish") handler = (response) => receiveWish(request, response);
+      if (request.method === "POST" && Object.hasOwn(receivers, path)) {
+        handler = (response) => receivers[path](request, response);
+      }
       if (request.method === "GET" && path === "/v1/config") {
         handler = async (response) => answer(response, 200, await config.load());
       }
       if (path === "/admin" || Object.hasOwn(actions, path)) {
-        handler = (response) => serveAdmin(request, path, response);
+        handler = (response) => serveAdmin(request, path, rooms, response);
       }
       if (!handler) return null;
 

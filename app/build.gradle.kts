@@ -23,8 +23,8 @@ android {
         applicationId = "com.pradeep.auralis"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -210,7 +210,6 @@ dependencies {
     implementation(project(":lrclib"))
     implementation(project(":lastfm"))
     implementation(project(":betterlyrics"))
-    implementation(project(":kizzy"))
     implementation(project(":simpmusic"))
     implementation(project(":canvas"))
     implementation("com.github.Kyant0:m3color:2025.4")
@@ -229,7 +228,7 @@ dependencies {
 
     implementation(libs.timber)
     testImplementation(libs.junit)
-    // Ensure ProcessLifecycleOwner is available for the presence manager and CI unit tests
+    // Ensure ProcessLifecycleOwner is available for CI unit tests
     implementation("com.github.therealbush:translator:1.1.1")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
     implementation("androidx.compose.material3.adaptive:adaptive:1.2.0")

@@ -9,6 +9,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/** An [update] to show. A required one can't be put off. */
+data class UpdateOffer(val update: AppUpdate, val isRequired: Boolean)
+
 /** The latest published version of the app, as described by `update.json` in the repository. */
 @Serializable
 data class AppUpdate(

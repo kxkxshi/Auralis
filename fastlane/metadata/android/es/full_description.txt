@@ -20,5 +20,4 @@ Funciones:
 - Tema Claro - Oscuro - Negro - Dinámico
 - Temporizador de apagado
 - Material 3
-- Presencia de Discord personalizable
 - etc.

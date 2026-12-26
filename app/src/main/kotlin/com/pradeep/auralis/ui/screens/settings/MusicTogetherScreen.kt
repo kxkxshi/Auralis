@@ -8,8 +8,6 @@ package com.pradeep.auralis.ui.screens.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.content.Intent
 import android.os.Build
@@ -33,17 +31,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -64,8 +59,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -80,7 +73,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -100,28 +92,32 @@ import com.pradeep.auralis.constants.TogetherDisplayNameKey
 import com.pradeep.auralis.constants.TogetherLastJoinLinkKey
 import com.pradeep.auralis.constants.TogetherRequireHostApprovalToJoinKey
 import com.pradeep.auralis.constants.TogetherWelcomeShownKey
+import com.pradeep.auralis.together.TogetherChatState
 import com.pradeep.auralis.together.TogetherLink
 import com.pradeep.auralis.together.TogetherOnlineLink
 import com.pradeep.auralis.together.TogetherRole
 import com.pradeep.auralis.together.TogetherRoomSettings
 import com.pradeep.auralis.together.TogetherSessionState
 import com.pradeep.auralis.ui.component.IconButton as AtIconButton
+import com.pradeep.auralis.ui.component.LocalMainTab
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import com.pradeep.auralis.ui.component.TextFieldDialog
-import com.pradeep.auralis.ui.utils.backToMain
+import com.pradeep.auralis.ui.component.TogetherChatCard
+import com.pradeep.auralis.ui.component.TogetherChatSheet
+import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.rememberPreference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MusicTogetherScreen(
-    navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
-) {
+fun MusicTogetherScreen(navController: NavController) {
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
 
     val (welcomeShown, setWelcomeShown) = rememberPreference(TogetherWelcomeShownKey, false)
     var welcomeDismissedThisSession by rememberSaveable { mutableStateOf(false) }
-    val showWelcome = !welcomeShown && !welcomeDismissedThisSession
+    // The tab is composed before anyone opens it.
+    val showWelcome = LocalMainTab.current.isVisible && !welcomeShown && !welcomeDismissedThisSession
 
     if (showWelcome) {
         WelcomeDialog(
@@ -359,15 +355,34 @@ fun MusicTogetherScreen(
         )
     }
 
+    val service = playerConnection?.service
+    val chatState by remember(service) { service?.togetherChat?.state ?: MutableStateFlow(TogetherChatState()) }
+        .collectAsState()
+    val isChatOn by remember { RemoteSettings.isOnFlow(RemoteFeature.TogetherChat) }.collectAsState(initial = true)
+    val canChat = isChatOn && chatState.isAvailable && !isWaitingApproval
+    var showChat by rememberSaveable { mutableStateOf(false) }
+    if (showChat && canChat && service != null) {
+        TogetherChatSheet(
+            state = chatState,
+            onSend = service::sendTogetherChat,
+            onOpenChange = service.togetherChat::setOpen,
+            onDismiss = { showChat = false },
+        )
+    }
+
+    val scrollState = rememberScrollState()
+    ScrollToTopEffect(navController) { scrollState.animateScrollTo(0) }
+
     Column(
         Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scrollState)
+            .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
     ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
-            ),
+        Text(
+            text = stringResource(R.string.listen_together),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         )
 
         StatusCard(
@@ -392,6 +407,16 @@ fun MusicTogetherScreen(
                 .padding(horizontal = 16.dp)
                 .padding(top = 4.dp, bottom = 12.dp),
         )
+
+        if (canChat) {
+            TogetherChatCard(
+                state = chatState,
+                onClick = { showChat = true },
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 12.dp),
+            )
+        }
 
         if (hostingOnline?.roomState != null && isHostRole) {
             OnlineParticipantsCard(
@@ -478,21 +503,6 @@ fun MusicTogetherScreen(
                 .padding(bottom = 16.dp),
         )
     }
-
-    TopAppBar(
-        modifier = Modifier.topBarScrim(),
-        colors = glassTopAppBarColors(),
-        title = { Text(stringResource(R.string.music_together)) },
-        navigationIcon = {
-            AtIconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(painterResource(R.drawable.arrow_back), null)
-            }
-        },
-        scrollBehavior = scrollBehavior,
-    )
 }
 
 @Composable

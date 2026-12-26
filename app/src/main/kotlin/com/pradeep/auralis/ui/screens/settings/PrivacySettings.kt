@@ -200,6 +200,11 @@ fun PrivacySettings(
             description = stringResource(R.string.anonymous_usage_stats_desc),
             icon = { Icon(painterResource(R.drawable.stats), null) },
         )
+        PreferenceEntry(
+            title = { Text(stringResource(R.string.crash_reports)) },
+            description = stringResource(R.string.crash_reports_desc),
+            icon = { Icon(painterResource(R.drawable.error), null) },
+        )
     }
 
     TopAppBar(

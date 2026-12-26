@@ -371,7 +371,6 @@
     <string name="dark_theme">Dark theme</string>
     <string name="dark_theme_on">On</string>
     <string name="dark_theme_off">Off</string>
-    <string name="show_button">Show button</string>
     <string name="corner_radius">Corner radius: %1$d</string>
     <string name="adjust_radius">Adjust corner radius</string>
     <string name="cancel_button">Cancel</string>
@@ -389,9 +388,6 @@
     <string name="new_library_design_description">Enable the new library design (may be unstable)</string>
     <string name="velune_canvas">Auralis Canvas</string>
     <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
-    <string name="show_button1_description">Toggle visibility of button 1 in Discord Rich Presence</string>
-    <string name="show_button2_description">Toggle visibility of button 2 in Discord Rich Presence</string>
-    <string name="discord_activity_type">Activity type</string>
     <string name="dark_theme_follow_system">Follow system</string>
     <string name="pure_black">Pure black</string>
     <string name="disable_blur">Disable blur effects</string>
@@ -539,12 +535,7 @@
     <string name="backup_create_failed">Couldn\'t create backup</string>
     <string name="restore_success">Backup restored successfully</string>
     <string name="restore_failed">Failed to restore backup</string>
-    <string name="discord_integration">Discord Integration</string>
-    <string name="discord_information">Auralis uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.
-Auralis will only extract your token, and everything else is stored locally.</string>
     <string name="options">Options</string>
-    <string name="preview">Preview</string>
-    <string name="enable_discord_rpc">Enable Rich Presence</string>
     <!-- Last.fm -->
     <string name="scrobbling">Scrobbling</string>
     <string name="lastfm_integration">Last.fm Integration</string>
@@ -562,35 +553,7 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="listenbrainz_scrobbling_description">Enable submitting now-playing and finished listens to ListenBrainz</string>
     <string name="set_listenbrainz_token">Set ListenBrainz token</string>
     <string name="edit_listenbrainz_token">Edit ListenBrainz token</string>
-    <!-- Discord activity customization -->
-    <string name="discord_activity_name">Activity name</string>
-    <string name="discord_activity_details">Activity details</string>
-    <string name="discord_activity_state">Activity state</string>
-    <string name="discord_activity_button_1_url">Button 1 URL Source</string>
-    <string name="discord_activity_button_2_url">Button 2 URL Source</string>
-    <string name="discord_activity_button1_label">Button 1 label</string>
-    <string name="discord_activity_button1_url">Button 1 Custom URL</string>
-    <string name="discord_activity_button2_label">Button 2 label</string>
-    <string name="discord_activity_button2_url">Button 2 Custom URL</string>
-    <string name="large_image_custom_url">Large image custom URL</string>
-    <string name="large_image">Large Image</string>
-    <string name="large_text">Large Text</string>
-    <string name="custom_large_text">Custom Large Text</string>
-    <string name="small_image">Small Image</string>
-    <string name="small_image_custom_url">Small image custom URL</string>
-    <string name="activity_status">Activity Status</string>
-    <string name="platform_status">Platform</string>
-    <string name="update_interval">Presence Update Interval</string>
-    <!--Discord Tranalstor Settings-->
-    <string name="translator_options">Translator Options</string>
-    <string name="enable_translator">Enable Translator</string>
-    <string name="enable_translator_desc">Translate selected fields before sending to Discord RPC</string>
-    <string name="context_info">Contexts (comma-separated)</string>
-    <string name="translator_info_usage">Use Example: {song}, {artist}, {album}</string>
-    <string name="target_language">Target Language</string>
-    <string name="select_language">Select Language</string>
     <string name="close_dialog">Close</string>
-    <string name="select_dialog">Select</string>
     <string name="support_github">Star Auralis!</string>
     <!-- Update dialog -->
     <string name="new_update_available">New update available</string>
@@ -602,29 +565,12 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="lyrics">Lyrics</string>
     <string name="translation_success">Translation saved</string>
     <string name="translation_failed">Translation failed</string>
-    <!-- Discord settings additions -->
-    <string name="discord_button_options">Button Options</string>
-    <string name="discord_image_options">Image Options</string>
     <string name="refresh">Refresh</string>
-    <string name="description_refresh">Manually refresh Discord Rich Presence</string>
-    <string name="discord_show_when_paused">Show RPC when paused</string>
-    <string name="discord_show_when_paused_desc">If enabled, Rich Presence will remain visible while paused with a pause icon. If disabled, RPC will disappear when paused.</string>
-    <string name="discord_paused">Paused</string>
     <string name="show_small_image">Show small image</string>
-    <string name="description_show_small_image">When enabled, a small circular image is shown in the Rich Presence preview and sent to Discord if available</string>
-    <string name="logout_confirm_title">Confirm logout</string>
-    <string name="logout_confirm_message">Are you sure you want to log out of Discord?.</string>
-    <string name="logout_confirm_yes">Log out</string>
-    <string name="logout_confirm_no">Cancel</string>
     <!--Misc settings additions-->
     <string name="experiment_settings">Experimental Settings</string>
-    <string name="show_discord_debug_ui">Show Debug UI</string>
-    <string name="enable_discord_debug_lines">Enable debug settings lines</string>
-    <string name="presence_manager_running">Presence manager: running</string>
-    <string name="presence_manager_stopped">Presence manager: stopped</string>
     <string name="filter_levels">Filter levels</string>
     <string name="experimental_features">Experimental Features</string>
-    <string name="experimental_features_description">Advanced or experimental Discord options (moved to separate screen)</string>
     <string name="experimental_feature">Experimental Feature</string>
     <string name="open">Open</string>
     <string name="reset_to_default_levels">Reset to default</string>
@@ -650,18 +596,12 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="playback_speed_label">Playback Speed</string>
     <string name="state_label">State</string>
     <string name="media_id_label">Media ID</string>
-    <string name="status_active">ACTIVE</string>
-    <string name="status_inactive">INACTIVE</string>
-    <string name="last_start">Last Start</string>
-    <string name="last_end">Last End</string>
     <string name="debug_logs">Debug Logs</string>
     <string name="log_level_verbose">Verbose</string>
     <string name="log_level_debug">Debug</string>
     <string name="log_level_info">Info</string>
     <string name="log_level_warning">Warning</string>
     <string name="log_level_error">Error</string>
-    <string name="filter_discord_only">Discord</string>
-    <string name="filter_all_logs">All</string>
     <string name="clear">Clear</string>
     <string name="logs_empty_message">Logs will appear here when available</string>
     <string name="real_time_playback_stats">Real-time playback statistics</string>

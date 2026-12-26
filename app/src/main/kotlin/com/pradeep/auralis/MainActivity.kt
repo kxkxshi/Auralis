@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis
 
+import com.pradeep.auralis.ui.screens.navigateToTab
 import androidx.compose.ui.layout.layout
 import com.pradeep.auralis.ui.screens.MainTabScreen
 import com.pradeep.auralis.ui.component.rememberMainTabsState
@@ -71,6 +72,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.core.content.ContextCompat
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -199,6 +201,7 @@ import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.FrostedWhileCovered
 import com.pradeep.auralis.ui.component.LiquidNavigationBar
+import com.pradeep.auralis.ui.component.TabBadge
 import com.pradeep.auralis.ui.component.LocalGlassBackdrop
 import com.pradeep.auralis.ui.component.recordBackdrop
 import com.pradeep.auralis.ui.component.rememberGlassBackdrop
@@ -217,7 +220,6 @@ import com.pradeep.auralis.ui.screens.navigationBuilder
 import com.pradeep.auralis.ui.screens.search.LocalSearchScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchScreen
 import com.pradeep.auralis.ui.screens.settings.DarkMode
-import com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager
 import com.pradeep.auralis.ui.screens.settings.NavigationTab
 import com.pradeep.auralis.ui.theme.VeluneTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
@@ -238,6 +240,7 @@ import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
 import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.CrashReports
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.SyncUtils
 import com.pradeep.auralis.utils.UsageStats
@@ -339,6 +342,7 @@ class MainActivity : ComponentActivity() {
             )
         playPendingDeepLinkSongIfReady()
         RemoteSettings.refresh(applicationContext)
+        CrashReports.send(applicationContext)
     }
 
     private fun safeUnbindMusicService() {
@@ -405,12 +409,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        // Only clear/stop presence when the activity is actually finishing (not on rotation)
-        // and do not clear it for transient configuration changes.
-        if (isFinishing && !isChangingConfigurations) {
-            try { DiscordPresenceManager.stop() } catch (_: Exception) {}
-        }
-
         val shouldStopOnTaskClear =
             if (!isFinishing) {
                 false
@@ -653,7 +651,7 @@ class MainActivity : ComponentActivity() {
                     val glassEnabled = prefersGlass && remoteConfig.isOn(RemoteFeature.LiquidGlass)
                     val glassBackdrop = rememberGlassBackdrop()
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
-                    val isWebScreen = currentRoute == "login" || currentRoute == "settings/discord/login"
+                    val isWebScreen = currentRoute == "login"
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                     val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                     val defaultOpenTab by rememberEnumPreference(DefaultOpenTabKey, NavigationTab.HOME)
@@ -667,9 +665,16 @@ class MainActivity : ComponentActivity() {
                         }
 
 
+                    val chat = playerConnection?.service?.togetherChat?.state?.collectAsState()
+                    val isChatOn by remember { RemoteSettings.isOnFlow(RemoteFeature.TogetherChat) }
+                        .collectAsState(initial = true)
+                    val unreadMessages = chat?.value?.unread?.takeIf { isChatOn } ?: 0
+                    val tabBadges = remember(unreadMessages) { mapOf(Screens.Together.route to unreadMessages) }
+
                     val topLevelScreens =
                         listOf(
                             Screens.Home.route,
+                            Screens.Together.route,
                             Screens.Stats.route,
                             Screens.History.route,
                             Screens.Library.route,
@@ -901,10 +906,8 @@ class MainActivity : ComponentActivity() {
                             )
                         } else if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } || navBackStackEntry?.destination?.route in topLevelScreens) {
                             onQueryChange(TextFieldValue())
-                            if (navBackStackEntry?.destination?.route != Screens.Home.route) {
-                                searchBarScrollBehavior.state.resetHeightOffset()
-                                topAppBarScrollBehavior.state.resetHeightOffset()
-                            }
+                            searchBarScrollBehavior.state.resetHeightOffset()
+                            topAppBarScrollBehavior.state.resetHeightOffset()
                         }
                     }
                     LaunchedEffect(active) {
@@ -937,6 +940,10 @@ class MainActivity : ComponentActivity() {
                     DisposableEffect(playerConnection, playerBottomSheetState) {
                         val player =
                             playerConnection?.player ?: return@DisposableEffect onDispose { }
+                        // The last song can be back before anyone listens for it.
+                        if (player.currentMediaItem != null && playerBottomSheetState.isDismissed && !isYearInMusicScreen) {
+                            playerBottomSheetState.collapseSoft()
+                        }
                         val listener =
                             object : Player.Listener {
                                 override fun onMediaItemTransition(
@@ -1018,12 +1025,14 @@ class MainActivity : ComponentActivity() {
                                             NavigationRailItem(
                                                 selected = isSelected,
                                                 icon = {
-                                                    Icon(
-                                                        painter = painterResource(
-                                                            id = if (isSelected) screen.iconIdActive else screen.iconIdInactive
-                                                        ),
-                                                        contentDescription = stringResource(screen.titleId),
-                                                    )
+                                                    BadgedBox(badge = { TabBadge(tabBadges[screen.route]) }) {
+                                                        Icon(
+                                                            painter = painterResource(
+                                                                id = if (isSelected) screen.iconIdActive else screen.iconIdInactive
+                                                            ),
+                                                            contentDescription = stringResource(screen.titleId),
+                                                        )
+                                                    }
                                                 },
                                                 label = {
                                                     if (!slimNav) {
@@ -1072,6 +1081,7 @@ class MainActivity : ComponentActivity() {
                                             if (shouldShowTopBar) {
                                                 val isTransparentTopBarScreen = navBackStackEntry?.destination?.route in listOf(
                                                     Screens.Home.route,
+                                                    Screens.Together.route,
                                                     Screens.Library.route,
                                                     Screens.History.route,
                                                     Screens.Stats.route
@@ -1384,6 +1394,7 @@ class MainActivity : ComponentActivity() {
                                                             .height(navVisibleHeight),
                                                         items = navigationItems,
                                                         currentRoute = currentRoute,
+                                                        badges = tabBadges,
                                                         showLabels = !slimNav,
                                                         onTabSelected = { screen ->
                                                             val isSelected = navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
@@ -1560,7 +1571,7 @@ class MainActivity : ComponentActivity() {
         val isOnlineJoin = isAppLink && authority == "join"
         if (isOnlineJoin || (isAppLink && authority == "together")) {
             // The Listen Together screen shows whether joining worked or needs the host's approval.
-            if (isOnlineJoin) navController.navigate("settings/music_together") { launchSingleTop = true }
+            if (isOnlineJoin) navController.navigateToTab(Screens.Together)
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()

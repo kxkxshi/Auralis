@@ -48,6 +48,15 @@ sealed interface TogetherServerEvent {
         val request: AddTrackRequest,
     ) : TogetherServerEvent
 
+    /** The server passes chat messages on, and the host is [selfParticipantId] in them. */
+    data class ChatStarted(
+        val selfParticipantId: String,
+    ) : TogetherServerEvent
+
+    data class Chat(
+        val message: ChatMessage,
+    ) : TogetherServerEvent
+
     data class Error(
         val message: String,
         val throwable: Throwable? = null,
@@ -73,6 +82,7 @@ class TogetherServer(
         val name: String,
         val session: WebSocketSession,
         var pending: Boolean,
+        val supportsChat: Boolean,
     )
 
     private val clients = ConcurrentHashMap<String, Client>()
@@ -222,6 +232,26 @@ class TogetherServer(
         }
     }
 
+    /** Sends a message from the host, who is [hostId] in the room state. */
+    suspend fun sendChat(hostId: String, text: String) = broadcastChat(hostId, hostDisplayName, isHost = true, text = text)
+
+    private suspend fun broadcastChat(participantId: String, name: String, isHost: Boolean, text: String) {
+        val message =
+            ChatMessage(
+                sessionId = sessionId,
+                id = UUID.randomUUID().toString(),
+                participantId = participantId,
+                name = name,
+                isHost = isHost,
+                text = text,
+            )
+        onEvent?.invoke(TogetherServerEvent.Chat(message))
+        val json = TogetherJson.json.encodeToString(TogetherMessage.serializer(), message)
+        clients.values
+            .filter { it.supportsChat && !it.pending }
+            .forEach { client -> runCatching { client.session.send(json) } }
+    }
+
     private suspend fun WebSocketSession.handleClient() {
         val helloText =
             try {
@@ -274,7 +304,9 @@ class TogetherServer(
                 name = hello.displayName.trim().ifBlank { "Guest" },
                 session = this,
                 pending = isPending,
+                supportsChat = hello.supportsChat,
             )
+        val chatLimiter = ChatRateLimiter(maximum = 10)
 
         clients[participantId] = client
 
@@ -286,6 +318,7 @@ class TogetherServer(
                 role = ServerRole.GUEST,
                 isPending = isPending,
                 settings = mutex.withLock { settings },
+                supportsChat = true,
             )
 
         send(TogetherJson.json.encodeToString(TogetherMessage.serializer(), welcome))
@@ -334,6 +367,14 @@ class TogetherServer(
 
                     is AddTrackRequest -> {
                         if (!client.pending) onEvent?.invoke(TogetherServerEvent.AddTrackRequested(message))
+                    }
+
+                    is ChatSend -> {
+                        val chatText = chatTextOrNull(message.text)
+                        val isAllowed =
+                            !client.pending && chatText != null &&
+                                chatLimiter.tryAcquire(android.os.SystemClock.elapsedRealtime())
+                        if (isAllowed) broadcastChat(participantId, client.name, isHost = false, text = chatText!!)
                     }
 
                     is ClientLeave -> {

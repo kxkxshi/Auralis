@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,18 +40,32 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pradeep.auralis.R
 import com.pradeep.auralis.ui.screens.Screens
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val BarShape = RoundedCornerShape(50)
+
+/** How many new messages wait in a tab. Shows nothing for none. */
+@Composable
+fun TabBadge(count: Int?) {
+    if (count == null || count == 0) return
+    val description = pluralStringResource(R.plurals.together_chat_unread, count, count)
+    Badge(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
+        Text(if (count > 99) "99+" else count.toString())
+    }
+}
 
 /**
  * Floating glass navigation bar. The highlight stretches like a droplet as it travels between tabs,
@@ -62,6 +78,7 @@ fun LiquidNavigationBar(
     showLabels: Boolean,
     onTabSelected: (Screens) -> Unit,
     modifier: Modifier = Modifier,
+    badges: Map<String, Int> = emptyMap(),
 ) {
     // The bar slides away on screens that aren't tabs. Stay on the last tab while it does.
     var selectedIndex by remember { mutableIntStateOf(0) }
@@ -160,14 +177,16 @@ fun LiquidNavigationBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(
-                        painter = painterResource(
-                            if (selected) screen.iconIdActive else screen.iconIdInactive,
-                        ),
-                        contentDescription = if (showLabels) null else stringResource(screen.titleId),
-                        tint = color,
-                        modifier = Modifier.size(24.dp),
-                    )
+                    BadgedBox(badge = { TabBadge(badges[screen.route]) }) {
+                        Icon(
+                            painter = painterResource(
+                                if (selected) screen.iconIdActive else screen.iconIdInactive,
+                            ),
+                            contentDescription = if (showLabels) null else stringResource(screen.titleId),
+                            tint = color,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                     if (showLabels) {
                         Spacer(Modifier.height(2.dp))
                         Text(

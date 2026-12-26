@@ -6,6 +6,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.screens.navigateToTab
+import com.pradeep.auralis.ui.screens.Screens
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -317,12 +319,6 @@ fun SettingsScreen(
 
     val integrationActions = listOf(
         SettingsIntegrationAction(
-            icon = painterResource(R.drawable.discord),
-            label = stringResource(R.string.discord),
-            onClick = { navController.navigate("settings/discord") },
-            accentColor = Color(0xFF5865F2),
-        ),
-        SettingsIntegrationAction(
             icon = painterResource(R.drawable.integration),
             label = stringResource(R.string.integration),
             onClick = { navController.navigate("settings/integration") },
@@ -331,7 +327,7 @@ fun SettingsScreen(
         SettingsIntegrationAction(
             icon = painterResource(R.drawable.fire),
             label = stringResource(R.string.music_together),
-            onClick = { navController.navigate("settings/music_together") },
+            onClick = { navController.navigateToTab(Screens.Together) },
             accentColor = MaterialTheme.colorScheme.tertiary,
         ),
     )
@@ -615,53 +611,6 @@ fun SettingsScreen(
         )
         add(
             PremiumSettingsItem(
-                icon = painterResource(R.drawable.discord),
-                title = stringResource(R.string.discord_integration),
-                subtitle = stringResource(R.string.integration),
-                accentColor = Color(0xFF5865F2),
-                keywords = listOf(
-                    "discord",
-                    "rpc",
-                    "rich presence",
-                    "status",
-                    "activity",
-                ),
-                onClick = { navController.navigate("settings/discord") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.security),
-                title = stringResource(R.string.advanced_login),
-                subtitle = stringResource(R.string.discord),
-                accentColor = Color(0xFF5865F2),
-                keywords = listOf(
-                    "token",
-                    "login",
-                    "authentication",
-                    "discord login",
-                ),
-                onClick = { navController.navigate("settings/discord/login") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.experiment),
-                title = stringResource(R.string.experimental_features),
-                subtitle = stringResource(R.string.experimental_features_description),
-                accentColor = MaterialTheme.colorScheme.tertiary,
-                keywords = listOf(
-                    "experimental",
-                    "labs",
-                    "advanced",
-                    "discord experimental",
-                    "internal",
-                ),
-                onClick = { navController.navigate("settings/discord/experimental") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
                 icon = painterResource(R.drawable.integration),
                 title = stringResource(R.string.lastfm_integration),
                 subtitle = stringResource(R.string.integration),
@@ -689,7 +638,7 @@ fun SettingsScreen(
                     "join",
                     "host",
                 ),
-                onClick = { navController.navigate("settings/music_together") },
+                onClick = { navController.navigateToTab(Screens.Together) },
             ),
         )
     }

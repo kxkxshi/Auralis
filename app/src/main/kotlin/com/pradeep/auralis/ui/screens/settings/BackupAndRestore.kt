@@ -202,6 +202,14 @@ fun BackupAndRestore(
             item {
                 BackupSettingsItemStyle(
                     icon = painterResource(R.drawable.playlist_add),
+                    title = stringResource(R.string.spotify_import),
+                    onClick = { navController.navigate("settings/spotify_import") }
+                )
+            }
+
+            item {
+                BackupSettingsItemStyle(
+                    icon = painterResource(R.drawable.playlist_add),
                     title = "Import a \"m3u\" playlists",
                     onClick = { importM3uLauncherOnline.launch(arrayOf("audio/*")) }
                 )

@@ -20,5 +20,4 @@ Funktsioonid:
 - Hele – Tume – Must – Dünaamiline teema
 - Une taimer
 - Material 3
-- Kohandatav Discordi kohalolek
 - jne

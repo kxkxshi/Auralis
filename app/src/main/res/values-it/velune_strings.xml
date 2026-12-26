@@ -121,7 +121,6 @@
     <string name="show_top_playlist">Mostra la playlist \"Top\".</string>
     <string name="show_cached_playlist">Mostra playlist \"Memorizzata nella cache\".</string>
     <string name="google">Google</string>
-    <string name="discord">Discordia</string>
     <string name="advanced_login">Accedi con gettone</string>
     <string name="token_hidden">Tocca per mostrare il token</string>
     <string name="token_shown">Tocca di nuovo per copiare o modificare</string>

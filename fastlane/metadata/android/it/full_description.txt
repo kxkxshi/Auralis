@@ -20,5 +20,4 @@ Funzionalità:
 - Tema Chiaro – Scuro – Nero – Dinamico
 - Timer di spegnimento
 - Material 3
-- Presenza Discord personalizzabile
 - ecc.

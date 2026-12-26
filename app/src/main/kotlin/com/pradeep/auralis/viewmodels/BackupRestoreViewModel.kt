@@ -34,6 +34,9 @@ import com.pradeep.auralis.extensions.zipInputStream
 import com.pradeep.auralis.extensions.zipOutputStream
 import com.pradeep.auralis.playback.MusicService
 import com.pradeep.auralis.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
+import com.pradeep.auralis.utils.CSV_ARTIST_COLUMNS
+import com.pradeep.auralis.utils.CSV_TITLE_COLUMNS
+import com.pradeep.auralis.utils.csvColumnName
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -512,14 +515,6 @@ class BackupRestoreViewModel @Inject constructor(
             stringSets.forEach { (k, v) -> prefs[stringSetPreferencesKey(k)] = v }
         }
     }
-    private fun normalizeCsvHeaderCell(value: String): String =
-        value
-            .trim()
-            .trimStart('\uFEFF')
-            .lowercase()
-            .replace(" ", "")
-            .replace("_", "")
-            .replace("-", "")
 
     suspend fun importPlaylistFromCsv(context: Context, uri: Uri): ArrayList<Song> {
         val songs =
@@ -533,12 +528,12 @@ class BackupRestoreViewModel @Inject constructor(
                         if (!iterator.hasNext()) return@use
 
                         val firstRecord = iterator.next()
-                        val normalizedHeader = firstRecord.map(::normalizeCsvHeaderCell)
+                        val normalizedHeader = firstRecord.map(::csvColumnName)
 
                         val titleIndex =
-                            normalizedHeader.indexOfFirst { it == "title" || it == "tracktitle" || it == "songtitle" }
+                            normalizedHeader.indexOfFirst { it in CSV_TITLE_COLUMNS }
                         val artistIndex =
-                            normalizedHeader.indexOfFirst { it == "artist" || it == "artists" || it == "artistname" }
+                            normalizedHeader.indexOfFirst { it in CSV_ARTIST_COLUMNS }
 
                         val hasHeader = titleIndex >= 0 && artistIndex >= 0
                         val resolvedTitleIndex = if (hasHeader) titleIndex else 0

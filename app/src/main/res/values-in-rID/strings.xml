@@ -344,7 +344,6 @@
     <string name="dark_theme">Tema gelap</string>
     <string name="dark_theme_on">Aktif</string>
     <string name="dark_theme_off">Mati</string>
-    <string name="show_button">Tampilkan tombol</string>
     <string name="corner_radius">Radius sudut: %1$d</string>
     <string name="adjust_radius">Sesuaikan radius sudut</string>
     <string name="cancel_button">Batal</string>
@@ -362,9 +361,6 @@
     <string name="new_library_design_description">Aktifkan desain perpustakaan baru (mungkin tidak stabil)</string>
     <string name="velune_canvas">Auralis Canvas</string>
     <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
-    <string name="show_button1_description">Alihkan visibilitas tombol 1 di Perselisihan Kaya Kehadiran</string>
-    <string name="show_button2_description">Alihkan visibilitas tombol 2 di Discord Kaya Kehadiran</string>
-    <string name="discord_activity_type">Jenis aktivitas</string>
     <string name="dark_theme_follow_system">Ikuti sistem</string>
     <string name="pure_black">Hitam murni</string>
     <string name="disable_blur">Nonaktifkan efek blur</string>
@@ -512,11 +508,7 @@
     <string name="backup_create_failed">Tidak dapat membuat cadangan</string>
     <string name="restore_success">Backup restored successfully</string>
     <string name="restore_failed">Gagal memulihkan cadangan</string>
-    <string name="discord_integration">Integrasi Discord</string>
-    <string name="discord_information">Auralis menggunakan perpustakaan KizzyRPC untuk mengatur status akun Discord Anda. Hal ini melibatkan penggunaan koneksi Discord Gateway, yang mungkin dianggap sebagai pelanggaran terhadap TOS Discord. Namun, tidak ada kasus yang diketahui mengenai akun pengguna yang ditangguhkan karena alasan ini. Risiko penggunaan ditanggung sendiri. Auralis hanya akan mengekstrak token Anda, dan yang lainnya disimpan secara lokal.</string>
     <string name="options">Opsi</string>
-    <string name="preview">Pratinjau</string>
-    <string name="enable_discord_rpc">Aktifkan Kehadiran Kaya</string>
     <!-- Last.fm -->
     <string name="scrobbling">Scrobbling</string>
     <string name="lastfm_integration">Integrasi Last.fm</string>
@@ -534,35 +526,7 @@
     <string name="listenbrainz_scrobbling_description">Aktifkan pengiriman lagu yang sedang dan telah diputar ke ListenBrainz</string>
     <string name="set_listenbrainz_token">Atur token ListenBrainz</string>
     <string name="edit_listenbrainz_token">Edit token ListenBrainz</string>
-    <!-- Discord activity customization -->
-    <string name="discord_activity_name">Nama aktivitas</string>
-    <string name="discord_activity_details">Rincian aktivitas</string>
-    <string name="discord_activity_state">Status aktivitas</string>
-    <string name="discord_activity_button_1_url">Tombol 1 Sumber URL</string>
-    <string name="discord_activity_button_2_url">Tombol 2 Sumber URL</string>
-    <string name="discord_activity_button1_label">Tombol 1 label</string>
-    <string name="discord_activity_button1_url">Tombol 1 URL Khusus</string>
-    <string name="discord_activity_button2_label">Tombol 2 label</string>
-    <string name="discord_activity_button2_url">Tombol 2 URL Khusus</string>
-    <string name="large_image_custom_url">URL kustom gambar besar</string>
-    <string name="large_image">Gambar besar</string>
-    <string name="large_text">Teks besar</string>
-    <string name="custom_large_text">Teks besar kustom</string>
-    <string name="small_image">Gambar kecil</string>
-    <string name="small_image_custom_url">URL kustom gambar kecil</string>
-    <string name="activity_status">Status aktivitas</string>
-    <string name="platform_status">Platform</string>
-    <string name="update_interval">Interval pembaruan kehadiran</string>
-    <!--Discord Tranalstor Settings-->
-    <string name="translator_options">Penerjemah Opsi</string>
-    <string name="enable_translator">Aktifkan Penerjemah</string>
-    <string name="enable_translator_desc">Terjemahkan bidang yang dipilih sebelum mengirim ke Discord RPC</string>
-    <string name="context_info">Konteks (dipisahkan koma)</string>
-    <string name="translator_info_usage">Contoh Penggunaan: {lagu}, {artis}, {album}</string>
-    <string name="target_language">Bahasa Target</string>
-    <string name="select_language">Pilih Bahasa</string>
     <string name="close_dialog">Tutup</string>
-    <string name="select_dialog">Pilih</string>
     <string name="support_github">Bintang ArsipTune!</string>
     <!-- Update dialog -->
     <string name="new_update_available">Pembaruan baru tersedia</string>
@@ -574,29 +538,12 @@
     <string name="lyrics">Lirik</string>
     <string name="translation_success">Terjemahan disimpan</string>
     <string name="translation_failed">Terjemahan gagal</string>
-    <!-- Discord settings additions -->
-    <string name="discord_button_options">Opsi Tombol</string>
-    <string name="discord_image_options">Opsi Gambar</string>
     <string name="refresh">Segarkan</string>
-    <string name="description_refresh">Segarkan secara manual Kehadiran Kaya Discord</string>
-    <string name="discord_show_when_paused">Tampilkan RPC saat dijeda</string>
-    <string name="discord_show_when_paused_desc">Jika diaktifkan, Kehadiran Kaya akan tetap terlihat saat dijeda dengan ikon jeda. Jika dinonaktifkan, RPC akan hilang saat dijeda.</string>
-    <string name="discord_paused">Dijeda</string>
     <string name="show_small_image">Tampilkan gambar kecil</string>
-    <string name="description_show_small_image">Saat diaktifkan, gambar lingkaran kecil ditampilkan di pratinjau Kehadiran Kaya dan dikirim ke Discord jika tersedia</string>
-    <string name="logout_confirm_title">Konfirmasi logout</string>
-    <string name="logout_confirm_message">Apakah Anda yakin ingin keluar dari Discord?.</string>
-    <string name="logout_confirm_yes">Keluar</string>
-    <string name="logout_confirm_no">Batal</string>
     <!--Misc settings additions-->
     <string name="experiment_settings">Pengaturan Eksperimental</string>
-    <string name="show_discord_debug_ui">Tampilkan UI Debug</string>
-    <string name="enable_discord_debug_lines">Aktifkan baris pengaturan debug</string>
-    <string name="presence_manager_running">Manajer kehadiran: berjalan</string>
-    <string name="presence_manager_stopped">Pengelola kehadiran: dihentikan</string>
     <string name="filter_levels">Level filter</string>
     <string name="experimental_features">Fitur Eksperimental</string>
-    <string name="experimental_features_description">Opsi Discord lanjutan atau eksperimental (dipindahkan ke layar terpisah)</string>
     <string name="experimental_feature">Fitur Eksperimental</string>
     <string name="open">Terbuka</string>
     <string name="reset_to_default_levels">Setel ulang ke default</string>
@@ -622,18 +569,12 @@
     <string name="playback_speed_label">Kecepatan Pemutaran</string>
     <string name="state_label">Status</string>
     <string name="media_id_label">ID Media</string>
-    <string name="status_active">ACTIVE</string>
-    <string name="status_inactive">INACTIVE</string>
-    <string name="last_start">Last Start</string>
-    <string name="last_end">Last End</string>
     <string name="debug_logs">Debug Logs</string>
     <string name="log_level_verbose">Verbose</string>
     <string name="log_level_debug">Debug</string>
     <string name="log_level_info">Info</string>
     <string name="log_level_warning">Warning</string>
     <string name="log_level_error">Error</string>
-    <string name="filter_discord_only">Discord</string>
-    <string name="filter_all_logs">All</string>
     <string name="clear">Clear</string>
     <string name="logs_empty_message">Logs will appear here when available</string>
     <string name="real_time_playback_stats">Real-time playback statistics</string>
