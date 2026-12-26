@@ -24,6 +24,8 @@ data class ClientHello(
     val sessionKey: String,
     val clientId: String,
     val displayName: String,
+    /** Older versions leave the session when they get a message they don't know, so chat is only sent to those who say this. */
+    val supportsChat: Boolean = false,
 ) : TogetherMessage
 
 @Serializable
@@ -36,6 +38,7 @@ data class ServerWelcome(
     val role: ServerRole,
     val isPending: Boolean,
     val settings: TogetherRoomSettings,
+    val supportsChat: Boolean = false,
 ) : TogetherMessage
 
 @Serializable
@@ -150,6 +153,29 @@ data class BanParticipant(
     val sessionId: String,
     val participantId: String,
     val reason: String? = null,
+) : TogetherMessage
+
+/** Asks the server or the host to pass a message on to everyone in the session. */
+@Serializable
+@SerialName("chat_send")
+@Immutable
+data class ChatSend(
+    val sessionId: String,
+    val participantId: String,
+    val text: String,
+) : TogetherMessage
+
+/** A message for everyone in the session, also for the one who sent it. */
+@Serializable
+@SerialName("chat_message")
+@Immutable
+data class ChatMessage(
+    val sessionId: String,
+    val id: String,
+    val participantId: String,
+    val name: String,
+    val isHost: Boolean,
+    val text: String,
 ) : TogetherMessage
 
 @Serializable

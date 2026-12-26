@@ -34,6 +34,13 @@ sealed class Screens(
         route = "search"
     )
 
+    object Together : Screens(
+        titleId = R.string.together_tab,
+        iconIdInactive = R.drawable.multi_user,
+        iconIdActive = R.drawable.multi_user,
+        route = "together"
+    )
+
     object Library : Screens(
         titleId = R.string.filter_library,
         iconIdInactive = R.drawable.library_outlined,
@@ -57,6 +64,6 @@ sealed class Screens(
 
 
     companion object {
-        val MainScreens = listOf(Home, Stats, History, Library)
+        val MainScreens = listOf(Home, Together, Stats, History, Library)
     }
 }

@@ -69,6 +69,7 @@ data class RemoteConfig(
 /** Features that can be turned off for everyone when they break. The ids are shared with the server. */
 enum class RemoteFeature(val id: String) {
     ListenTogether("together"),
+    TogetherChat("chat"),
     OnlineLyrics("lyrics"),
     Snapchat("snapchat"),
     LiquidGlass("glass"),

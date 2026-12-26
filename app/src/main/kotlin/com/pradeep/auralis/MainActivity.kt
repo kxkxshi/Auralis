@@ -8,6 +8,7 @@
 
 package com.pradeep.auralis
 
+import com.pradeep.auralis.ui.screens.navigateToTab
 import androidx.compose.ui.layout.layout
 import com.pradeep.auralis.ui.screens.MainTabScreen
 import com.pradeep.auralis.ui.component.rememberMainTabsState
@@ -71,6 +72,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.core.content.ContextCompat
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -199,6 +201,7 @@ import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.FrostedWhileCovered
 import com.pradeep.auralis.ui.component.LiquidNavigationBar
+import com.pradeep.auralis.ui.component.TabBadge
 import com.pradeep.auralis.ui.component.LocalGlassBackdrop
 import com.pradeep.auralis.ui.component.recordBackdrop
 import com.pradeep.auralis.ui.component.rememberGlassBackdrop
@@ -660,9 +663,16 @@ class MainActivity : ComponentActivity() {
                         }
 
 
+                    val chat = playerConnection?.service?.togetherChat?.state?.collectAsState()
+                    val isChatOn by remember { RemoteSettings.isOnFlow(RemoteFeature.TogetherChat) }
+                        .collectAsState(initial = true)
+                    val unreadMessages = chat?.value?.unread?.takeIf { isChatOn } ?: 0
+                    val tabBadges = remember(unreadMessages) { mapOf(Screens.Together.route to unreadMessages) }
+
                     val topLevelScreens =
                         listOf(
                             Screens.Home.route,
+                            Screens.Together.route,
                             Screens.Stats.route,
                             Screens.History.route,
                             Screens.Library.route,
@@ -1011,12 +1021,14 @@ class MainActivity : ComponentActivity() {
                                             NavigationRailItem(
                                                 selected = isSelected,
                                                 icon = {
-                                                    Icon(
-                                                        painter = painterResource(
-                                                            id = if (isSelected) screen.iconIdActive else screen.iconIdInactive
-                                                        ),
-                                                        contentDescription = stringResource(screen.titleId),
-                                                    )
+                                                    BadgedBox(badge = { TabBadge(tabBadges[screen.route]) }) {
+                                                        Icon(
+                                                            painter = painterResource(
+                                                                id = if (isSelected) screen.iconIdActive else screen.iconIdInactive
+                                                            ),
+                                                            contentDescription = stringResource(screen.titleId),
+                                                        )
+                                                    }
                                                 },
                                                 label = {
                                                     if (!slimNav) {
@@ -1065,6 +1077,7 @@ class MainActivity : ComponentActivity() {
                                             if (shouldShowTopBar) {
                                                 val isTransparentTopBarScreen = navBackStackEntry?.destination?.route in listOf(
                                                     Screens.Home.route,
+                                                    Screens.Together.route,
                                                     Screens.Library.route,
                                                     Screens.History.route,
                                                     Screens.Stats.route
@@ -1377,6 +1390,7 @@ class MainActivity : ComponentActivity() {
                                                             .height(navVisibleHeight),
                                                         items = navigationItems,
                                                         currentRoute = currentRoute,
+                                                        badges = tabBadges,
                                                         showLabels = !slimNav,
                                                         onTabSelected = { screen ->
                                                             val isSelected = navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
@@ -1553,7 +1567,7 @@ class MainActivity : ComponentActivity() {
         val isOnlineJoin = isAppLink && authority == "join"
         if (isOnlineJoin || (isAppLink && authority == "together")) {
             // The Listen Together screen shows whether joining worked or needs the host's approval.
-            if (isOnlineJoin) navController.navigate("settings/music_together") { launchSingleTop = true }
+            if (isOnlineJoin) navController.navigateToTab(Screens.Together)
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()

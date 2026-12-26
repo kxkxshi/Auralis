@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -89,6 +90,15 @@ import com.pradeep.auralis.ui.utils.ShowMediaInfo
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 
+/** Opens a main tab from anywhere, the same way as the bar does. */
+fun NavController.navigateToTab(screen: Screens) {
+    navigate(screen.route) {
+        popUpTo(graph.startDestinationId) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 /** The screen behind each main tab. The nav graph only holds a slot for it, see [MainTabsState]. */
 @Composable
 fun MainTabScreen(
@@ -97,6 +107,7 @@ fun MainTabScreen(
 ) {
     when (route) {
         Screens.Home.route -> HomeScreen(navController)
+        Screens.Together.route -> MusicTogetherScreen(navController)
         Screens.Stats.route -> StatsScreen(navController)
         Screens.History.route -> HistoryScreen(navController)
         Screens.Library.route -> LibraryScreen(navController)
@@ -335,9 +346,6 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/integration") {
         IntegrationScreen(navController, scrollBehavior)
-    }
-    composable("settings/music_together") {
-        MusicTogetherScreen(navController, scrollBehavior)
     }
     composable("settings/lastfm") {
         LastFMSettings(navController, scrollBehavior)

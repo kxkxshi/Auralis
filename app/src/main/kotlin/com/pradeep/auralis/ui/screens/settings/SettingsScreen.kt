@@ -6,6 +6,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.screens.navigateToTab
+import com.pradeep.auralis.ui.screens.Screens
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -325,7 +327,7 @@ fun SettingsScreen(
         SettingsIntegrationAction(
             icon = painterResource(R.drawable.fire),
             label = stringResource(R.string.music_together),
-            onClick = { navController.navigate("settings/music_together") },
+            onClick = { navController.navigateToTab(Screens.Together) },
             accentColor = MaterialTheme.colorScheme.tertiary,
         ),
     )
@@ -636,7 +638,7 @@ fun SettingsScreen(
                     "join",
                     "host",
                 ),
-                onClick = { navController.navigate("settings/music_together") },
+                onClick = { navController.navigateToTab(Screens.Together) },
             ),
         )
     }

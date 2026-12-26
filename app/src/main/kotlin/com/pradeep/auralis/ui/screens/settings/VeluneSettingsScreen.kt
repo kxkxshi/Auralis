@@ -5,6 +5,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.screens.navigateToTab
+import com.pradeep.auralis.ui.screens.Screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -144,7 +146,7 @@ fun VeluneSettingsScreen(
                 SettingsItemScreenshotStyle(
                     icon = painterResource(R.drawable.multi_user),
                     title = "Listen Together",
-                    onClick = { navController.navigate("settings/music_together") }
+                    onClick = { navController.navigateToTab(Screens.Together) }
                 )
             }
 

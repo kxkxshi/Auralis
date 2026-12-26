@@ -399,6 +399,9 @@ class MusicService :
     val togetherSessionState = MutableStateFlow<com.pradeep.auralis.together.TogetherSessionState>(
         com.pradeep.auralis.together.TogetherSessionState.Idle,
     )
+    val togetherChat = com.pradeep.auralis.together.TogetherChat()
+    // A little below the server's limit, so that nothing gets lost there.
+    private val togetherChatLimiter = com.pradeep.auralis.together.ChatRateLimiter(maximum = 8)
     private var togetherServer: com.pradeep.auralis.together.TogetherServer? = null
     private var togetherOnlineHost: com.pradeep.auralis.together.TogetherOnlineHost? = null
     private var togetherClient: com.pradeep.auralis.together.TogetherClient? = null
@@ -1957,10 +1960,13 @@ class MusicService :
                 )
 
             server.onEvent = { event ->
-                ioScope.launch(SilentHandler) {
-                    handleTogetherHostEvent(event) { server.currentSettings() }
+                if (!handleTogetherChatEvent(sessionId, event)) {
+                    ioScope.launch(SilentHandler) {
+                        handleTogetherHostEvent(event) { server.currentSettings() }
+                    }
                 }
             }
+            togetherChat.start(sessionId = sessionId, selfParticipantId = togetherHostId)
 
             server.start(port)
             togetherServer = server
@@ -2081,8 +2087,10 @@ class MusicService :
                 )
 
             onlineHost.onEvent = { event ->
-                ioScope.launch(SilentHandler) {
-                    handleTogetherHostEvent(event) { onlineHost.currentSettings() }
+                if (!handleTogetherChatEvent(created.sessionId, event)) {
+                    ioScope.launch(SilentHandler) {
+                        handleTogetherHostEvent(event) { onlineHost.currentSettings() }
+                    }
                 }
             }
 
@@ -2233,11 +2241,16 @@ class MusicService :
                                 }
                             }
                             startTogetherHeartbeat(joinInfo.sessionId, client)
+                            if (event.welcome.supportsChat) {
+                                togetherChat.start(joinInfo.sessionId, event.welcome.participantId)
+                            }
                         }
 
                         is com.pradeep.auralis.together.TogetherClientEvent.RoomState -> {
                             applyRemoteRoomState(event.state)
                         }
+
+                        is com.pradeep.auralis.together.TogetherClientEvent.Chat -> togetherChat.add(event.message)
 
                         is com.pradeep.auralis.together.TogetherClientEvent.JoinDecision -> {
                             if (!event.decision.approved) {
@@ -2451,11 +2464,16 @@ class MusicService :
                                     }
                                 }
                                 startTogetherHeartbeat(resolved.sessionId, client)
+                                if (event.welcome.supportsChat) {
+                                    togetherChat.start(resolved.sessionId, event.welcome.participantId)
+                                }
                             }
 
                             is com.pradeep.auralis.together.TogetherClientEvent.RoomState -> {
                                 applyRemoteRoomState(event.state)
                             }
+
+                            is com.pradeep.auralis.together.TogetherClientEvent.Chat -> togetherChat.add(event.message)
 
                             is com.pradeep.auralis.together.TogetherClientEvent.JoinDecision -> {
                                 if (!event.decision.approved) {
@@ -2602,6 +2620,38 @@ class MusicService :
             server?.approveParticipant(participantId, approved)
             onlineHost?.approveParticipant(participantId, approved)
         }
+    }
+
+    /** Returns false when the message can't be sent. It shows up in the chat once it has arrived. */
+    fun sendTogetherChat(text: String): Boolean {
+        val chatText = com.pradeep.auralis.together.chatTextOrNull(text) ?: return false
+        val sessionId = togetherChat.state.value.sessionId ?: return false
+        if (!togetherChatLimiter.tryAcquire(android.os.SystemClock.elapsedRealtime())) {
+            showTogetherNotice(getString(R.string.together_chat_too_fast), key = "CHAT_TOO_FAST")
+            return false
+        }
+        val server = togetherServer
+        val onlineHost = togetherOnlineHost
+        togetherClient?.sendChat(sessionId, chatText)
+        ioScope.launch(SilentHandler) {
+            server?.sendChat(togetherHostId, chatText)
+            onlineHost?.sendChat(chatText)
+        }
+        return true
+    }
+
+    /** Handled right away and not in a coroutine, so that messages stay in order. */
+    private fun handleTogetherChatEvent(
+        sessionId: String,
+        event: com.pradeep.auralis.together.TogetherServerEvent,
+    ): Boolean {
+        when (event) {
+            is com.pradeep.auralis.together.TogetherServerEvent.ChatStarted ->
+                togetherChat.start(sessionId, event.selfParticipantId)
+            is com.pradeep.auralis.together.TogetherServerEvent.Chat -> togetherChat.add(event.message)
+            else -> return false
+        }
+        return true
     }
 
     fun kickTogetherParticipant(participantId: String, reason: String? = null) {
@@ -2963,6 +3013,8 @@ class MusicService :
     }
 
     private suspend fun stopTogetherInternal() {
+        togetherChat.clear()
+
         togetherBroadcastJob?.cancel()
         togetherBroadcastJob = null
 

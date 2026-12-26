@@ -740,4 +740,18 @@
     <string name="token_copied">Token copied to clipboard</string>
     <string name="no_visitor_data">No visitor data available. Tokens cannot be generated.</string>
     <string name="extracting_from_url">Extracting tokens from URL…</string>
+
+    <!-- Listen Together tab and chat -->
+    <string name="together_tab">Together</string>
+    <string name="listen_together">Listen Together</string>
+    <string name="together_chat">Chat</string>
+    <string name="together_chat_empty">Say hi to everyone in the session. Messages are gone when it ends.</string>
+    <string name="together_chat_hint">Message</string>
+    <string name="together_chat_send">Send</string>
+    <string name="together_chat_you">You</string>
+    <string name="together_chat_too_fast">You\'re sending messages too fast. Wait a few seconds.</string>
+    <plurals name="together_chat_unread">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
 </resources>
