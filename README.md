@@ -6,8 +6,8 @@
   <p>An open-source Android music experience for discovery, lyrics, your library, and listening together.</p>
 
   <p>
-    <a href="https://github.com/kxkxshi/Auralis/releases">
-      <img src="https://img.shields.io/badge/GET%20THE%20APP-Releases-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get Auralis from GitHub Releases">
+    <a href="https://auralisplay.me">
+      <img src="https://img.shields.io/badge/GET%20THE%20APP-auralisplay.me-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get Auralis from auralisplay.me">
     </a>
     <a href="https://github.com/kxkxshi/Auralis/issues">
       <img src="https://img.shields.io/badge/FEEDBACK-Open%20an%20issue-20232A?style=for-the-badge&logo=github" alt="Give feedback">
@@ -34,47 +34,60 @@ Auralis brings music discovery and playback together with a personal library, sy
   <img src="screenshots/Now%20Playing.png" width="260" alt="Auralis Now Playing screen">
   &nbsp;&nbsp;
   <img src="screenshots/Lyrics.png" width="260" alt="Synchronized lyrics in Auralis">
+  &nbsp;&nbsp;
+  <img src="server/site/shots/lyric-card.webp" width="260" alt="A lyric card made in Auralis">
 </div>
 
 ## Made for the moments around the music
 
 | Discover | Listen | Keep close | Share the moment |
 | --- | --- | --- | --- |
-| Explore music, recommendations, and playlists. | Enjoy background playback and a full-featured player. | Organize your library, downloads, history, and stats. | Join a Listen Together session with friends. |
+| Explore music, recommendations, and playlists. | Enjoy background playback and a full-featured player. | Organize your library, downloads, history, and stats. | Listen and chat with friends, or send a lyric card. |
+
+### New in 1.3
+
+- **Listen Together has its own tab**, with a chat for everyone in the session.
+- **Song of the Day and Auralis Picks** on the home screen.
+- **Bring your Spotify playlists** by importing the file Spotify sends you when you request your account data. You don't sign in to Spotify inside Auralis.
+- **Your last song stays**, even when you come back days later.
+- **Better search and queue**, with all search results shown and fewer remixes after an original song.
+- **Send feedback** straight from Settings.
+
+Discord support was removed in this version.
 
 ### A few highlights
 
-- **Lyrics in sync** — follow along while a track plays.
-- **Your listening history** — revisit recent plays and see listening stats.
-- **A library that feels like yours** — manage playlists, liked tracks, downloads, and cached music.
-- **Listen Together** — host or join a shared session. LAN sessions work on the same network; sessions over the internet require the companion server to be deployed. See the [server setup guide](server/README.md).
-- **A modern Android interface** — built with Jetpack Compose and Material 3.
+- **Lyrics in sync**: follow along while a track plays.
+- **Listen Together**: host or join a session with a code or link. Friends can be on the same Wi-Fi or anywhere with internet. The first online connection can take up to a minute.
+- **Song and lyric cards**: pick a theme, add up to five lines, and share the card to Snapchat or as a picture.
+- **Your listening history**: revisit recent plays and see listening stats.
+- **A library that feels like yours**: manage playlists, liked tracks, downloads, and cached music.
+- **A liquid glass look**: with special themes for days like Christmas and New Year.
 
 ## Get Auralis
 
-Download APKs from [GitHub Releases](https://github.com/kxkxshi/Auralis/releases). If the Releases page has no published build, there is no official GitHub APK available yet.
+Download the latest version from **[auralisplay.me](https://auralisplay.me)** or [GitHub Releases](https://github.com/kxkxshi/Auralis/releases/latest). Auralis needs Android 8.0 or newer. The app tells you when a new version is out.
 
 To install a release APK:
 
-1. Download the APK for your device from the release page.
+1. Download the APK.
 2. Open it on Android and allow your browser or file manager to install apps if prompted.
 3. Confirm installation and launch Auralis.
 
-Only install APKs from sources you trust. To receive future updates as an in-place install, each release must use the same application ID and signing key.
-
-### Announcing an update
-
-The app reads [`update.json`](update.json) from the `main` branch each time it opens. If `versionCode` there is higher than the installed app's, it shows an "Update available" pop-up whose Download button opens `downloadUrl`.
-
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
-2. Run the **Release APK** workflow from the Actions tab. It builds the signed `Auralis.apk` and saves it as a draft release. Test it, then publish the release. The [download page](https://auralisplay.me) always serves the newest one.
-3. Last, set the same `versionCode` and `versionName` in `update.json` (optionally with `notes`) and push to `main`.
-
-The workflow needs four repository secrets: `KEYSTORE_BASE64` (the keystore file, base64-encoded), `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a private backup of the keystore: without it, nobody can update an installed copy.
+Only install APKs from sources you trust.
 
 ## Privacy
 
-Auralis has no ads. It shares anonymous usage stats: when a phone uses the app, its app version, and how long it has listened in total. A phone is only known by a random number. Your name, account, location and what you play are never included. The app says so under **Settings > Privacy**. The [server guide](server/README.md#usage-stats-and-admin-page) explains how it works.
+Auralis has no ads. It shares anonymous usage stats: when a phone uses the app, its app version, and how long it has listened in total. A phone is only known by a random number. These stats never include your name, account, location or what you play, and they can't be switched off. The app says so under **Settings > Privacy**.
+
+A few other things are sent to the Auralis server:
+
+- **Crash reports**: after a crash, the app sends the error, the app version, the Android version and the phone model. Web and email addresses are taken out first.
+- **Feedback and wishes**: what you write in reply to an announcement or under **Settings > Send feedback**, with the name you choose to give. Feedback also includes the app version and the phone model.
+- **Online Listen Together sessions**: your display name, the shared songs and the chat pass through the server. Sessions are only held in memory, and chat messages are not kept.
+- **Snapchat cards**: the picture is kept for one hour, and anyone with its link can open it.
+
+The [server guide](server/README.md#usage-stats-and-admin-page) explains how the stats work.
 
 ## For developers
 
@@ -89,10 +102,23 @@ Auralis is an Android project written in Kotlin. The app uses Jetpack Compose, M
 
 Open the repository in Android Studio and use the `app` module. ABI build variants are configured for universal, ARM, and x86 devices.
 
+The server for Listen Together, the website and the admin page is in [`server`](server/README.md).
+
+### Announcing an update
+
+The app reads [`update.json`](update.json) from the `main` branch each time it opens. If `versionCode` there is higher than the installed app's, it shows an "Update available" pop-up whose Download button opens `downloadUrl`.
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
+2. Run the **Release APK** workflow from the Actions tab. It builds the signed `Auralis.apk` and saves it as a draft release. Test it, then publish the release. The [download page](https://auralisplay.me) always serves the newest one.
+3. Last, set the same `versionCode` and `versionName` in `update.json` (optionally with `notes`) and push to `main`.
+
+The workflow needs four repository secrets: `KEYSTORE_BASE64` (the keystore file, base64-encoded), `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a private backup of the keystore: without it, nobody can update an installed copy.
+
 ## Contributing
 
 Ideas, bug reports, and pull requests are welcome:
 
+- In the app, use **Settings > Send feedback**
 - [Report a bug or request a feature](https://github.com/kxkxshi/Auralis/issues)
 - [Browse the source](https://github.com/kxkxshi/Auralis)
 
