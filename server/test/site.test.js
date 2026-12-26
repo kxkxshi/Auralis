@@ -47,7 +47,16 @@ test("the logo is served as a picture", async () => {
   }
 });
 
-test("the fonts of the admin page are served", async () => {
+test("everything the pages load from the website is served", async () => {
+  for (const page of ["/", "/song/", "/join/ABCDE23456"]) {
+    const html = await (await fetch(baseUrl + page)).text();
+    const files = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((match) => match[1]);
+    assert.ok(files.includes("/site.css"), page);
+    for (const file of files) assert.equal((await fetch(baseUrl + file)).status, 200, file);
+  }
+});
+
+test("the fonts of the website and the admin page are served", async () => {
   for (const weight of [400, 600]) {
     const response = await fetch(`${baseUrl}/fonts/poppins-${weight}.woff2`);
     assert.equal(response.status, 200);
