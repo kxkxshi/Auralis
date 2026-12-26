@@ -791,7 +791,6 @@
 
     <!-- Feedback and crash reports -->
     <string name="feedback">Send feedback</string>
-    <string name="feedback_desc">Share an idea or report a problem</string>
     <string name="feedback_intro">Pradeep reads every message. Your phone\'s model and app version are sent along, to help find problems.</string>
     <string name="feedback_idea">Idea</string>
     <string name="feedback_problem">Problem</string>
