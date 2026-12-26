@@ -66,6 +66,7 @@ import com.pradeep.auralis.ui.screens.playlist.OnlinePlaylistScreen
 import com.pradeep.auralis.ui.screens.playlist.TopPlaylistScreen
 import com.pradeep.auralis.ui.screens.playlist.CachePlaylistScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchResult
+import com.pradeep.auralis.ui.screens.settings.FeedbackScreen
 import com.pradeep.auralis.ui.screens.settings.AboutScreen
 import com.pradeep.auralis.ui.screens.settings.AppearanceSettings
 import com.pradeep.auralis.ui.screens.settings.CustomizeBackground
@@ -347,6 +348,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/spotify_import") {
         SpotifyImportScreen(navController)
+    }
+    composable("settings/feedback") {
+        FeedbackScreen(navController)
     }
     composable("settings/integration") {
         IntegrationScreen(navController, scrollBehavior)

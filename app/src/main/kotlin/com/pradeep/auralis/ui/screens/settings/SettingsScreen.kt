@@ -540,6 +540,17 @@ fun SettingsScreen(
 
                     add(
                         PremiumSettingsItem(
+                            icon = painterResource(R.drawable.chat),
+                            title = stringResource(R.string.feedback),
+                            subtitle = stringResource(R.string.feedback_desc),
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            keywords = listOf("feedback", "idea", "problem", "bug", "report", "contact"),
+                            onClick = { navController.navigate("settings/feedback") },
+                        ),
+                    )
+
+                    add(
+                        PremiumSettingsItem(
                             icon = painterResource(R.drawable.info),
                             title = stringResource(R.string.about),
                             subtitle = stringResource(R.string.app_name),

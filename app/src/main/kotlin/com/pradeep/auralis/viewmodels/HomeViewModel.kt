@@ -8,6 +8,9 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.models.HomeHighlights
+import com.pradeep.auralis.utils.RemoteSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -59,6 +62,20 @@ class HomeViewModel @Inject constructor(
     private val quickPicksEnum = context.dataStore.data.map {
         it[QuickPicksKey].toEnum(QuickPicks.QUICK_PICKS)
     }.distinctUntilChanged()
+
+    /** The songs from the admin page. They show right away, and again when YouTube has filled in the details. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val highlights = RemoteSettings.config
+        .map { it.songOfDay to it.picks }
+        .distinctUntilChanged()
+        .transformLatest { (songOfDay, picks) ->
+            val known = HomeHighlights(songOfDay, picks)
+            emit(known)
+            val ids = known.songIds
+            if (ids.isEmpty()) return@transformLatest
+            YouTube.queue(ids).onSuccess { songs -> emit(known.withDetails(songs)) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeHighlights())
 
     val quickPicks = MutableStateFlow<List<Song>?>(null)
     val forgottenFavorites = MutableStateFlow<List<Song>?>(null)

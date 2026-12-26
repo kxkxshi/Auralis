@@ -782,4 +782,25 @@
         <item quantity="one">%d song wasn\'t found</item>
         <item quantity="other">%d songs weren\'t found</item>
     </plurals>
+
+    <!-- Home screen: songs and messages from the admin page -->
+    <string name="song_of_day">Song of the Day</string>
+    <string name="picks">Pradeep\'s Picks</string>
+    <string name="maintenance_title">We\'re fixing something</string>
+    <string name="update_required">Please update to keep using Auralis.</string>
+
+    <!-- Feedback and crash reports -->
+    <string name="feedback">Send feedback</string>
+    <string name="feedback_desc">Share an idea or report a problem</string>
+    <string name="feedback_intro">Pradeep reads every message. Your phone\'s model and app version are sent along, to help find problems.</string>
+    <string name="feedback_idea">Idea</string>
+    <string name="feedback_problem">Problem</string>
+    <string name="feedback_idea_text">What would you like Auralis to do?</string>
+    <string name="feedback_problem_text">What went wrong, and what were you doing?</string>
+    <string name="feedback_sent">Sent. Thank you for helping Auralis get better!</string>
+    <string name="feedback_again">Send another</string>
+    <string name="feedback_failed">Your message couldn\'t be sent. Please try again.</string>
+    <string name="crash_report_sent">Auralis reports this by itself, so that it can be fixed. The report has no name or account in it.</string>
+    <string name="crash_reports">Crash reports</string>
+    <string name="crash_reports_desc">When Auralis crashes, it sends what went wrong, your phone\'s model and your Android and app version. Web and email addresses are removed first.</string>
 </resources>

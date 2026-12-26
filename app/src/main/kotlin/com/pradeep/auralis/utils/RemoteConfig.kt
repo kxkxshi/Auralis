@@ -29,6 +29,11 @@ data class RemoteConfig(
     val announcement: Announcement? = null,
     val disabledFeatures: Set<String> = emptySet(),
     val theme: Theme? = null,
+    val songOfDay: SongOfDay? = null,
+    val picks: List<Pick> = emptyList(),
+    val maintenance: Maintenance? = null,
+    val update: UpdateSettings? = null,
+    val requiredVersion: RequiredVersion? = null,
 ) {
     /** Shown once per [id], and not after [expiresAtMs]. With [wishes], people can answer with a wish. */
     @Serializable
@@ -50,6 +55,52 @@ data class RemoteConfig(
         val effect: String = "",
         val expiresAtMs: Long,
     )
+
+    /** The [title] and [artist] are empty when the server couldn't look the song up. */
+    @Serializable
+    data class SongOfDay(
+        val id: String,
+        val title: String = "",
+        val artist: String = "",
+        val note: String = "",
+        val expiresAtMs: Long,
+    )
+
+    @Serializable
+    data class Pick(val id: String, val title: String = "", val artist: String = "")
+
+    /** Shown instead of errors until [expiresAtMs]. */
+    @Serializable
+    data class Maintenance(val text: String, val expiresAtMs: Long)
+
+    /** How to offer the version with [versionCode]. Empty [notes] leave the version's own. */
+    @Serializable
+    data class UpdateSettings(
+        val versionCode: Int,
+        val notes: String = "",
+        val showFromMs: Long = 0,
+        val hidden: Boolean = false,
+    )
+
+    /** People with an older version have to update. */
+    @Serializable
+    data class RequiredVersion(val versionCode: Int)
+
+    fun songOfDayAt(nowMs: Long): SongOfDay? = songOfDay?.takeIf { it.expiresAtMs > nowMs }
+
+    fun maintenanceAt(nowMs: Long): Maintenance? = maintenance?.takeIf { it.expiresAtMs > nowMs }
+
+    /** Returns null when [latest] shouldn't be offered on this phone, or not yet. */
+    fun offerFor(latest: AppUpdate, installedVersionCode: Int, nowMs: Long): UpdateOffer? {
+        if (!latest.shouldOffer(installedVersionCode)) return null
+        val isRequired = requiredVersion != null && installedVersionCode < requiredVersion.versionCode
+        val settings = update?.takeIf { it.versionCode == latest.versionCode }
+        if (!isRequired && settings != null && (settings.hidden || settings.showFromMs > nowMs)) return null
+        return UpdateOffer(
+            update = settings?.notes?.takeIf { it.isNotBlank() }?.let { latest.copy(notes = it) } ?: latest,
+            isRequired = isRequired,
+        )
+    }
 
     fun themeAt(nowMs: Long): Theme? = theme?.takeIf { it.expiresAtMs > nowMs }
 

@@ -62,9 +62,15 @@ internal class CheckInPlan {
     }
 }
 
+/** The ids are shared with the server's `feedback.js`. */
+enum class FeedbackKind(val id: String) {
+    Idea("idea"),
+    Problem("problem"),
+}
+
 /**
  * Tells the server that a phone is using the app, which version, and how long it has listened, but
- * not to what. It also passes on wishes that people send from an announcement.
+ * not to what. It also passes on wishes and feedback that people send.
  */
 object UsageStats {
     private const val CONNECT_TIMEOUT_MS = 15_000
@@ -100,15 +106,33 @@ object UsageStats {
 
     /** Returns whether the wish arrived. */
     suspend fun sendWish(context: Context, name: String, text: String): Boolean = withContext(Dispatchers.IO) {
-        val state = update(context) { it } ?: return@withContext false
+        val id = phoneId(context) ?: return@withContext false
         val wish = buildJsonObject {
             // Only used to count how many wishes a phone sends in a day.
-            put("id", state.id)
+            put("id", id)
             put("name", name.trim())
             put("text", text.trim())
         }
         post("/v1/wish", wish.toString()) != null
     }
+
+    /** Returns whether the feedback arrived. */
+    suspend fun sendFeedback(context: Context, kind: FeedbackKind, name: String, text: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val id = phoneId(context) ?: return@withContext false
+            val feedback = buildJsonObject {
+                // Only used to count how many messages a phone sends in a day.
+                put("id", id)
+                put("kind", kind.id)
+                put("name", name.trim())
+                put("text", text.trim())
+                put("version", BuildConfig.VERSION_NAME)
+                put("model", phoneModel())
+            }
+            post("/v1/feedback", feedback.toString()) != null
+        }
+
+    internal suspend fun phoneId(context: Context): String? = update(context) { it }?.id
 
     /** Returns null when the phone's storage can't be used. */
     private suspend fun update(context: Context, change: (UsageState) -> UsageState): UsageState? =
@@ -129,7 +153,7 @@ object UsageStats {
         runCatching { Json.decodeFromString(UsageState.serializer(), text) }.getOrNull()
 
     /** Returns the server's answer, or null when it didn't accept the message. */
-    private fun post(path: String, body: String): String? =
+    internal fun post(path: String, body: String): String? =
         try {
             val connection = URL("${TogetherOnlineEndpoint.HTTP_URL}$path").openConnection() as HttpURLConnection
             try {

@@ -240,6 +240,7 @@ import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
 import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.CrashReports
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.SyncUtils
 import com.pradeep.auralis.utils.UsageStats
@@ -341,6 +342,7 @@ class MainActivity : ComponentActivity() {
             )
         playPendingDeepLinkSongIfReady()
         RemoteSettings.refresh(applicationContext)
+        CrashReports.send(applicationContext)
     }
 
     private fun safeUnbindMusicService() {

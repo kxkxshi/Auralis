@@ -31,6 +31,7 @@ import com.pradeep.auralis.ui.theme.ThemeSeedPalette
 import com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.PreferenceStore
+import com.pradeep.auralis.utils.CrashReports
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.reportException
@@ -204,6 +205,7 @@ class App : Application(), SingletonImageLoader.Factory {
                     val pw = PrintWriter(sw)
                     throwable.printStackTrace(pw)
                     val stack = sw.toString()
+                    runCatching { CrashReports.save(this@App, stack) }
 
                     val intent = Intent(this@App, DebugActivity::class.java).apply {
                         putExtra(DebugActivity.EXTRA_STACK_TRACE, stack)
