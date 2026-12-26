@@ -4,11 +4,22 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const http = require("node:http");
 const { after, before, beforeEach, test } = require("node:test");
+const WebSocket = require("ws");
 const { createAdmin } = require("../admin");
 const { createTogetherServer } = require("../index");
 
 const PASSWORD = "correct horse";
 const TOKEN = "database-token";
+
+const NORMAL_CONFIG = {
+  announcement: null, disabledFeatures: [], theme: null, songOfDay: null, picks: [], maintenance: null, update: null, requiredVersion: null,
+};
+const SONGS = {
+  first: { id: "aaaaaaaaaaa", title: "First & best", artist: "Someone" },
+  second: { id: "bbbbbbbbbbb", title: "Second", artist: "Someone" },
+  third: { id: "ccccccccccc", title: "", artist: "" },
+};
+const LATEST = { versionCode: 4, versionName: "1.3", notes: "Something new" };
 
 const servers = [];
 const values = new Map();
@@ -48,6 +59,9 @@ const COMMANDS = {
     return total;
   },
   HGETALL: (key) => [...entryOf(key)].flatMap(([field, value]) => [field, String(value)]),
+  HGET: (key, field) => entryOf(key).get(field) ?? null,
+  HLEN: (key) => entryOf(key).size,
+  HDEL: (key, field) => Number(entryOf(key).delete(field)),
   SET: (key, value) => entryOf(key).set("value", value) && "OK",
   GET: (key) => entryOf(key).get("value") ?? null,
   LPUSH: (key, value) => values.set(key, new Map([[value, 0], ...entryOf(key)])) && 1,
@@ -70,7 +84,13 @@ const database = http.createServer(async (request, response) => {
 });
 
 async function start(options) {
-  const admin = createAdmin({ now: () => clock, downloads: async () => ({ counted: 5, total: 18 }), ...options });
+  const admin = createAdmin({
+    now: () => clock,
+    downloads: async () => ({ counted: 5, total: 18 }),
+    latestVersion: async () => LATEST,
+    findSong: async (link) => SONGS[link] ?? null,
+    ...options,
+  });
   const service = createTogetherServer({ admin });
   await new Promise((resolve) => service.httpServer.listen(0, "127.0.0.1", resolve));
   servers.push({ admin, close: () => service.close() });
@@ -206,7 +226,7 @@ test("without its settings the server says so and keeps running", async () => {
   const wrongToken = await start({ database: { url: databaseUrl, token: "old" }, password: PASSWORD });
     assert.equal((await fetch(`${wrongToken}/v1/config`)).status, 503);
   assert.equal((await fetch(`${wrongToken}/health`)).status, 200);
-  assert.deepEqual(await readConfig(unset), { announcement: null, disabledFeatures: [], theme: null });
+  assert.deepEqual(await readConfig(unset), NORMAL_CONFIG);
 });
 
 test("an announcement reaches phones until it is removed or runs out", async () => {
@@ -262,7 +282,7 @@ test("changes need the password, a current sign-in and the page itself", async (
   }
   clock += 31 * 24 * 60 * 60 * 1000;
   assert.equal(await post(baseUrl, ...actions[0], { cookie }), 401);
-  assert.deepEqual(await readConfig(baseUrl), { announcement: null, disabledFeatures: [], theme: null });
+  assert.deepEqual(await readConfig(baseUrl), NORMAL_CONFIG);
 });
 
 test("the page counts the versions in use", async () => {
@@ -386,4 +406,181 @@ test("wishes arrive while an announcement asks for them", async () => {
   assert.equal(await post(baseUrl, "/admin/wish/remove", { id }, {}), 401);
   assert.equal(await post(baseUrl, "/admin/wish/remove", { id }, { cookie }), 303);
   assert.ok((await readPage(baseUrl)).includes("Wishes (3)"));
+});
+
+const sendJson = (baseUrl, path, value) =>
+  fetch(baseUrl + path, { method: "POST", body: JSON.stringify(value) }).then((response) => response.status);
+
+test("the song of the day stays until the end of its last day in India", async () => {
+  const baseUrl = await startReady();
+  const headers = { cookie: await cookieFor(baseUrl) };
+  assert.equal(await post(baseUrl, "/admin/song", { link: "nothing", lastDay: "2026-12-23" }, headers), 400);
+  assert.equal(await post(baseUrl, "/admin/song", { link: "first", lastDay: "2026-12-22" }, headers), 400);
+  assert.equal(await post(baseUrl, "/admin/song", { link: "first", note: "x".repeat(121), lastDay: "2026-12-23" }, headers), 400);
+  assert.equal(await post(baseUrl, "/admin/song", { link: "first", note: " Play it loud ", lastDay: "2026-12-23" }, headers), 303);
+  assert.deepEqual((await readConfig(baseUrl)).songOfDay, {
+    ...SONGS.first, note: "Play it loud", expiresAtMs: Date.parse("2026-12-24T00:00:00+05:30"),
+  });
+  assert.ok((await readPage(baseUrl)).includes("First &#38; best by Someone"));
+  clock = Date.parse("2026-12-24T00:00:00+05:30");
+  assert.equal((await readConfig(baseUrl)).songOfDay, null);
+});
+
+test("picks can be added, moved and removed", async () => {
+  const baseUrl = await startReady();
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const picks = async () => (await readConfig(baseUrl)).picks.map((song) => song.id[0]).join("");
+  assert.equal(await post(baseUrl, "/admin/picks", { links: "first\r\nnothing" }, headers), 400);
+  assert.equal(await post(baseUrl, "/admin/picks", { links: " " }, headers), 400);
+  assert.equal(await picks(), "");
+  assert.equal(await post(baseUrl, "/admin/picks", { links: "first\r\nsecond\r\n" }, headers), 303);
+  assert.equal(await post(baseUrl, "/admin/picks", { links: "second third" }, headers), 303);
+  assert.equal(await picks(), "abc");
+  assert.equal(await post(baseUrl, "/admin/picks/up", { id: SONGS.third.id }, headers), 303);
+  assert.equal(await post(baseUrl, "/admin/picks/up", { id: SONGS.first.id }, headers), 303);
+  assert.equal(await picks(), "acb");
+  assert.equal(await post(baseUrl, "/admin/picks/remove", { id: SONGS.first.id }, headers), 303);
+  assert.equal(await picks(), "cb");
+});
+
+test("the list of picks can't grow without end", async () => {
+  const baseUrl = await start({
+    database: { url: databaseUrl, token: TOKEN },
+    password: PASSWORD,
+    findSong: async (link) => ({ id: link, title: link, artist: "" }),
+  });
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const links = Array.from({ length: 50 }, (_, i) => `song${i}`);
+  assert.equal(await post(baseUrl, "/admin/picks", { links: links.join("\n") }, headers), 303);
+  assert.equal(await post(baseUrl, "/admin/picks", { links: "another" }, headers), 400);
+  assert.equal((await readConfig(baseUrl)).picks.length, 50);
+});
+
+test("a maintenance message goes away by itself or with the button", async () => {
+  const baseUrl = await startReady();
+  const headers = { cookie: await cookieFor(baseUrl) };
+  assert.equal(await post(baseUrl, "/admin/maintenance", { text: " ", hours: 1 }, headers), 400);
+  assert.equal(await post(baseUrl, "/admin/maintenance", { text: "We're fixing something", hours: 1 }, headers), 303);
+  assert.equal((await readConfig(baseUrl)).maintenance.text, "We're fixing something");
+  clock += 60 * 60 * 1000;
+  assert.equal((await readConfig(baseUrl)).maintenance, null);
+  assert.equal(await post(baseUrl, "/admin/maintenance", { text: "Again", hours: 6 }, headers), 303);
+  assert.equal(await post(baseUrl, "/admin/maintenance/remove", {}, headers), 303);
+  assert.equal((await readConfig(baseUrl)).maintenance, null);
+});
+
+test("the update pop-up can be changed, delayed, hidden and made compulsory", async () => {
+  const baseUrl = await startReady();
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const save = (form) => post(baseUrl, "/admin/update", { notes: "", when: "now", showFrom: "", ...form }, headers);
+  assert.ok((await readPage(baseUrl)).includes("Something new</textarea>"));
+
+  assert.equal(await save({ when: "later" }), 400);
+  assert.equal(await save({ when: "later", showFrom: "2026-12-25T18:30", notes: "Chat" }), 303);
+  assert.deepEqual((await readConfig(baseUrl)).update, {
+    versionCode: 4, notes: "Chat", showFromMs: Date.parse("2026-12-25T13:00:00Z"), hidden: false,
+  });
+  assert.ok((await readPage(baseUrl)).includes('value="2026-12-25T18:30"'));
+  assert.equal(await save({ when: "never" }), 303);
+  assert.equal((await readConfig(baseUrl)).update.hidden, true);
+  assert.equal(await post(baseUrl, "/admin/update/remove", {}, headers), 303);
+  assert.equal((await readConfig(baseUrl)).update, null);
+
+  assert.equal(await post(baseUrl, "/admin/update/required", { on: 1 }, headers), 303);
+  assert.deepEqual((await readConfig(baseUrl)).requiredVersion, { versionCode: 4, versionName: "1.3" });
+  assert.equal(await post(baseUrl, "/admin/update/required", { on: 0 }, headers), 303);
+  assert.equal((await readConfig(baseUrl)).requiredVersion, null);
+});
+
+test("the update pop-up isn't changed while the latest version is unknown", async () => {
+  const baseUrl = await start({
+    database: { url: databaseUrl, token: TOKEN }, password: PASSWORD, latestVersion: async () => null,
+  });
+  const headers = { cookie: await cookieFor(baseUrl) };
+  assert.equal(await post(baseUrl, "/admin/update/required", { on: 1 }, headers), 400);
+  assert.equal(await post(baseUrl, "/admin/update", { when: "now" }, headers), 400);
+  assert.deepEqual(await readConfig(baseUrl), NORMAL_CONFIG);
+});
+
+test("feedback arrives on the page, up to five a day from a phone", async () => {
+  const baseUrl = await startReady();
+  const id = randomUUID();
+  const feedback = { id, kind: "idea", name: "<b>Asha</b>", text: "A sleep timer", version: "1.3", model: "Pixel 8" };
+  for (const wrong of [{ kind: "spam" }, { text: " " }, { text: "x".repeat(1001) }, { id: "me" }, { model: "x".repeat(61) }]) {
+    assert.equal(await sendJson(baseUrl, "/v1/feedback", { ...feedback, ...wrong }), 400);
+  }
+  for (let i = 0; i < 5; i += 1) assert.equal(await sendJson(baseUrl, "/v1/feedback", feedback), 204);
+  assert.equal(await sendJson(baseUrl, "/v1/feedback", feedback), 429);
+
+  const html = await readPage(baseUrl);
+  assert.ok(html.includes("Feedback (5)") && html.includes("A sleep timer") && html.includes("version 1.3, Pixel 8"));
+  assert.ok(!html.includes("<b>Asha") && !html.includes(id));
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const messageId = html.match(/feedback\/remove".*?name="id" value="([^"]+)"/s)[1];
+  assert.equal(await post(baseUrl, "/admin/feedback/remove", { id: messageId }, headers), 303);
+  assert.ok((await readPage(baseUrl)).includes("Feedback (4)"));
+});
+
+test("the same crash on two phones is shown once", async () => {
+  const baseUrl = await startReady();
+  const stackOf = (message, line) => [
+    `java.lang.RuntimeException: ${message}`,
+    "\tat android.os.Handler.dispatchMessage(Handler.java:1)",
+    `Caused by: java.lang.IllegalStateException: ${message}`,
+    "\tat java.util.ArrayList.get(ArrayList.java:4)",
+    `\tat com.pradeep.auralis.playback.MusicService.onCreate(MusicService.kt:${line})`,
+  ].join("\n");
+  const crash = (values) =>
+    sendJson(baseUrl, "/v1/crash", { id: randomUUID(), version: "1.3", model: "Pixel 8", android: "15", stack: stackOf("one", 1), ...values });
+  const statuses = await Promise.all([crash(), crash({ version: "1.4", model: "vivo <V2>", stack: stackOf("two", 2) })]);
+  assert.deepEqual(statuses, [204, 204]);
+  assert.equal(await crash({ stack: "java.lang.OutOfMemoryError" }), 204);
+  assert.equal(await crash({ stack: "" }), 400);
+  assert.equal(await crash({ stack: "x".repeat(6001) }), 400);
+
+  const html = await readPage(baseUrl);
+  assert.ok(html.includes("Crash reports (2)"));
+  assert.ok(html.includes("IllegalStateException in MusicService.onCreate<small>2 times"));
+  assert.ok(html.includes("OutOfMemoryError<small>1 time"));
+  assert.ok(html.includes("vivo &#60;V2&#62;, Android 15"));
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const crashId = html.match(/crash\/remove".*?name="id" value="([^"]+)"/s)[1];
+  assert.equal(await post(baseUrl, "/admin/crash/remove", { id: crashId }, headers), 303);
+  assert.ok((await readPage(baseUrl)).includes("Crash reports (1)"));
+});
+
+test("crash reports are limited per phone and in number of different crashes", async () => {
+  const baseUrl = await startReady();
+  const crash = (id, name) =>
+    sendJson(baseUrl, "/v1/crash", { id, version: "1.3", model: "Pixel 8", android: "15", stack: `java.lang.${name}` });
+  const phone = randomUUID();
+  for (let i = 0; i < 10; i += 1) assert.equal(await crash(phone, "Same"), 204);
+  assert.equal(await crash(phone, "Same"), 429);
+  for (let i = 0; i < 100; i += 1) {
+    clock += 1000;
+    assert.equal(await crash(randomUUID(), `Error${i}`), 204);
+  }
+  const html = await readPage(baseUrl);
+  assert.ok(html.includes("Crash reports (100)") && !html.includes(">Same<") && html.includes(">Error0<"));
+});
+
+test("the page counts the rooms that are running, without names", async () => {
+  const baseUrl = await startReady();
+  assert.ok((await readPage(baseUrl)).includes("No rooms are running"));
+  const response = await fetch(`${baseUrl}/v1/together/sessions`, {
+    method: "POST", body: JSON.stringify({ hostDisplayName: "Asha", settings: {} }),
+  });
+  const session = await response.json();
+  const join = async (sessionKey, displayName) => {
+    const ws = new WebSocket(session.wsUrl);
+    await new Promise((resolve) => ws.once("open", resolve));
+    ws.send(JSON.stringify({ type: "client_hello", protocolVersion: 1, sessionId: session.sessionId, sessionKey, clientId: displayName, displayName }));
+    await new Promise((resolve) => ws.once("message", resolve));
+    return ws;
+  };
+  const sockets = [await join(session.hostKey, "Asha"), await join(session.guestKey, "Ravi")];
+  const html = await readPage(baseUrl);
+  assert.ok(html.includes("1 room with 2 people in total"));
+  assert.ok(!html.includes("Asha") && !html.includes("Ravi"));
+  for (const ws of sockets) ws.terminate();
 });

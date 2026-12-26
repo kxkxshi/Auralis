@@ -28,12 +28,14 @@ class YouTubeAlbumRadio(
         )
 
     private var albumSongCount = 0
+    private var seedTitle: String? = null
     private var continuation: String? = null
     private var firstTimeLoaded: Boolean = false
 
     override suspend fun getInitialStatus(): Queue.Status = withContext(IO) {
         val albumSongs = YouTube.albumSongs(playlistId).getOrThrow()
         albumSongCount = albumSongs.size
+        seedTitle = albumSongs.firstOrNull()?.title
         Queue.Status(
             title = albumSongs.first().album?.name.orEmpty(),
             items = albumSongs.map { it.toMediaItem() },
@@ -48,9 +50,9 @@ class YouTubeAlbumRadio(
         continuation = nextResult.continuation
         if (!firstTimeLoaded) {
             firstTimeLoaded = true
-            nextResult.items.subList(albumSongCount, nextResult.items.size).map { it.toMediaItem() }
+            nextResult.items.subList(albumSongCount, nextResult.items.size).withoutRemixes(seedTitle).map { it.toMediaItem() }
         } else {
-            nextResult.items.map { it.toMediaItem() }
+            nextResult.items.withoutRemixes(seedTitle).map { it.toMediaItem() }
         }
     }
 }

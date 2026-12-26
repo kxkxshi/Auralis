@@ -348,7 +348,6 @@
     <string name="dark_theme">Dark theme</string>
     <string name="dark_theme_on">On</string>
     <string name="dark_theme_off">Off</string>
-    <string name="show_button">Show button</string>
     <string name="corner_radius">Corner radius: %1$d</string>
     <string name="adjust_radius">Adjust corner radius</string>
     <string name="cancel_button">Cancel</string>
@@ -366,9 +365,6 @@
     <string name="new_library_design_description">Enable the new library design (may be unstable)</string>
     <string name="velune_canvas">Auralis Canvas</string>
     <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
-    <string name="show_button1_description">Toggle visibility of button 1 in Discord Rich Presence</string>
-    <string name="show_button2_description">Toggle visibility of button 2 in Discord Rich Presence</string>
-    <string name="discord_activity_type">Activity type</string>
     <string name="dark_theme_follow_system">Follow system</string>
     <string name="pure_black">Pure black</string>
     <string name="disable_blur">Disable blur effects</string>
@@ -521,12 +517,7 @@
     <string name="backup_create_failed">Couldn\'t create backup</string>
     <string name="restore_success">Backup restored successfully</string>
     <string name="restore_failed">Failed to restore backup</string>
-    <string name="discord_integration">Discord Integration</string>
-    <string name="discord_information">Auralis uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.
-Auralis will only extract your token, and everything else is stored locally.</string>
     <string name="options">Options</string>
-    <string name="preview">Preview</string>
-    <string name="enable_discord_rpc">Enable Rich Presence</string>
     <!-- Last.fm -->
     <string name="scrobbling">Scrobbling</string>
     <string name="lastfm_integration">Last.fm Integration</string>
@@ -544,35 +535,7 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="listenbrainz_scrobbling_description">Enable submitting now-playing and finished listens to ListenBrainz</string>
     <string name="set_listenbrainz_token">Set ListenBrainz token</string>
     <string name="edit_listenbrainz_token">Edit ListenBrainz token</string>
-    <!-- Discord activity customization -->
-    <string name="discord_activity_name">Activity name</string>
-    <string name="discord_activity_details">Activity details</string>
-    <string name="discord_activity_state">Activity state</string>
-    <string name="discord_activity_button_1_url">Button 1 URL Source</string>
-    <string name="discord_activity_button_2_url">Button 2 URL Source</string>
-    <string name="discord_activity_button1_label">Button 1 label</string>
-    <string name="discord_activity_button1_url">Button 1 Custom URL</string>
-    <string name="discord_activity_button2_label">Button 2 label</string>
-    <string name="discord_activity_button2_url">Button 2 Custom URL</string>
-    <string name="large_image_custom_url">Large image custom URL</string>
-    <string name="large_image">Large Image</string>
-    <string name="large_text">Large Text</string>
-    <string name="custom_large_text">Custom Large Text</string>
-    <string name="small_image">Small Image</string>
-    <string name="small_image_custom_url">Small image custom URL</string>
-    <string name="activity_status">Activity Status</string>
-    <string name="platform_status">Platform</string>
-    <string name="update_interval">Presence Update Interval</string>
-    <!--Discord Tranalstor Settings-->
-    <string name="translator_options">Translator Options</string>
-    <string name="enable_translator">Enable Translator</string>
-    <string name="enable_translator_desc">Translate selected fields before sending to Discord RPC</string>
-    <string name="context_info">Contexts (comma-separated)</string>
-    <string name="translator_info_usage">Use Example: {song}, {artist}, {album}</string>
-    <string name="target_language">Target Language</string>
-    <string name="select_language">Select Language</string>
     <string name="close_dialog">Close</string>
-    <string name="select_dialog">Select</string>
     <string name="support_github">Star Auralis!</string>
     <!-- Update dialog -->
     <string name="new_update_available">New update available</string>
@@ -584,29 +547,12 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="lyrics">Lyrics</string>
     <string name="translation_success">Translation saved</string>
     <string name="translation_failed">Translation failed</string>
-    <!-- Discord settings additions -->
-    <string name="discord_button_options">Button Options</string>
-    <string name="discord_image_options">Image Options</string>
     <string name="refresh">Refresh</string>
-    <string name="description_refresh">Manually refresh Discord Rich Presence</string>
-    <string name="discord_show_when_paused">Show RPC when paused</string>
-    <string name="discord_show_when_paused_desc">If enabled, Rich Presence will remain visible while paused with a pause icon. If disabled, RPC will disappear when paused.</string>
-    <string name="discord_paused">Paused</string>
     <string name="show_small_image">Show small image</string>
-    <string name="description_show_small_image">When enabled, a small circular image is shown in the Rich Presence preview and sent to Discord if available</string>
-    <string name="logout_confirm_title">Confirm logout</string>
-    <string name="logout_confirm_message">Are you sure you want to log out of Discord?.</string>
-    <string name="logout_confirm_yes">Log out</string>
-    <string name="logout_confirm_no">Cancel</string>
     <!--Misc settings additions-->
     <string name="experiment_settings">Experimental Settings</string>
-    <string name="show_discord_debug_ui">Show Debug UI</string>
-    <string name="enable_discord_debug_lines">Enable debug settings lines</string>
-    <string name="presence_manager_running">Presence manager: running</string>
-    <string name="presence_manager_stopped">Presence manager: stopped</string>
     <string name="filter_levels">Filter levels</string>
     <string name="experimental_features">Experimental Features</string>
-    <string name="experimental_features_description">Advanced or experimental Discord options (moved to separate screen)</string>
     <string name="experimental_feature">Experimental Feature</string>
     <string name="open">Open</string>
     <string name="reset_to_default_levels">Reset to default</string>
@@ -632,18 +578,12 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="playback_speed_label">Playback Speed</string>
     <string name="state_label">State</string>
     <string name="media_id_label">Media ID</string>
-    <string name="status_active">ACTIVE</string>
-    <string name="status_inactive">INACTIVE</string>
-    <string name="last_start">Last Start</string>
-    <string name="last_end">Last End</string>
     <string name="debug_logs">Debug Logs</string>
     <string name="log_level_verbose">Verbose</string>
     <string name="log_level_debug">Debug</string>
     <string name="log_level_info">Info</string>
     <string name="log_level_warning">Warning</string>
     <string name="log_level_error">Error</string>
-    <string name="filter_discord_only">Discord</string>
-    <string name="filter_all_logs">All</string>
     <string name="clear">Clear</string>
     <string name="logs_empty_message">Logs will appear here when available</string>
     <string name="real_time_playback_stats">Real-time playback statistics</string>
@@ -800,4 +740,66 @@ Auralis will only extract your token, and everything else is stored locally.</st
     <string name="token_copied">Token copied to clipboard</string>
     <string name="no_visitor_data">No visitor data available. Tokens cannot be generated.</string>
     <string name="extracting_from_url">Extracting tokens from URL…</string>
+
+    <!-- Listen Together tab and chat -->
+    <string name="together_tab">Together</string>
+    <string name="listen_together">Listen Together</string>
+    <string name="together_chat">Chat</string>
+    <string name="together_chat_empty">Say hi to everyone in the session. Messages are gone when it ends.</string>
+    <string name="together_chat_hint">Message</string>
+    <string name="together_chat_send">Send</string>
+    <string name="together_chat_you">You</string>
+    <string name="together_chat_too_fast">You\'re sending messages too fast. Wait a few seconds.</string>
+    <plurals name="together_chat_unread">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
+
+    <!-- Import from Spotify -->
+    <string name="spotify_import">Import playlists from Spotify</string>
+    <string name="spotify_liked_songs">Spotify liked songs</string>
+    <string name="spotify_no_playlists">There are no playlists in that file. Choose the ZIP file from Spotify, or a CSV file with a song and an artist column.</string>
+    <string name="spotify_import_failed">The import didn\'t work. Please try again.</string>
+    <string name="spotify_step_get">1. Ask Spotify for your playlists</string>
+    <string name="spotify_step_get_text">Open your Spotify privacy page, sign in, and request your account data under Download your data. Spotify emails you a file, which can take a few days. You don\'t sign in to Spotify inside Auralis.</string>
+    <string name="spotify_open">Open Spotify\'s page</string>
+    <string name="spotify_step_file">2. Choose the file</string>
+    <string name="spotify_step_file_text">Choose the ZIP file as Spotify sent it. If you already have a CSV file of a playlist from an export tool, that works too.</string>
+    <string name="spotify_choose_file">Choose file</string>
+    <string name="spotify_choose_playlists">Which playlists do you want?</string>
+    <string name="spotify_start_import">Import</string>
+    <string name="spotify_importing">%1$d of %2$d songs. Keep this screen open.</string>
+    <string name="spotify_finished">All done</string>
+    <string name="spotify_stopped">The import stopped</string>
+    <string name="spotify_lost_connection">The internet connection was lost.</string>
+    <string name="spotify_find_them">You can find them under Library, in Playlists.</string>
+    <string name="spotify_again">Import another file</string>
+    <plurals name="spotify_songs_added">
+        <item quantity="one">%d song was added.</item>
+        <item quantity="other">%d songs were added.</item>
+    </plurals>
+    <plurals name="spotify_not_found">
+        <item quantity="one">%d song wasn\'t found</item>
+        <item quantity="other">%d songs weren\'t found</item>
+    </plurals>
+
+    <!-- Home screen: songs and messages from the admin page -->
+    <string name="song_of_day">Song of the Day</string>
+    <string name="picks">Auralis Picks</string>
+    <string name="maintenance_title">We\'re fixing something</string>
+    <string name="update_required">Please update to keep using Auralis.</string>
+
+    <!-- Feedback and crash reports -->
+    <string name="feedback">Send feedback</string>
+    <string name="feedback_intro">Every message gets read. Your phone\'s model and app version are sent along, to help find problems.</string>
+    <string name="feedback_idea">Idea</string>
+    <string name="feedback_problem">Problem</string>
+    <string name="feedback_idea_text">What would you like Auralis to do?</string>
+    <string name="feedback_problem_text">What went wrong, and what were you doing?</string>
+    <string name="feedback_sent">Sent. Thank you for helping Auralis get better!</string>
+    <string name="feedback_again">Send another</string>
+    <string name="feedback_failed">Your message couldn\'t be sent. Please try again.</string>
+    <string name="crash_report_sent">Auralis reports this by itself, so that it can be fixed. The report has no name or account in it.</string>
+    <string name="crash_reports">Crash reports</string>
+    <string name="crash_reports_desc">When Auralis crashes, it sends what went wrong, your phone\'s model and your Android and app version. Web and email addresses are removed first.</string>
 </resources>

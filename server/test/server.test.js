@@ -306,3 +306,78 @@ test("room state for a very long queue reaches the guest", async () => {
   guest.close();
   host.close();
 });
+
+async function joinRoom(session, sessionKey, displayName, values = {}) {
+  const ws = await openSocket(session.wsUrl);
+  const received = [];
+  ws.on("message", (data) => received.push(JSON.parse(data.toString())));
+  const welcome = waitForMessage(ws, "server_welcome");
+  ws.send(JSON.stringify({
+    type: "client_hello", protocolVersion: 1, sessionId: session.sessionId, sessionKey, clientId: displayName, displayName, ...values,
+  }));
+  return { ws, received, welcome: await welcome, chats: () => received.filter((message) => message.type === "chat_message") };
+}
+
+const say = (member, session, text) =>
+  member.ws.send(JSON.stringify({ type: "chat_send", sessionId: session.sessionId, participantId: "someone else", text }));
+
+/** Waits until the server has handled everything that this member sent before. */
+async function settle(member, session) {
+  const pong = waitForMessage(member.ws, "heartbeat_pong");
+  member.ws.send(JSON.stringify({ type: "heartbeat_ping", sessionId: session.sessionId, pingId: 1, clientElapsedRealtimeMs: 1 }));
+  await pong;
+}
+
+test("chat reaches everyone in the room who can read it", async () => {
+  const session = await createSession();
+  const host = await joinRoom(session, session.hostKey, "Host", { supportsChat: true });
+  const guest = await joinRoom(session, session.guestKey, "Ravi", { supportsChat: true });
+  const old = await joinRoom(session, session.guestKey, "Old");
+  assert.equal(host.welcome.supportsChat, true);
+  assert.equal(old.welcome.supportsChat, false);
+
+  say(guest, session, " Hello ");
+  await settle(guest, session);
+  say(host, session, "Hi");
+  say(host, session, " ");
+  say(host, session, "x".repeat(301));
+  for (const member of [host, guest, old]) await settle(member, session);
+
+  const expected = [
+    { name: "Ravi", isHost: false, participantId: guest.welcome.participantId, text: "Hello" },
+    { name: "Host", isHost: true, participantId: host.welcome.participantId, text: "Hi" },
+  ];
+  for (const member of [host, guest]) {
+    assert.deepEqual(member.chats().map(({ name, isHost, participantId, text }) => ({ name, isHost, participantId, text })), expected);
+  }
+  assert.deepEqual(old.chats(), []);
+  for (const member of [host, guest, old]) member.ws.close();
+});
+
+test("chat is limited, and closed to people who wait to be let in or were removed", async () => {
+  const session = await createSession({ requireHostApprovalToJoin: true });
+  const host = await joinRoom(session, session.hostKey, "Host", { supportsChat: true });
+  const guest = await joinRoom(session, session.guestKey, "Ravi", { supportsChat: true });
+  say(guest, session, "Let me in");
+  await settle(guest, session);
+  for (let i = 0; i < 12; i += 1) say(host, session, `Message ${i}`);
+  await settle(host, session);
+  await settle(guest, session);
+  assert.equal(host.chats().length, 10);
+  assert.deepEqual(guest.chats(), []);
+
+  const { participantId } = guest.welcome;
+  host.ws.send(JSON.stringify({ type: "join_decision", sessionId: session.sessionId, participantId, approved: true }));
+  await waitForMessage(guest.ws, "join_decision");
+  say(guest, session, "Thanks");
+  await settle(guest, session);
+  assert.equal(guest.chats().length, 1);
+
+  const closed = waitForClose(guest.ws);
+  host.ws.send(JSON.stringify({ type: "kick", sessionId: session.sessionId, participantId }));
+  say(guest, session, "Hey");
+  await closed;
+  await settle(host, session);
+  assert.equal(host.chats().filter((message) => message.text === "Hey").length, 0);
+  host.ws.close();
+});

@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.ui.screens.navigateToTab
+import com.pradeep.auralis.ui.screens.Screens
 import androidx.compose.animation.AnimatedContent
 import com.pradeep.auralis.ui.component.VeluneLoader
 import androidx.compose.animation.AnimatedVisibility
@@ -243,7 +245,7 @@ fun AccountSettings(
                 SettingsClickableItem(
                     icon = painterResource(R.drawable.integration),
                     title = stringResource(R.string.integration),
-                    subtitle = "Discord, Last.fm, ListenBrainz",
+                    subtitle = "Last.fm, ListenBrainz",
                     onClick = {
                         onClose()
                         navController.navigate("settings/integration")
@@ -260,7 +262,7 @@ fun AccountSettings(
                     title = stringResource(R.string.music_together),
                     onClick = {
                         onClose()
-                        navController.navigate("settings/music_together")
+                        navController.navigateToTab(Screens.Together)
                     }
                 )
             }

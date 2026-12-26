@@ -66,6 +66,7 @@ data class SectionListRenderer(
         data class ItemSectionContent(
             val gridRenderer: GridRenderer?,
             val musicShelfRenderer: MusicShelfRenderer?,
+            val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?,
         )
     }
 }

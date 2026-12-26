@@ -103,7 +103,6 @@
     <string name="show_top_playlist">\"인기\" 재생목록 표시</string>
     <string name="show_cached_playlist">\"캐시된\" 재생목록 표시</string>
     <string name="google">Google</string>
-    <string name="discord">불화</string>
     <string name="advanced_login">토큰으로 로그인</string>
     <string name="token_hidden">토큰을 표시하려면 탭하세요.</string>
     <string name="token_shown">복사하거나 수정하려면 다시 탭하세요.</string>

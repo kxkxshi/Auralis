@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -65,6 +66,7 @@ import com.pradeep.auralis.ui.screens.playlist.OnlinePlaylistScreen
 import com.pradeep.auralis.ui.screens.playlist.TopPlaylistScreen
 import com.pradeep.auralis.ui.screens.playlist.CachePlaylistScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchResult
+import com.pradeep.auralis.ui.screens.settings.FeedbackScreen
 import com.pradeep.auralis.ui.screens.settings.AboutScreen
 import com.pradeep.auralis.ui.screens.settings.AppearanceSettings
 import com.pradeep.auralis.ui.screens.settings.CustomizeBackground
@@ -74,8 +76,6 @@ import com.pradeep.auralis.ui.screens.settings.VeluneAccountSettingsScreen
 import com.pradeep.auralis.ui.screens.settings.ChangelogScreen
 import com.pradeep.auralis.ui.screens.settings.ContentSettings
 import com.pradeep.auralis.ui.screens.settings.DarkMode
-import com.pradeep.auralis.ui.screens.settings.DiscordLoginScreen
-import com.pradeep.auralis.ui.screens.settings.DiscordSettings
 import com.pradeep.auralis.ui.screens.settings.DebugSettings
 import com.pradeep.auralis.ui.screens.settings.IntegrationScreen
 import com.pradeep.auralis.ui.screens.settings.LastFMSettings
@@ -85,11 +85,21 @@ import com.pradeep.auralis.ui.screens.settings.PlayerSettings
 import com.pradeep.auralis.ui.screens.settings.PoTokenScreen
 import com.pradeep.auralis.ui.screens.settings.PrivacySettings
 import com.pradeep.auralis.ui.screens.settings.SettingsScreen
+import com.pradeep.auralis.ui.screens.settings.SpotifyImportScreen
 import com.pradeep.auralis.ui.screens.settings.StorageSettings
 import com.pradeep.auralis.ui.screens.settings.ThemeCreatorScreen
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
+
+/** Opens a main tab from anywhere, the same way as the bar does. */
+fun NavController.navigateToTab(screen: Screens) {
+    navigate(screen.route) {
+        popUpTo(graph.startDestinationId) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
 
 /** The screen behind each main tab. The nav graph only holds a slot for it, see [MainTabsState]. */
 @Composable
@@ -99,6 +109,7 @@ fun MainTabScreen(
 ) {
     when (route) {
         Screens.Home.route -> HomeScreen(navController)
+        Screens.Together.route -> MusicTogetherScreen(navController)
         Screens.Stats.route -> StatsScreen(navController)
         Screens.History.route -> HistoryScreen(navController)
         Screens.Library.route -> LibraryScreen(navController)
@@ -335,20 +346,17 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/backup_restore") {
         BackupAndRestore(navController, scrollBehavior)
     }
-    composable("settings/discord") {
-        DiscordSettings(navController, scrollBehavior)
+    composable("settings/spotify_import") {
+        SpotifyImportScreen(navController)
+    }
+    composable("settings/feedback") {
+        FeedbackScreen(navController)
     }
     composable("settings/integration") {
         IntegrationScreen(navController, scrollBehavior)
     }
-    composable("settings/music_together") {
-        MusicTogetherScreen(navController, scrollBehavior)
-    }
     composable("settings/lastfm") {
         LastFMSettings(navController, scrollBehavior)
-    }
-    composable("settings/discord/experimental") {
-        com.pradeep.auralis.ui.screens.settings.DiscordExperimental(navController)
     }
     composable("settings/misc") {
         DebugSettings(navController)
@@ -356,9 +364,6 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable("settings/changelog") {
         ChangelogScreen(navController, scrollBehavior)
-    }
-    composable("settings/discord/login") {
-        DiscordLoginScreen(navController)
     }
     composable("settings/about") {
         AboutScreen(navController, scrollBehavior)

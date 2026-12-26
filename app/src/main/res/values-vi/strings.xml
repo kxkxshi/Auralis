@@ -338,7 +338,6 @@
     <string name="dark_theme">Giao diện tối</string>
     <string name="dark_theme_on">Bật</string>
     <string name="dark_theme_off">Tắt</string>
-    <string name="show_button">Hiển thị nút</string>
     <string name="corner_radius">Bán kính góc: %1$d</string>
     <string name="adjust_radius">Điều chỉnh bán kính góc</string>
     <string name="cancel_button">Hủy</string>
@@ -353,9 +352,6 @@
     <string name="brightness">Độ sáng</string>
     <string name="custom_value">Giá trị tùy chỉnh</string>
     <string name="new_library_design">Thiết kế thư viện mới</string>
-    <string name="show_button1_description">Bật/tắt hiển thị nút 1 trong Discord Rich Presence</string>
-    <string name="show_button2_description">Bật/tắt hiển thị nút 2 trong Discord Rich Presence</string>
-    <string name="discord_activity_type">Loại hoạt động</string>
     <string name="dark_theme_follow_system">Theo hệ thống</string>
     <string name="pure_black">Đen thuần</string>
     <string name="velune_canvas">Auralis Canvas</string>
@@ -491,13 +487,8 @@
     <string name="backup_create_success">Đã tạo sao lưu thành công</string>
     <string name="backup_create_failed">Không thể tạo sao lưu</string>
     <string name="restore_failed">Khôi phục sao lưu thất bại</string>
-    <string name="discord_integration">Tích hợp Discord</string>
-    <string name="discord_information">Auralis sử dụng thư viện KizzyRPC để thiết lập trạng thái tài khoản Discord của bạn. Điều này liên quan đến việc sử dụng kết nối Discord Gateway, có thể bị coi là vi phạm TOS của Discord. Tuy nhiên, không có trường hợp nào được biết tài khoản người dùng bị đình chỉ vì lý do này. Sử dụng theo rủi ro của riêng bạn.
-Auralis sẽ chỉ trích xuất token của bạn, và mọi thứ khác được lưu trữ cục bộ.</string>
     <string name="dismiss">Bỏ qua</string>
     <string name="options">Tùy chọn</string>
-    <string name="preview">Xem trước</string>
-    <string name="enable_discord_rpc">Bật Rich Presence</string>
     <!-- Last.fm -->
     <string name="scrobbling">Scrobbling</string>
     <string name="lastfm_integration">Tích hợp Last.fm</string>
@@ -515,35 +506,7 @@ Auralis sẽ chỉ trích xuất token của bạn, và mọi thứ khác đư�
     <string name="listenbrainz_scrobbling_description">Bật gửi trạng thái đang phát và đã phát xong cho ListenBrainz</string>
     <string name="set_listenbrainz_token">Đặt token ListenBrainz</string>
     <string name="edit_listenbrainz_token">Chỉnh sửa token ListenBrainz</string>
-    <!-- Discord activity customization -->
-    <string name="discord_activity_name">Tên hoạt động</string>
-    <string name="discord_activity_details">Chi tiết hoạt động</string>
-    <string name="discord_activity_state">Trạng thái hoạt động</string>
-    <string name="discord_activity_button_1_url">Nguồn URL Nút 1</string>
-    <string name="discord_activity_button_2_url">Nguồn URL Nút 2</string>
-    <string name="discord_activity_button1_label">Nhãn nút 1</string>
-    <string name="discord_activity_button1_url">URL tùy chỉnh nút 1</string>
-    <string name="discord_activity_button2_label">Nhãn nút 2</string>
-    <string name="discord_activity_button2_url">URL tùy chỉnh nút 2</string>
-    <string name="large_image_custom_url">URL hình ảnh lớn tùy chỉnh</string>
-    <string name="large_image">Hình ảnh lớn</string>
-    <string name="large_text">Văn bản lớn</string>
-    <string name="custom_large_text">Văn bản lớn tùy chỉnh</string>
-    <string name="small_image">Hình ảnh nhỏ</string>
-    <string name="small_image_custom_url">URL hình ảnh nhỏ tùy chỉnh</string>
-    <string name="activity_status">Trạng thái hoạt động</string>
-    <string name="platform_status">Nền tảng</string>
-    <string name="update_interval">Khoảng thời gian cập nhật Presence</string>
-    <!--Discord Tranalstor Settings-->
-    <string name="translator_options">Tùy chọn Dịch thuật</string>
-    <string name="enable_translator">Bật Dịch thuật</string>
-    <string name="enable_translator_desc">Dịch các trường đã chọn trước khi gửi đến Discord RPC</string>
-    <string name="context_info">Bối cảnh (phân cách bằng dấu phẩy)</string>
-    <string name="translator_info_usage">Ví dụ sử dụng: {song}, {artist}, {album}</string>
-    <string name="target_language">Ngôn ngữ đích</string>
-    <string name="select_language">Chọn ngôn ngữ</string>
     <string name="close_dialog">Đóng</string>
-    <string name="select_dialog">Chọn</string>
     <string name="support_github">Star Auralis!</string>
     <!-- Update dialog -->
     <string name="new_update_available">Cập nhật mới có sẵn</string>
@@ -555,29 +518,12 @@ Auralis sẽ chỉ trích xuất token của bạn, và mọi thứ khác đư�
     <string name="lyrics">Lời bài hát</string>
     <string name="translation_success">Đã lưu bản dịch</string>
     <string name="translation_failed">Bản dịch thất bại</string>
-    <!-- Discord settings additions -->
-    <string name="discord_button_options">Tùy chọn nút</string>
-    <string name="discord_image_options">Tùy chọn hình ảnh</string>
     <string name="refresh">Làm mới</string>
-    <string name="description_refresh">Làm mới thủ công Discord Rich Presence</string>
-    <string name="discord_show_when_paused">Hiển thị RPC khi tạm dừng</string>
-    <string name="discord_show_when_paused_desc">Nếu được bật, Rich Presence sẽ vẫn hiển thị khi tạm dừng với biểu tượng tạm dừng. Nếu tắt, RPC sẽ biến mất khi tạm dừng.</string>
-    <string name="discord_paused">Đã tạm dừng</string>
     <string name="show_small_image">Hiển thị hình ảnh nhỏ</string>
-    <string name="description_show_small_image">Khi được bật, một hình ảnh tròn nhỏ được hiển thị trong bản xem trước Rich Presence và gửi đến Discord nếu có</string>
-    <string name="logout_confirm_title">Xác nhận đăng xuất</string>
-    <string name="logout_confirm_message">Bạn có chắc chắn muốn đăng xuất Discord không?</string>
-    <string name="logout_confirm_yes">Đăng xuất</string>
-    <string name="logout_confirm_no">Hủy</string>
     <!--Misc settings additions-->
     <string name="experiment_settings">Cài đặt Thử nghiệm</string>
-    <string name="show_discord_debug_ui">Hiển thị UI Debug</string>
-    <string name="enable_discord_debug_lines">Bật các dòng cài đặt debug</string>
-    <string name="presence_manager_running">Quản lý presence: đang chạy</string>
-    <string name="presence_manager_stopped">Quản lý presence: đã dừng</string>
     <string name="filter_levels">Mức độ lọc</string>
     <string name="experimental_features">Tính năng Thử nghiệm</string>
-    <string name="experimental_features_description">Tùy chọn Discord nâng cao hoặc thử nghiệm (đã chuyển đến màn hình riêng)</string>
     <string name="experimental_feature">Tính năng Thử nghiệm</string>
     <string name="open">Mở</string>
     <string name="reset_to_default_levels">Đặt lại về mặc định</string>
@@ -647,18 +593,12 @@ Auralis sẽ chỉ trích xuất token của bạn, và mọi thứ khác đư�
     <string name="permanent_shuffle">Chế độ xáo trộn vĩnh viễn</string>
     <string name="permanent_shuffle_desc">Luôn bật xáo trộn khi bạn bắt đầu một bài hát mới</string>
     <string name="restore_success">Khôi phục sao lưu thành công</string>
-    <string name="status_active">ĐANG HOẠT ĐỘNG</string>
-    <string name="status_inactive">KHÔNG HOẠT ĐỘNG</string>
-    <string name="last_start">Lần bắt đầu cuối</string>
-    <string name="last_end">Lần kết thúc cuối</string>
     <string name="debug_logs">Nhật ký gỡ lỗi</string>
     <string name="log_level_verbose">Verbose</string>
     <string name="log_level_debug">Debug</string>
     <string name="log_level_info">Info</string>
     <string name="log_level_warning">Warning</string>
     <string name="log_level_error">Error</string>
-    <string name="filter_discord_only">Discord</string>
-    <string name="filter_all_logs">Tất cả</string>
     <string name="clear">Xóa</string>
     <string name="logs_empty_message">Nhật ký sẽ xuất hiện ở đây khi có sẵn</string>
     <string name="real_time_playback_stats">Thống kê phát nhạc thời gian thực</string>

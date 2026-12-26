@@ -53,6 +53,11 @@ import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
+import com.pradeep.auralis.utils.RemoteSettings
+import com.pradeep.auralis.ui.menu.YouTubeSongMenu
+import com.pradeep.auralis.playback.queues.ListQueue
+import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.constants.InnerTubeCookieKey
 import com.pradeep.auralis.constants.DisableBlurKey
 import com.pradeep.auralis.constants.ShowHomeCategoryChipsKey
@@ -93,6 +98,16 @@ fun HomeScreen(
 
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+
+    val remoteConfig by RemoteSettings.config.collectAsState()
+    val highlights by viewModel.highlights.collectAsState()
+    val nowMs = System.currentTimeMillis()
+    val maintenance = remoteConfig.maintenanceAt(nowMs)
+    val songOfDay = remoteConfig.songOfDayAt(nowMs)
+    val picksTitle = stringResource(R.string.picks)
+    val showSongMenu = { song: SongItem ->
+        menuState.show { YouTubeSongMenu(song = song, navController = navController, onDismiss = menuState::dismiss) }
+    }
 
     val quickPicks by viewModel.quickPicks.collectAsState()
     val forgottenFavorites by viewModel.forgottenFavorites.collectAsState()
@@ -301,6 +316,53 @@ fun HomeScreen(
                                 viewModel.toggleChip(it)
                             }
                         )
+                    }
+                }
+
+                if (maintenance != null) {
+                    item(key = "maintenance") { MaintenanceBanner(maintenance.text) }
+                }
+
+                // Nothing else belongs in a filtered feed.
+                if (selectedChip == null) {
+                    highlights.songOfDay?.takeIf { it.id == songOfDay?.id }?.let { song ->
+                        item(key = "song_of_day") {
+                            val isActive = song.id == mediaMetadata?.id
+                            SongOfDayCard(
+                                song = song,
+                                note = songOfDay?.note.orEmpty(),
+                                isActive = isActive,
+                                isPlaying = isPlaying,
+                                onPlay = {
+                                    if (isActive) {
+                                        playerConnection.player.togglePlayPause()
+                                    } else {
+                                        playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                                    }
+                                },
+                                onMenu = { showSongMenu(song) },
+                            )
+                        }
+                    }
+                    highlights.picks.takeIf { it.isNotEmpty() }?.let { picks ->
+                        item(key = "picks_title") { NavigationTitle(title = picksTitle) }
+                        item(key = "picks") {
+                            PicksRow(
+                                picks = picks,
+                                activeId = mediaMetadata?.id,
+                                isPlaying = isPlaying,
+                                onPlay = { index ->
+                                    if (picks[index].id == mediaMetadata?.id) {
+                                        playerConnection.player.togglePlayPause()
+                                    } else {
+                                        playerConnection.playQueue(
+                                            ListQueue(picksTitle, picks.map { it.toMediaItem() }, startIndex = index),
+                                        )
+                                    }
+                                },
+                                onMenu = showSongMenu,
+                            )
+                        }
                     }
                 }
 

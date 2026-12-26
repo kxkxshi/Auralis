@@ -140,14 +140,8 @@ fun SwipeableMiniPlayerBox(
 
                                     if (isRightSwipe && canSkipPrevious) {
                                         playerConnection.player.seekToPreviousMediaItem()
-                                        if (com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.isRunning()) {
-                                            try { com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.restart() } catch (_: Exception) {}
-                                        }
                                     } else if (!isRightSwipe && canSkipNext) {
                                         playerConnection.player.seekToNext()
-                                        if (com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.isRunning()) {
-                                            try { com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.restart() } catch (_: Exception) {}
-                                        }
                                     }
                                 }
 

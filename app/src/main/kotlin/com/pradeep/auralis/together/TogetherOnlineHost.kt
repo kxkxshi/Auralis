@@ -119,6 +119,7 @@ class TogetherOnlineHost(
                             sessionKey = sessionKey,
                             clientId = clientId,
                             displayName = hostDisplayName.trim(),
+                            supportsChat = true,
                         )
                     send(TogetherJson.json.encodeToString(TogetherMessage.serializer(), hello))
                     runLoop(this, candidate)
@@ -220,6 +221,18 @@ class TogetherOnlineHost(
         rebuildParticipantsSnapshot()
     }
 
+    suspend fun sendChat(text: String) {
+        val pid = hostParticipantId ?: return
+        runCatching {
+            session?.send(
+                TogetherJson.json.encodeToString(
+                    TogetherMessage.serializer(),
+                    ChatSend(sessionId = sessionId, participantId = pid, text = text),
+                ),
+            )
+        }
+    }
+
     suspend fun kickParticipant(participantId: String, reason: String?) {
         if (!guests.containsKey(participantId)) return
         runCatching {
@@ -318,6 +331,9 @@ class TogetherOnlineHost(
                                 if (message.sessionId == sessionId) {
                                     hostParticipantId = message.participantId
                                     mutex.withLock { settings = message.settings }
+                                    if (message.supportsChat) {
+                                        onEvent?.invoke(TogetherServerEvent.ChatStarted(message.participantId))
+                                    }
                                 }
                             }
 
@@ -365,6 +381,10 @@ class TogetherOnlineHost(
 
                             is AddTrackRequest -> {
                                 if (message.sessionId == sessionId) onEvent?.invoke(TogetherServerEvent.AddTrackRequested(message))
+                            }
+
+                            is ChatMessage -> {
+                                if (message.sessionId == sessionId) onEvent?.invoke(TogetherServerEvent.Chat(message))
                             }
 
                             is ServerError -> {

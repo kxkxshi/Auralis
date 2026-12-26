@@ -20,5 +20,4 @@ Funkce:
 - Světlý – Tmavý – Černý – Dynamický motiv
 - Časovač spánku
 - Material 3
-- Přizpůsobitelný Discord Presence
 - atd.

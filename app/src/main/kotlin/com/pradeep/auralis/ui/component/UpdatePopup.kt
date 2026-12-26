@@ -82,13 +82,13 @@ fun releaseHighlights(notes: String): List<String> =
             line.isNotEmpty() && !(index == 0 && line.trimEnd(':').equals("What's new", ignoreCase = true))
         }
 
-/** Presents the release on a glowing card, with the logo sending out sound rings. */
+/** Presents the release on a glowing card, with the logo sending out sound rings. It is compulsory without [onLater]. */
 @Composable
 fun UpdatePopup(
     versionName: String,
     notes: String,
     onDownload: () -> Unit,
-    onLater: () -> Unit,
+    onLater: (() -> Unit)?,
 ) {
     val entrance = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -107,7 +107,7 @@ fun UpdatePopup(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringResource(R.string.update_ready),
+                text = stringResource(if (onLater == null) R.string.update_required else R.string.update_ready),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

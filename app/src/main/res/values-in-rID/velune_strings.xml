@@ -120,7 +120,6 @@
     <string name="show_top_playlist">Tampilkan daftar putar \"Top\".</string>
     <string name="show_cached_playlist">Tampilkan daftar putar \"Tersimpan\".</string>
     <string name="google">Google</string>
-    <string name="discord">Perselisihan</string>
     <string name="advanced_login">Masuk dengan token</string>
     <string name="token_hidden">Ketuk untuk menampilkan token</string>
     <string name="token_shown">Ketuk lagi untuk menyalin atau mengedit</string>

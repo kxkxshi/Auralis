@@ -14,6 +14,7 @@ import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import android.widget.Toast.LENGTH_SHORT
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -30,6 +31,7 @@ import com.pradeep.auralis.ui.theme.ThemeSeedPalette
 import com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.PreferenceStore
+import com.pradeep.auralis.utils.CrashReports
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.reportException
@@ -172,6 +174,14 @@ class App : Application(), SingletonImageLoader.Factory {
         }
 
         applicationScope.launch(Dispatchers.IO) {
+            // Version 1.2 and older kept a Discord login here, which nothing uses any more.
+            val isDiscordKey = { key: Preferences.Key<*> -> key.name.startsWith("discord", ignoreCase = true) }
+            if (dataStore.data.first().asMap().keys.any(isDiscordKey)) {
+                dataStore.edit { settings -> settings.asMap().keys.filter(isDiscordKey).forEach { settings.remove(it) } }
+            }
+        }
+
+        applicationScope.launch(Dispatchers.IO) {
             dataStore.data
                 .map { it[VisitorDataKey] }
                 .distinctUntilChanged()
@@ -195,6 +205,7 @@ class App : Application(), SingletonImageLoader.Factory {
                     val pw = PrintWriter(sw)
                     throwable.printStackTrace(pw)
                     val stack = sw.toString()
+                    runCatching { CrashReports.save(this@App, stack) }
 
                     val intent = Intent(this@App, DebugActivity::class.java).apply {
                         putExtra(DebugActivity.EXTRA_STACK_TRACE, stack)

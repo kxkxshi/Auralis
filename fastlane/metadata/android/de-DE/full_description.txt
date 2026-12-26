@@ -20,5 +20,4 @@ Funktionen:
 - Helles – Dunkles – Schwarzes – Dynamisches Design
 - Schlaf-Timer
 - Material 3
-- Anpassbare Discord-Präsenz
 - usw.

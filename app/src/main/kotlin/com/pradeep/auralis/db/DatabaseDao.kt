@@ -631,6 +631,10 @@ interface DatabaseDao {
     fun song(songId: String?): Flow<Song?>
 
     @Transaction
+    @Query("SELECT song.* FROM song JOIN event ON event.songId = song.id ORDER BY event.timestamp DESC LIMIT 1")
+    suspend fun lastPlayedSong(): Song?
+
+    @Transaction
     @Query("SELECT * FROM song WHERE id = :songId LIMIT 1")
     suspend fun getSongById(songId: String): Song?
 

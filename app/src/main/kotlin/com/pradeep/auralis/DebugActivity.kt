@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.pradeep.auralis.ui.theme.VeluneTheme
+import com.pradeep.auralis.utils.CrashReports
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,6 +68,7 @@ class DebugActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        CrashReports.send(applicationContext)
         val stack = intent.getStringExtra(EXTRA_STACK_TRACE) ?: "No stack trace available"
         val previewText = stack.lineSequence().firstOrNull()?.take(100) ?: "Unknown error"
         val timestampText = runCatching {
@@ -227,6 +230,11 @@ private fun CrashReportScaffold(
                         color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.92f),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.crash_report_sent),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                     if (timestampText.isNotBlank()) {
                         Text(

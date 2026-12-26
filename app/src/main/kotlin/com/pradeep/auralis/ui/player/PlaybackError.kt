@@ -22,6 +22,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
 import android.widget.Toast
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pradeep.auralis.R
+import com.pradeep.auralis.utils.RemoteSettings
 
 @Composable
 fun PlaybackError(
@@ -45,6 +49,13 @@ fun PlaybackError(
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    // Something may just have broken for everyone.
+    LaunchedEffect(error) { RemoteSettings.refresh(context.applicationContext) }
+    val config by RemoteSettings.config.collectAsStateWithLifecycle()
+    config.maintenanceAt(System.currentTimeMillis())?.let {
+        MaintenanceMessage(it.text, retry)
+        return
+    }
     val fallbackUnknown = stringResource(R.string.error_unknown)
     val fallbackNoInternet = stringResource(R.string.error_no_internet)
     val fallbackTimeout = stringResource(R.string.error_timeout)
@@ -187,6 +198,35 @@ fun PlaybackError(
                     androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
                     Text(text = copyText)
                 }
+            }
+        }
+    }
+}
+
+/** Takes the error's place while the problem is known and being fixed. */
+@Composable
+private fun MaintenanceMessage(text: String, retry: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.maintenance_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Button(onClick = retry, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.retry))
             }
         }
     }

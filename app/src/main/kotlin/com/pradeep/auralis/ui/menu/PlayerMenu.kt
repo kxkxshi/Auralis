@@ -8,6 +8,8 @@
 
 package com.pradeep.auralis.ui.menu
 
+import com.pradeep.auralis.ui.screens.navigateToTab
+import com.pradeep.auralis.ui.screens.Screens
 import com.pradeep.auralis.ui.component.VeluneLoader
 import android.content.Intent
 import android.content.res.Configuration
@@ -485,7 +487,7 @@ fun PlayerMenu(
                         onClick = {
                             onDismiss()
                             playerBottomSheetState.snapTo(playerBottomSheetState.collapsedBound)
-                            navController.navigate("settings/music_together")
+                            navController.navigateToTab(Screens.Together)
                         }
                     )
                 ),

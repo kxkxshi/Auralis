@@ -24,6 +24,7 @@ class LocalAlbumRadio(
     override val preloadItem: MediaMetadata? = null
 
     private lateinit var playlistId: String
+    private val seedTitle = albumWithSongs.songs.getOrNull(startIndex)?.song?.title
     private val endpoint: WatchEndpoint
         get() = WatchEndpoint(
             playlistId = playlistId,
@@ -52,10 +53,10 @@ class LocalAlbumRadio(
             return@withContext nextResult.items.subList(
                 albumWithSongs.songs.size,
                 nextResult.items.size
-            ).map { it.toMediaItem() }
+            ).withoutRemixes(seedTitle).map { it.toMediaItem() }
         }
         val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
         continuation = nextResult.continuation
-        nextResult.items.map { it.toMediaItem() }
+        nextResult.items.withoutRemixes(seedTitle).map { it.toMediaItem() }
     }
 }

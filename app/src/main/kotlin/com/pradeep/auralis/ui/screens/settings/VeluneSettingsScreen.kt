@@ -5,6 +5,9 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
+import com.pradeep.auralis.LocalPlayerAwareWindowInsets
+import com.pradeep.auralis.ui.screens.navigateToTab
+import com.pradeep.auralis.ui.screens.Screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,6 +73,8 @@ fun VeluneSettingsScreen(
         containerColor = Color.Transparent
     ) { paddingValues ->
         LazyColumn(
+            // Lets the last entry scroll out from behind the mini player.
+            contentPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom).asPaddingValues(),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
@@ -144,7 +149,7 @@ fun VeluneSettingsScreen(
                 SettingsItemScreenshotStyle(
                     icon = painterResource(R.drawable.multi_user),
                     title = "Listen Together",
-                    onClick = { navController.navigate("settings/music_together") }
+                    onClick = { navController.navigateToTab(Screens.Together) }
                 )
             }
 
@@ -161,14 +166,6 @@ fun VeluneSettingsScreen(
                     icon = painterResource(R.drawable.language),
                     title = "Content",
                     onClick = { navController.navigate("settings/content") }
-                )
-            }
-
-            item {
-                SettingsItemScreenshotStyle(
-                    icon = painterResource(R.drawable.discord),
-                    title = "Discord",
-                    onClick = { navController.navigate("settings/discord") }
                 )
             }
 
@@ -201,6 +198,14 @@ fun VeluneSettingsScreen(
                     icon = painterResource(R.drawable.backup),
                     title = "Backup and restore",
                     onClick = { navController.navigate("settings/backup_restore") }
+                )
+            }
+
+            item {
+                SettingsItemScreenshotStyle(
+                    icon = painterResource(R.drawable.chat),
+                    title = stringResource(R.string.feedback),
+                    onClick = { navController.navigate("settings/feedback") }
                 )
             }
 

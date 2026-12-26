@@ -122,7 +122,6 @@
     <string name="show_top_playlist">Exibir playlist \"Principais\"</string>
     <string name="show_cached_playlist">Exibir playlist \"Em cache\"</string>
     <string name="google">Google</string>
-    <string name="discord">Discord</string>
     <string name="advanced_login">Login com token</string>
     <string name="token_hidden">Toque para mostrar o token</string>
     <string name="token_shown">Toque novamente para copiar ou editar</string>

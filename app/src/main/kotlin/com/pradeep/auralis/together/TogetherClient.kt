@@ -44,6 +44,10 @@ sealed interface TogetherClientEvent {
         val decision: com.pradeep.auralis.together.JoinDecision,
     ) : TogetherClientEvent
 
+    data class Chat(
+        val message: ChatMessage,
+    ) : TogetherClientEvent
+
     data class ServerIssue(
         val message: String,
         val code: String? = null,
@@ -140,6 +144,7 @@ class TogetherClient(
                                 sessionKey = joinInfo.sessionKey,
                                 clientId = clientId,
                                 displayName = displayName.trim(),
+                                supportsChat = true,
                             )
                         send(TogetherJson.json.encodeToString(TogetherMessage.serializer(), hello))
                         _state.value = TogetherClientState.Connected(joinInfo)
@@ -187,6 +192,7 @@ class TogetherClient(
                                 sessionKey = sessionKey,
                                 clientId = clientId,
                                 displayName = displayName.trim().ifBlank { "Guest" },
+                                supportsChat = true,
                             )
                         send(TogetherJson.json.encodeToString(TogetherMessage.serializer(), hello))
                         _state.value = TogetherClientState.ConnectedRemote(wsUrl = candidate, sessionId = sessionId)
@@ -259,6 +265,18 @@ class TogetherClient(
                 TogetherJson.json.encodeToString(
                     TogetherMessage.serializer(),
                     AddTrackRequest(sessionId = sessionId, participantId = pid, track = track, mode = mode),
+                ),
+            )
+        }
+    }
+
+    fun sendChat(sessionId: String, text: String) {
+        val pid = selfParticipantId ?: return
+        scope.launch {
+            session?.send(
+                TogetherJson.json.encodeToString(
+                    TogetherMessage.serializer(),
+                    ChatSend(sessionId = sessionId, participantId = pid, text = text),
                 ),
             )
         }
@@ -343,6 +361,12 @@ class TogetherClient(
                                             receivedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
                                         ),
                                     )
+                                }
+                            }
+
+                            is ChatMessage -> {
+                                if (message.sessionId == sessionId) {
+                                    _events.tryEmit(TogetherClientEvent.Chat(message))
                                 }
                             }
 

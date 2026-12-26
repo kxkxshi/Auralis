@@ -20,5 +20,4 @@ Funcționalități:
 - Temă Deschisă – Întunecată – Neagră – Dinamică
 - Temporizator de somn
 - Material 3
-- Prezență Discord personalizabilă
 - etc.

@@ -20,5 +20,4 @@ Fitur:
 - Tema Terang – Gelap – Hitam – Dinamis
 - Timer tidur
 - Material 3
-- Status Discord yang dapat disesuaikan
 - dll.

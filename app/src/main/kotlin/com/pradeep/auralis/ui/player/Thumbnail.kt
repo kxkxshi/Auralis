@@ -368,14 +368,8 @@ fun Thumbnail(
 
         if (currentItem > currentMediaIndex && canSkipNext) {
             playerConnection.player.seekToNext()
-            if (com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.isRunning()) {
-                try { com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.restart() } catch (_: Exception) {}
-            }
         } else if (currentItem < currentMediaIndex && canSkipPrevious) {
             playerConnection.player.seekToPreviousMediaItem()
-            if (com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.isRunning()) {
-                try { com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.restart() } catch (_: Exception) {}
-            }
         }
     }
 
@@ -598,10 +592,6 @@ fun Thumbnail(
                                                         (currentPosition + skipAmount).coerceAtMost(duration)
                                                     )
                                                     seekDirection = "+${skipAmount / 1000}s"
-                                                }
-                                                // If a user double-tap skip lands on a new media item, restart presence manager to pick up artwork quickly
-                                                if (com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.isRunning()) {
-                                                    try { com.pradeep.auralis.ui.screens.settings.DiscordPresenceManager.restart() } catch (_: Exception) {}
                                                 }
 
                                                 showSeekEffect = true

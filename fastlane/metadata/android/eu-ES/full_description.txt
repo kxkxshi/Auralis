@@ -20,5 +20,4 @@ Ezaugarriak:
 - Argia - Iluna - Beltza - Gaien dinamikoa
 - Lo-timerra
 - Material 3
-- Discord presentzia pertsonalizagarria
 - etab.
