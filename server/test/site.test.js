@@ -47,6 +47,14 @@ test("the logo is served as a picture", async () => {
   }
 });
 
+test("the fonts of the admin page are served", async () => {
+  for (const weight of [400, 600]) {
+    const response = await fetch(`${baseUrl}/fonts/poppins-${weight}.woff2`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "font/woff2");
+  }
+});
+
 test("other paths and methods are still not found", async () => {
   for (const path of ["/server/index.js", "/Auralis-Playlist", "/..%2findex.js"]) {
     assert.equal((await fetch(baseUrl + path)).status, 404, path);

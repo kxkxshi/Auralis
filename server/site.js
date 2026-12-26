@@ -21,6 +21,9 @@ const FILES = new Map([
   ["/song", song],
   ["/song/", song],
   ["/Auralis.png", logo],
+  // The font of the admin page.
+  ["/fonts/poppins-400.woff2", load("fonts/poppins-400.woff2", "font/woff2", 31_536_000)],
+  ["/fonts/poppins-600.woff2", load("fonts/poppins-600.woff2", "font/woff2", 31_536_000)],
 ]);
 
 // Listen Together codes, which the app shares as /join/<code>.

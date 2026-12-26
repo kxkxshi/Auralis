@@ -260,6 +260,8 @@ test("features can be turned off and on, also after a restart", async () => {
   await post(baseUrl, "/admin/feature", { id: "together", on: "0" }, { cookie });
   await post(baseUrl, "/admin/feature", { id: "unknown", on: "0" }, { cookie });
   assert.deepEqual((await readConfig(await startReady())).disabledFeatures, ["lyrics", "together"]);
+  const switches = [...(await readPage(baseUrl)).matchAll(/aria-checked="(\w+)" aria-label="([^"]+)"/g)];
+  assert.deepEqual(switches.filter(([, isOn]) => isOn === "false").map((match) => match[2]), ["Listen Together", "Finding lyrics online"]);
   await post(baseUrl, "/admin/feature", { id: "lyrics", on: "1" }, { cookie });
   assert.deepEqual((await readConfig(baseUrl)).disabledFeatures, ["together"]);
 });
