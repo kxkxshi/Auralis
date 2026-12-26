@@ -173,6 +173,7 @@ import com.pradeep.auralis.playback.queues.filterExplicit
 import com.pradeep.auralis.playback.queues.filterVideo
 import com.pradeep.auralis.ui.screens.settings.ListenBrainzManager
 import com.pradeep.auralis.utils.RemoteFeature
+import com.pradeep.auralis.utils.PersistentFile
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.CoilBitmapLoader
 import com.pradeep.auralis.utils.NetworkConnectivityObserver
@@ -213,9 +214,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import timber.log.Timber
-import java.io.FileOutputStream
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
 import java.io.Serializable
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -3748,6 +3746,7 @@ class MusicService :
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        // The player keeps playWhenReady, so a song that was paused stays paused after a retry.
         super.onPlayerError(error)
         val isConnectionError = (error.cause?.cause is PlaybackException) &&
                 (error.cause?.cause as PlaybackException).errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
@@ -3769,7 +3768,6 @@ class MusicService :
                 playbackUrlCache.remove(currentMediaId)
                 pendingStreamRefreshValidationMediaId = currentMediaId
                 player.prepare()
-                player.playWhenReady = true
                 return
             }
         }
@@ -3794,7 +3792,6 @@ class MusicService :
                 "Skipping redundant stream refresh for $currentMediaId after validated recovery; resuming playback without URL refresh"
             )
             player.prepare()
-            player.playWhenReady = true
             return
         }
 
@@ -3815,7 +3812,6 @@ class MusicService :
             playbackUrlCache.remove(currentMediaId)
             pendingStreamRefreshValidationMediaId = currentMediaId
             player.prepare()
-            player.playWhenReady = true
             return
         }
 
@@ -3851,7 +3847,7 @@ class MusicService :
             return
         }
 
-        if (dataStore.get(AutoSkipNextOnErrorKey, false)) {
+        if (player.playWhenReady && dataStore.get(AutoSkipNextOnErrorKey, false)) {
             skipOnError()
         } else {
             stopOnError()
@@ -4280,45 +4276,16 @@ class MusicService :
         )
     }
 
-    private inline fun <reified T> readPersistentObject(fileName: String): T? {
-        val persistentFile = filesDir.resolve(fileName)
-        if (!persistentFile.exists() || !persistentFile.isFile) return null
-
-        return synchronized(persistentStateLock) {
-            runCatching {
-                persistentFile.inputStream().use { fis ->
-                    ObjectInputStream(fis).use { input ->
-                        input.readObject() as? T
-                    }
-                }
-            }.onFailure {
-                Timber.tag("MusicService").w(it, "Failed to read persistent file: $fileName")
-            }.getOrNull()
+    private inline fun <reified T> readPersistentObject(fileName: String): T? =
+        synchronized(persistentStateLock) {
+            runCatching { PersistentFile(filesDir.resolve(fileName)).read() as? T }
+                .onFailure { Timber.tag("MusicService").w(it, "Failed to read persistent file: $fileName") }
+                .getOrNull()
         }
-    }
 
     private fun writePersistentObject(fileName: String, payload: Serializable) {
-        val persistentFile = filesDir.resolve(fileName)
-        val tempFile = filesDir.resolve("$fileName.tmp")
-
         synchronized(persistentStateLock) {
-            runCatching {
-                FileOutputStream(tempFile).use { fos ->
-                    ObjectOutputStream(fos).use { output ->
-                        output.writeObject(payload)
-                        output.flush()
-                    }
-                    fos.fd.sync()
-                }
-
-                // renameTo replaces the old file in one step, so a kill here can't lose both copies.
-                if (!tempFile.renameTo(persistentFile)) {
-                    error("Could not atomically move $fileName")
-                }
-            }.onFailure {
-                runCatching { tempFile.delete() }
-                reportException(it)
-            }
+            runCatching { PersistentFile(filesDir.resolve(fileName)).write(payload) }.onFailure(::reportException)
         }
     }
 
