@@ -74,7 +74,7 @@ import com.pradeep.auralis.ui.screens.settings.AppearanceSettings
 import com.pradeep.auralis.ui.screens.settings.CustomizeBackground
 import com.pradeep.auralis.ui.screens.settings.BackupAndRestore
 import com.pradeep.auralis.ui.screens.settings.AuralisSettingsScreen
-import com.pradeep.auralis.ui.screens.settings.VeluneAccountSettingsScreen
+import com.pradeep.auralis.ui.screens.settings.AuralisAccountSettingsScreen
 import com.pradeep.auralis.ui.screens.settings.ChangelogScreen
 import com.pradeep.auralis.ui.screens.settings.ContentSettings
 import com.pradeep.auralis.ui.screens.settings.DarkMode
@@ -322,7 +322,7 @@ fun NavGraphBuilder.navigationBuilder(
         AuralisSettingsScreen(navController)
     }
     composable("settings/account") {
-        VeluneAccountSettingsScreen(navController)
+        AuralisAccountSettingsScreen(navController)
     }
     composable("settings/appearance") {
         AppearanceSettings(navController, scrollBehavior)
