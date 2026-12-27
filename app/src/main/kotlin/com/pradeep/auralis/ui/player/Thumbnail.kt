@@ -89,7 +89,7 @@ import coil3.compose.AsyncImage
 import androidx.compose.material3.Icon
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
-import com.pradeep.auralis.canvas.VeluneCanvas
+import com.pradeep.auralis.canvas.AuralisCanvas
 import com.pradeep.auralis.canvas.CanvasArtwork
 import com.pradeep.auralis.constants.PlayerBackgroundStyle
 import com.pradeep.auralis.constants.PlayerBackgroundStyleKey
@@ -544,7 +544,7 @@ fun Thumbnail(
                                             }
 
                                         candidates.firstNotNullOfOrNull { (song, artist) ->
-                                            VeluneCanvas
+                                            AuralisCanvas
                                                 .getBySongArtist(
                                                     song = song,
                                                     artist = artist,
