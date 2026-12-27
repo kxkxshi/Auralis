@@ -223,7 +223,7 @@ import com.pradeep.auralis.ui.screens.search.LocalSearchScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchScreen
 import com.pradeep.auralis.ui.screens.settings.DarkMode
 import com.pradeep.auralis.ui.screens.settings.NavigationTab
-import com.pradeep.auralis.ui.theme.VeluneTheme
+import com.pradeep.auralis.ui.theme.AuralisTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
@@ -614,7 +614,7 @@ class MainActivity : ComponentActivity() {
             }
             val seasonalPalette = remember(seasonalTheme) { seasonalTheme?.palette() }
 
-            VeluneTheme(
+            AuralisTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack,
                 themeColor = themeColor,
