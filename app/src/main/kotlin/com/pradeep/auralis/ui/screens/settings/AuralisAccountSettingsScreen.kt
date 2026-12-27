@@ -56,7 +56,7 @@ import com.pradeep.auralis.utils.dataStore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VeluneAccountSettingsScreen(
+fun AuralisAccountSettingsScreen(
     navController: NavController,
 ) {
     val context = LocalContext.current
