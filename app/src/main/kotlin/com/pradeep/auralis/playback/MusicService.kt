@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -185,7 +187,7 @@ import com.pradeep.auralis.utils.enumPreference
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.getAsync
 import com.pradeep.auralis.utils.reportException
-import com.pradeep.auralis.ui.widget.updateVeluneWidgetState
+import com.pradeep.auralis.ui.widget.updateAuralisWidgetState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -3670,7 +3672,7 @@ class MusicService :
             val currentMetadata = player.currentMetadata
             val isPlaying = player.isPlaying
 
-            updateVeluneWidgetState(
+            updateAuralisWidgetState(
                 context = this@MusicService,
                 title = currentMetadata?.title ?: "Not Playing",
                 artist = currentMetadata?.artists?.joinToString(", ") { it.name } ?: "Auralis",

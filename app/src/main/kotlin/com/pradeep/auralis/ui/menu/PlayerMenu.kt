@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -10,7 +12,7 @@ package com.pradeep.auralis.ui.menu
 
 import com.pradeep.auralis.ui.screens.navigateToTab
 import com.pradeep.auralis.ui.screens.Screens
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.content.Intent
 import android.content.res.Configuration
 import android.media.audiofx.AudioEffect
@@ -591,7 +593,7 @@ fun PlayerMenu(
                         ListItem(
                         headlineContent = { Text(text = stringResource(R.string.downloading)) },
                         leadingContent = {
-                            VeluneLoader(size = 24.dp)
+                            AuralisLoader(size = 24.dp)
                         },
                         modifier = Modifier.clickable {
                             DownloadService.sendRemoveDownload(
@@ -1457,7 +1459,7 @@ fun EqualizerDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier.padding(24.dp),
                             ) {
-                                VeluneLoader()
+                                AuralisLoader()
                                 Spacer(Modifier.height(16.dp))
                                 Text(
                                     text = stringResource(R.string.eq_waiting_for_audio_session),

@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune Project Original (2026)
  * Kòi Natsuko (github.com/koiverse)
  * Licensed Under GPL-3.0 | see git history for contributors
@@ -58,7 +60,7 @@ object LastFM {
         format: String = "json"
     ) {
         contentType(ContentType.Application.FormUrlEncoded)
-        userAgent("Velune (https://github.com/koiverse/Velune)")
+        userAgent("Auralis (https://github.com/kxkxshi/Auralis)")
         val paramsForSig = mutableMapOf(
             "method" to method,
             "api_key" to apiKey

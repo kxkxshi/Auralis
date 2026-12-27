@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -385,7 +387,7 @@ class BackupRestoreViewModel @Inject constructor(
         val serializer = android.util.Xml.newSerializer()
         serializer.setOutput(outputStream, "UTF-8")
         serializer.startDocument("UTF-8", true)
-        serializer.startTag(null, "VeluneBackup")
+        serializer.startTag(null, "AuralisBackup")
         serializer.startTag(null, "Settings")
 
         for ((key, value) in prefs) {
@@ -415,7 +417,7 @@ class BackupRestoreViewModel @Inject constructor(
         }
 
         serializer.endTag(null, "Settings")
-        serializer.endTag(null, "VeluneBackup")
+        serializer.endTag(null, "AuralisBackup")
         serializer.endDocument()
         serializer.flush()
     }

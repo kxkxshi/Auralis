@@ -332,8 +332,8 @@
     <string name="custom_value">Valor personalizado</string>
     <string name="new_library_design">Nuevo diseño de biblioteca</string>
     <string name="new_library_design_description">Habilita el nuevo diseño de la biblioteca (puede ser inestable)</string>
-    <string name="velune_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">Animar la portada del álbum mientras se reproduce (Impulsado por BetterLyrics)</string>
+    <string name="auralis_canvas">Auralis Canvas</string>
+    <string name="auralis_canvas_desc">Animar la portada del álbum mientras se reproduce (Impulsado por BetterLyrics)</string>
     <string name="dark_theme_follow_system">Seguir sistema</string>
     <string name="pure_black">Negro puro</string>
     <string name="disable_blur">Desactivar efectos de desenfoque</string>

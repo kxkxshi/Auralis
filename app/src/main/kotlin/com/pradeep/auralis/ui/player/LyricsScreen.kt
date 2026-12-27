@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -8,7 +10,7 @@
 
 package com.pradeep.auralis.ui.player
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -533,7 +535,7 @@ fun LyricsScreen(
                                     modifier = Modifier.size(56.dp)
                                 ) {
                                     if (isLoading) {
-                                        VeluneLoader(size = 36.dp)
+                                        AuralisLoader(size = 36.dp)
                                     } else {
                                         Icon(
                                             painter = painterResource(
@@ -821,7 +823,7 @@ fun LyricsScreen(
                                 modifier = Modifier.size(56.dp) // Slightly smaller but still prominent
                             ) {
                                 if (isLoading) {
-                                    VeluneLoader(size = 36.dp)
+                                    AuralisLoader(size = 36.dp)
                                 } else {
                                     Icon(
                                         painter = painterResource(

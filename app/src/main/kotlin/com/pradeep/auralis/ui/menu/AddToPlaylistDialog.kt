@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -8,7 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -243,7 +245,7 @@ fun AddToPlaylistDialog(
                     }
                 ) {
                     if (isAddingToPlaylist) {
-                        VeluneLoader(size = 16.dp)
+                        AuralisLoader(size = 16.dp)
                     } else {
                         Text("Done")
                     }

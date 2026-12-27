@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -11,7 +13,7 @@ package com.pradeep.auralis.ui.screens.settings
 import androidx.compose.ui.graphics.Color
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -104,7 +106,7 @@ fun UpdateScreen(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
-    val nightlyInstallUrl = "https://github.com/nikhilvishwakarma00/Velune/releases/latest"
+    val nightlyInstallUrl = "https://github.com/kxkxshi/Auralis/releases/latest"
 
     val (enableUpdateNotification, onEnableUpdateNotificationChange) = rememberPreference(
         EnableUpdateNotificationKey,
@@ -582,7 +584,7 @@ fun UpdateScreen(
                                             .padding(32.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        VeluneLoader(size = 24.dp)
+                                        AuralisLoader(size = 24.dp)
                                     }
                                 }
                             }

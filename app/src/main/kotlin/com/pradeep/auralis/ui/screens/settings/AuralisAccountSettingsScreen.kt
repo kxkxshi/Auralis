@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Licensed Under GPL-3.0
  */
@@ -49,12 +51,12 @@ import com.pradeep.auralis.innertube.utils.completed
 import com.pradeep.auralis.innertube.utils.parseCookieString
 import com.pradeep.auralis.ui.component.InfoLabel
 import com.pradeep.auralis.ui.component.TextFieldDialog
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import com.pradeep.auralis.utils.dataStore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VeluneAccountSettingsScreen(
+fun AuralisAccountSettingsScreen(
     navController: NavController,
 ) {
     val context = LocalContext.current
@@ -399,7 +401,7 @@ private fun PlaylistSelectionDialog(onDismiss: () -> Unit) {
                         .height(200.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    VeluneLoader(size = 48.dp)
+                    AuralisLoader(size = 48.dp)
                 }
             } else {
                 LazyColumn(

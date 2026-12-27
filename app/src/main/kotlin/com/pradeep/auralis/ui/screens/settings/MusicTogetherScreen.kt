@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -8,7 +10,7 @@ package com.pradeep.auralis.ui.screens.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
@@ -977,7 +979,7 @@ private fun HostSectionCard(
             ),
         ) {
             if (isLoading) {
-                VeluneLoader(size = 18.dp)
+                AuralisLoader(size = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.loading),
@@ -1107,14 +1109,14 @@ private fun JoinSectionCard(
             interactionSource = interactionSource,
         ) {
             if (isJoining) {
-                VeluneLoader(size = 18.dp)
+                AuralisLoader(size = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.connecting),
                     fontWeight = FontWeight.SemiBold,
                 )
             } else if (isWaitingApproval) {
-                VeluneLoader(size = 18.dp)
+                AuralisLoader(size = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.together_waiting_approval),

@@ -237,7 +237,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/velune_widget_info" />
+                android:resource="@xml/auralis_widget_info" />
         </receiver>
 
 

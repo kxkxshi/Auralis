@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -87,14 +89,14 @@ import coil3.compose.AsyncImage
 import androidx.compose.material3.Icon
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
-import com.pradeep.auralis.canvas.VeluneCanvas
+import com.pradeep.auralis.canvas.AuralisCanvas
 import com.pradeep.auralis.canvas.CanvasArtwork
 import com.pradeep.auralis.constants.PlayerBackgroundStyle
 import com.pradeep.auralis.constants.PlayerBackgroundStyleKey
 import com.pradeep.auralis.constants.PlayerHorizontalPadding
 import com.pradeep.auralis.constants.SeekExtraSeconds
 import com.pradeep.auralis.constants.SwipeThumbnailKey
-import com.pradeep.auralis.constants.VeluneCanvasKey
+import com.pradeep.auralis.constants.AuralisCanvasKey
 import com.pradeep.auralis.constants.MaxCanvasCacheSizeKey
 import com.pradeep.auralis.constants.ThumbnailCornerRadiusKey
 import com.pradeep.auralis.constants.CropThumbnailToSquareKey
@@ -272,7 +274,7 @@ fun Thumbnail(
 
     val swipeThumbnail by rememberPreference(SwipeThumbnailKey, true)
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
-    val veluneCanvasEnabled by rememberPreference(VeluneCanvasKey, false)
+    val auralisCanvasEnabled by rememberPreference(AuralisCanvasKey, false)
     val (maxCanvasCacheSize, _) = rememberPreference(
         key = MaxCanvasCacheSizeKey,
         defaultValue = 256,
@@ -484,7 +486,7 @@ fun Thumbnail(
                                     if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
                                 }
                             val shouldAnimateCanvas =
-                                veluneCanvasEnabled &&
+                                auralisCanvasEnabled &&
                                     isPlayerVisible() &&
                                     item.mediaId.isNotBlank() &&
                                     item.mediaId == currentMediaItem?.mediaId
@@ -542,7 +544,7 @@ fun Thumbnail(
                                             }
 
                                         candidates.firstNotNullOfOrNull { (song, artist) ->
-                                            VeluneCanvas
+                                            AuralisCanvas
                                                 .getBySongArtist(
                                                     song = song,
                                                     artist = artist,

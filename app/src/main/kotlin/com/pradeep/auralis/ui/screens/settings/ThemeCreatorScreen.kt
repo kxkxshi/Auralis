@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -8,7 +10,7 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -107,7 +109,7 @@ import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.CustomThemeColorKey
 import com.pradeep.auralis.constants.DynamicThemeKey
 import com.pradeep.auralis.ui.component.IconButton
-import com.pradeep.auralis.ui.theme.VeluneTheme
+import com.pradeep.auralis.ui.theme.AuralisTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.ThemeSeedPalette
 import com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec
@@ -405,7 +407,7 @@ private fun ThemeHeroPreview(
     val animatedTertiary by animateColorAsState(palette.tertiary, animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "previewTertiary")
     val animatedNeutral by animateColorAsState(palette.neutral, animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "previewNeutral")
 
-    VeluneTheme(
+    AuralisTheme(
         darkTheme = isDark,
         seedPalette = ThemeSeedPalette(animatedPrimary, animatedSecondary, animatedTertiary, animatedNeutral),
     ) {
@@ -613,7 +615,7 @@ private fun ThemeRichPreview(
     val animatedTertiary by animateColorAsState(palette.tertiary, animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "richPreviewTertiary")
     val animatedNeutral by animateColorAsState(palette.neutral, animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "richPreviewNeutral")
 
-    VeluneTheme(
+    AuralisTheme(
         darkTheme = isDark,
         seedPalette = ThemeSeedPalette(animatedPrimary, animatedSecondary, animatedTertiary, animatedNeutral),
     ) {
@@ -1008,7 +1010,7 @@ private fun ThemeRichPreview(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text("Loading", style = MaterialTheme.typography.labelLarge)
-                                VeluneLoader(size = 22.dp)
+                                AuralisLoader(size = 22.dp)
                             }
                         }
                     }

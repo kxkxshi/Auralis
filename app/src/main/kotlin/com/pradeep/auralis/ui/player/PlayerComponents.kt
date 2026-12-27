@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -13,7 +15,7 @@ import androidx.compose.runtime.SideEffect
 import com.pradeep.auralis.ui.component.bouncyClickable
 import com.pradeep.auralis.ui.component.glassBorder
 import com.pradeep.auralis.ui.component.glassPanel
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -759,7 +761,7 @@ fun PlayerPlaybackControls(
                             .clip(RoundedCornerShape(32.dp))
                     ) {
                         if (isLoading) {
-                            VeluneLoader(size = 42.dp)
+                            AuralisLoader(size = 42.dp)
                         } else {
                             Icon(
                                 painter = painterResource(
@@ -871,7 +873,7 @@ fun PlayerPlaybackControls(
                         contentAlignment = Alignment.Center
                     ) {
                         if (isLoading) {
-                            VeluneLoader(size = 32.dp)
+                            AuralisLoader(size = 32.dp)
                         } else {
                             Icon(
                                 painter = painterResource(
@@ -1065,7 +1067,7 @@ fun PlayerPlaybackControls(
                             contentAlignment = Alignment.Center
                         ) {
                             if (isLoading) {
-                                VeluneLoader(size = 40.dp)
+                                AuralisLoader(size = 40.dp)
                             } else {
                                 Icon(
                                     painter = painterResource(
@@ -1221,7 +1223,7 @@ fun PlayerPlaybackControls(
                         },
                 ) {
                     if (isLoading) {
-                        VeluneLoader(size = 36.dp)
+                        AuralisLoader(size = 36.dp)
                     } else {
                         Image(
                             painter =
