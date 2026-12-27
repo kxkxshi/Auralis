@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Licensed Under GPL-3.0
  */
@@ -40,7 +42,7 @@ import com.pradeep.auralis.constants.InnerTubeCookieKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VeluneSettingsScreen(
+fun AuralisSettingsScreen(
     navController: NavController,
 ) {
     val context = LocalContext.current

@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -74,7 +76,7 @@ suspend fun fetchReleaseNotesText(): List<String> {
     return withContext(Dispatchers.IO) {
         try {
             val document =
-                Jsoup.connect("https://github.com/nikhilvishwakarma00/Velune/releases/latest").get()
+                Jsoup.connect("https://github.com/kxkxshi/Auralis/releases/latest").get()
             val changelogElement = document.selectFirst(".markdown-body")
             val htmlContent = changelogElement?.html() ?: "No release notes found"
 

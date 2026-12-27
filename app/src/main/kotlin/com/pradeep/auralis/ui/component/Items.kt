@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -8,7 +10,7 @@
 
 package com.pradeep.auralis.ui.component
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -1666,7 +1668,7 @@ private object Icon {
                     .size(18.dp)
                     .padding(end = 2.dp)
             )
-            STATE_QUEUED, STATE_DOWNLOADING -> VeluneLoader(
+            STATE_QUEUED, STATE_DOWNLOADING -> AuralisLoader(
                 size = 16.dp,
                 modifier = Modifier.padding(end = 2.dp)
             )

@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -101,7 +103,7 @@ import com.pradeep.auralis.constants.SwipeThumbnailKey
 import com.pradeep.auralis.constants.SwipeSensitivityKey
 import com.pradeep.auralis.constants.SwipeToSongKey
 import com.pradeep.auralis.constants.HidePlayerThumbnailKey
-import com.pradeep.auralis.constants.VeluneCanvasKey
+import com.pradeep.auralis.constants.AuralisCanvasKey
 import com.pradeep.auralis.constants.ThumbnailCornerRadiusKey
 import com.pradeep.auralis.constants.CropThumbnailToSquareKey
 import com.pradeep.auralis.constants.DisableBlurKey
@@ -156,8 +158,8 @@ fun AppearanceSettings(
         HidePlayerThumbnailKey,
         defaultValue = false
     )
-    val (veluneCanvasEnabled, onVeluneCanvasEnabledChange) = rememberPreference(
-        VeluneCanvasKey,
+    val (auralisCanvasEnabled, onAuralisCanvasEnabledChange) = rememberPreference(
+        AuralisCanvasKey,
         defaultValue = false
     )
     val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) = rememberPreference(
@@ -487,11 +489,11 @@ fun AppearanceSettings(
         )
 
         SwitchPreference(
-            title = { Text(stringResource(R.string.velune_canvas)) },
-            description = stringResource(R.string.velune_canvas_desc),
+            title = { Text(stringResource(R.string.auralis_canvas)) },
+            description = stringResource(R.string.auralis_canvas_desc),
             icon = { Icon(painterResource(R.drawable.motion_photos_on), null) },
-            checked = veluneCanvasEnabled,
-            onCheckedChange = onVeluneCanvasEnabledChange
+            checked = auralisCanvasEnabled,
+            onCheckedChange = onAuralisCanvasEnabledChange
         )
       
 

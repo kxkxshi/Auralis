@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -23,6 +25,7 @@ data class SavedArtwork(
 )
 
 object ArtworkStorage {
+    // The old file name stays so that artwork saved by earlier versions is still found.
     private const val FILENAME = "velune_saved_artworks.json"
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 

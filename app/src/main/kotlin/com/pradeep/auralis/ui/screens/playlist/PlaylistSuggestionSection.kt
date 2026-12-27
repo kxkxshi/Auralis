@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -7,7 +9,7 @@
 
 package com.pradeep.auralis.ui.screens.playlist
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -233,7 +235,7 @@ fun PlaylistSuggestionsSection(
                 contentAlignment = Alignment.Center
             ) {
                 if (isLoading) {
-                    VeluneLoader(size = 24.dp)
+                    AuralisLoader(size = 24.dp)
                 } else {
                     TextButton(
                         onClick = { viewModel.resetAndLoadPlaylistSuggestions() }

@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Licensed Under GPL-3.0
  */
@@ -19,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Velune For You — Suggestion engine
+ * Auralis For You — Suggestion engine
  *
  * Scores songs based on:
  * - Play count (higher = better)

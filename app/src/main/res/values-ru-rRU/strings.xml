@@ -2,7 +2,7 @@
 <!-- Upstream InnerTune strings -->
 <!-- Do not add new features here -->
 <!-- Try to re-use strings here, but be careful on its usage e.g. verb vs noun -->
-<!-- "InnerTune" is replaced with "Velune" -->
+<!-- "InnerTune" is replaced with "Auralis" -->
 <!-- Translators: Do not modify this file for translations, use InnerTune's Weblate instead. -->
 <resources>
     <!-- Bottom navigation -->
@@ -386,8 +386,8 @@
     <string name="custom_value">Custom value</string>
     <string name="new_library_design">New library design</string>
     <string name="new_library_design_description">Enable the new library design (may be unstable)</string>
-    <string name="velune_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
+    <string name="auralis_canvas">Auralis Canvas</string>
+    <string name="auralis_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
     <string name="dark_theme_follow_system">Follow system</string>
     <string name="pure_black">Pure black</string>
     <string name="disable_blur">Disable blur effects</string>

@@ -2,7 +2,7 @@
 <!-- Upstream InnerTune strings -->
 <!-- Do not add new features here -->
 <!-- Try to re-use strings here, but be careful on its usage e.g. verb vs noun -->
-<!-- "InnerTune" is replaced with "Velune" -->
+<!-- "InnerTune" is replaced with "Auralis" -->
 <!-- Translators: Do not modify this file for translations, use InnerTune's Weblate instead. -->
 <resources>
     <!-- Bottom navigation -->
@@ -359,8 +359,8 @@
     <string name="custom_value">Nilai kustom</string>
     <string name="new_library_design">Desain perpustakaan baru</string>
     <string name="new_library_design_description">Aktifkan desain perpustakaan baru (mungkin tidak stabil)</string>
-    <string name="velune_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
+    <string name="auralis_canvas">Auralis Canvas</string>
+    <string name="auralis_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
     <string name="dark_theme_follow_system">Ikuti sistem</string>
     <string name="pure_black">Hitam murni</string>
     <string name="disable_blur">Nonaktifkan efek blur</string>

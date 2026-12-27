@@ -1,4 +1,6 @@
 /*
+ * Auralis - by Pradeep A V A
+ * Modified in December 2026, based on:
  * Velune - by Nikhil
  * Nikhil
  * Licensed Under GPL-3.0
@@ -54,7 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.pradeep.auralis.ui.theme.VeluneTheme
+import com.pradeep.auralis.ui.theme.AuralisTheme
 import com.pradeep.auralis.utils.CrashReports
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -78,7 +80,7 @@ class DebugActivity : ComponentActivity() {
         val deviceInfo = buildDeviceInfo(this)
 
         setContent {
-            VeluneTheme {
+            AuralisTheme {
                 CrashReportScreen(
                     previewText = previewText,
                     timestampText = timestampText,

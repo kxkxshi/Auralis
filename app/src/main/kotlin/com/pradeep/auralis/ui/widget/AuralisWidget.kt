@@ -73,8 +73,9 @@ val widgetBgColorKey = intPreferencesKey("widget_bg_color")
 val widgetTextColorKey = intPreferencesKey("widget_text_color")
 
 
+// Android ties placed widgets to this class name, so renaming it would remove them from home screens.
 class VeluneWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = VeluneWidget()
+    override val glanceAppWidget: GlanceAppWidget = AuralisWidget()
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
@@ -103,7 +104,7 @@ class VeluneWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 
-class VeluneWidget : GlanceAppWidget() {
+class AuralisWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -284,10 +285,10 @@ class VeluneWidget : GlanceAppWidget() {
 }
 
 
-fun updateVeluneWidgetState(context: Context, title: String, artist: String, isPlaying: Boolean, thumbnailUrl: String?) {
+fun updateAuralisWidgetState(context: Context, title: String, artist: String, isPlaying: Boolean, thumbnailUrl: String?) {
     CoroutineScope(Dispatchers.IO).launch {
         val manager = GlanceAppWidgetManager(context)
-        val glanceIds = manager.getGlanceIds(VeluneWidget::class.java)
+        val glanceIds = manager.getGlanceIds(AuralisWidget::class.java)
         if (glanceIds.isEmpty()) return@launch
 
         val state: Preferences = androidx.glance.appwidget.state.getAppWidgetState(
@@ -339,7 +340,7 @@ fun updateVeluneWidgetState(context: Context, title: String, artist: String, isP
                     prefs[widgetArtPathKey] = downloadedArtPath
                 }
             }
-            VeluneWidget().update(context, glanceId)
+            AuralisWidget().update(context, glanceId)
         }
     }
 }
