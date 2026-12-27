@@ -145,7 +145,7 @@ object Updater {
     suspend fun getCommitHistory(count: Int = 20, branch: String = "dev"): Result<List<GitCommit>> =
         runCatching {
             val response =
-                client.get("https://api.github.com/repos/nikhilvishwakarma00/Velune/commits?sha=$branch&per_page=$count")
+                client.get("https://api.github.com/repos/kxkxshi/Auralis/commits?sha=$branch&per_page=$count")
                     .bodyAsText()
             val jsonArray = JSONArray(response)
             val commits = mutableListOf<GitCommit>()
