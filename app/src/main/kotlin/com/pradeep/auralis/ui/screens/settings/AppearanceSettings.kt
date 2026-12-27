@@ -103,7 +103,7 @@ import com.pradeep.auralis.constants.SwipeThumbnailKey
 import com.pradeep.auralis.constants.SwipeSensitivityKey
 import com.pradeep.auralis.constants.SwipeToSongKey
 import com.pradeep.auralis.constants.HidePlayerThumbnailKey
-import com.pradeep.auralis.constants.VeluneCanvasKey
+import com.pradeep.auralis.constants.AuralisCanvasKey
 import com.pradeep.auralis.constants.ThumbnailCornerRadiusKey
 import com.pradeep.auralis.constants.CropThumbnailToSquareKey
 import com.pradeep.auralis.constants.DisableBlurKey
@@ -159,7 +159,7 @@ fun AppearanceSettings(
         defaultValue = false
     )
     val (veluneCanvasEnabled, onVeluneCanvasEnabledChange) = rememberPreference(
-        VeluneCanvasKey,
+        AuralisCanvasKey,
         defaultValue = false
     )
     val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) = rememberPreference(
