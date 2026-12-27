@@ -142,7 +142,7 @@ object Updater {
             latest
         }
 
-    suspend fun getCommitHistory(count: Int = 20, branch: String = "dev"): Result<List<GitCommit>> =
+    suspend fun getCommitHistory(count: Int = 20, branch: String = "main"): Result<List<GitCommit>> =
         runCatching {
             val response =
                 client.get("https://api.github.com/repos/kxkxshi/Auralis/commits?sha=$branch&per_page=$count")
