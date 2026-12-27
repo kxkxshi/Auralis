@@ -284,7 +284,7 @@ class AuralisWidget : GlanceAppWidget() {
 }
 
 
-fun updateVeluneWidgetState(context: Context, title: String, artist: String, isPlaying: Boolean, thumbnailUrl: String?) {
+fun updateAuralisWidgetState(context: Context, title: String, artist: String, isPlaying: Boolean, thumbnailUrl: String?) {
     CoroutineScope(Dispatchers.IO).launch {
         val manager = GlanceAppWidgetManager(context)
         val glanceIds = manager.getGlanceIds(AuralisWidget::class.java)
