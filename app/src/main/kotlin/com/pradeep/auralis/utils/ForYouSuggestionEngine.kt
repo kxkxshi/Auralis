@@ -21,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Velune For You — Suggestion engine
+ * Auralis For You — Suggestion engine
  *
  * Scores songs based on:
  * - Play count (higher = better)
