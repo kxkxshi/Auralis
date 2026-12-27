@@ -31,11 +31,17 @@ Auralis brings music discovery and playback together with a personal library, sy
 ## Take a look
 
 <div align="center">
+  <img src="screenshots/Home.png" width="260" alt="Auralis home screen with Song of the Day and Auralis Picks">
+  &nbsp;&nbsp;
   <img src="screenshots/Now%20Playing.png" width="260" alt="Auralis Now Playing screen">
   &nbsp;&nbsp;
   <img src="screenshots/Lyrics.png" width="260" alt="Synchronized lyrics in Auralis">
+  <br><br>
+  <img src="screenshots/Together.png" width="260" alt="A Listen Together session with three people">
   &nbsp;&nbsp;
-  <img src="server/site/shots/lyric-card.webp" width="260" alt="A lyric card made in Auralis">
+  <img src="screenshots/Chat.png" width="260" alt="The chat in a Listen Together session">
+  &nbsp;&nbsp;
+  <img src="screenshots/Library.png" width="260" alt="The Auralis library">
 </div>
 
 ## Made for the moments around the music
