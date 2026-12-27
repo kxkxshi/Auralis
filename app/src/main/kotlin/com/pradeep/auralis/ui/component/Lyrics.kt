@@ -2216,7 +2216,7 @@ fun Lyrics(
 private const val AURALIS_AUTO_SCROLL_DURATION = 1500L 
 private const val AURALIS_INITIAL_SCROLL_DURATION = 1000L 
 private const val VELUNE_SEEK_DURATION = 800L 
-private const val VELUNE_FAST_SEEK_DURATION = 600L 
+private const val AURALIS_FAST_SEEK_DURATION = 600L 
 
 private const val LyricsWordSyncLeadMs = 300L
 
