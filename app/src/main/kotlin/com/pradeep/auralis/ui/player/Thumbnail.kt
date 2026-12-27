@@ -96,7 +96,7 @@ import com.pradeep.auralis.constants.PlayerBackgroundStyleKey
 import com.pradeep.auralis.constants.PlayerHorizontalPadding
 import com.pradeep.auralis.constants.SeekExtraSeconds
 import com.pradeep.auralis.constants.SwipeThumbnailKey
-import com.pradeep.auralis.constants.VeluneCanvasKey
+import com.pradeep.auralis.constants.AuralisCanvasKey
 import com.pradeep.auralis.constants.MaxCanvasCacheSizeKey
 import com.pradeep.auralis.constants.ThumbnailCornerRadiusKey
 import com.pradeep.auralis.constants.CropThumbnailToSquareKey
@@ -274,7 +274,7 @@ fun Thumbnail(
 
     val swipeThumbnail by rememberPreference(SwipeThumbnailKey, true)
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
-    val veluneCanvasEnabled by rememberPreference(VeluneCanvasKey, false)
+    val veluneCanvasEnabled by rememberPreference(AuralisCanvasKey, false)
     val (maxCanvasCacheSize, _) = rememberPreference(
         key = MaxCanvasCacheSizeKey,
         defaultValue = 256,
