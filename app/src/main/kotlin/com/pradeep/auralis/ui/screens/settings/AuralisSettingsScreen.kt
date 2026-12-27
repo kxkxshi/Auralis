@@ -42,7 +42,7 @@ import com.pradeep.auralis.constants.InnerTubeCookieKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VeluneSettingsScreen(
+fun AuralisSettingsScreen(
     navController: NavController,
 ) {
     val context = LocalContext.current

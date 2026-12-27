@@ -73,7 +73,7 @@ import com.pradeep.auralis.ui.screens.settings.AboutScreen
 import com.pradeep.auralis.ui.screens.settings.AppearanceSettings
 import com.pradeep.auralis.ui.screens.settings.CustomizeBackground
 import com.pradeep.auralis.ui.screens.settings.BackupAndRestore
-import com.pradeep.auralis.ui.screens.settings.VeluneSettingsScreen
+import com.pradeep.auralis.ui.screens.settings.AuralisSettingsScreen
 import com.pradeep.auralis.ui.screens.settings.VeluneAccountSettingsScreen
 import com.pradeep.auralis.ui.screens.settings.ChangelogScreen
 import com.pradeep.auralis.ui.screens.settings.ContentSettings
@@ -319,7 +319,7 @@ fun NavGraphBuilder.navigationBuilder(
         YouTubeBrowseScreen(navController)
     }
     composable("settings") {
-        VeluneSettingsScreen(navController)
+        AuralisSettingsScreen(navController)
     }
     composable("settings/account") {
         VeluneAccountSettingsScreen(navController)
