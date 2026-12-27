@@ -369,7 +369,7 @@
     <string name="new_library_design">Novo design da biblioteca</string>
     <string name="new_library_design_description">Ativar o novo design da biblioteca (pode ser instável)</string>
     <string name="auralis_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
+    <string name="auralis_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
     <string name="dark_theme_follow_system">Seguir sistema</string>
     <string name="pure_black">Preto AMOLED</string>
     <string name="disable_blur">Desativar efeitos de borrão</string>

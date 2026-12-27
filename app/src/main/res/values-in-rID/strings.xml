@@ -360,7 +360,7 @@
     <string name="new_library_design">Desain perpustakaan baru</string>
     <string name="new_library_design_description">Aktifkan desain perpustakaan baru (mungkin tidak stabil)</string>
     <string name="auralis_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
+    <string name="auralis_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
     <string name="dark_theme_follow_system">Ikuti sistem</string>
     <string name="pure_black">Hitam murni</string>
     <string name="disable_blur">Nonaktifkan efek blur</string>
