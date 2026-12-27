@@ -1031,7 +1031,7 @@ private fun MetroPlayerContent(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        if (isLoading) com.pradeep.auralis.ui.component.VeluneLoader(size = 24.dp)
+                        if (isLoading) com.pradeep.auralis.ui.component.AuralisLoader(size = 24.dp)
                         else {
                             Icon(
                                 painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),

@@ -13,7 +13,7 @@ package com.pradeep.auralis.ui.screens.settings
 import com.pradeep.auralis.ui.screens.navigateToTab
 import com.pradeep.auralis.ui.screens.Screens
 import androidx.compose.animation.AnimatedContent
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -902,7 +902,7 @@ private fun PlaylistSelectionDialog(onDismiss: () -> Unit) {
                         .height(200.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    VeluneLoader(size = 48.dp)
+                    AuralisLoader(size = 48.dp)
                 }
             } else {
                 LazyColumn(

@@ -12,7 +12,7 @@ package com.pradeep.auralis.ui.player
 
 import com.pradeep.auralis.ui.component.bouncyClickable
 import com.pradeep.auralis.ui.component.glassPanel
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -282,7 +282,7 @@ fun CurrentSongHeader(
                 contentAlignment = Alignment.Center
             ) {
                 if (automixLoading) {
-                    VeluneLoader(size = 18.dp)
+                    AuralisLoader(size = 18.dp)
                 } else {
                     Icon(
                         painter = painterResource(R.drawable.all_inclusive),

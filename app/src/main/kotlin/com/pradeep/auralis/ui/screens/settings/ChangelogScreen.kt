@@ -13,7 +13,7 @@ package com.pradeep.auralis.ui.screens.settings
 import androidx.compose.ui.graphics.Color
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -104,7 +104,7 @@ fun ChangelogScreen(
         ) {
             when {
                 isLoading -> {
-                    VeluneLoader(size = 24.dp)
+                    AuralisLoader(size = 24.dp)
                 }
                 error != null && releases.isEmpty() -> {
                     Column(

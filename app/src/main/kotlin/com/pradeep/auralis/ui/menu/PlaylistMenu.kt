@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
@@ -493,7 +493,7 @@ fun PlaylistMenu(
                         ListItem(
                             headlineContent = { Text(text = stringResource(R.string.downloading)) },
                             leadingContent = {
-                                VeluneLoader(size = 24.dp)
+                                AuralisLoader(size = 24.dp)
                             },
                             modifier = Modifier.clickable {
                                 showRemoveDownloadDialog = true

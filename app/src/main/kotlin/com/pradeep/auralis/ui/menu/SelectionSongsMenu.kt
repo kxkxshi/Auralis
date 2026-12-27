@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -407,7 +407,7 @@ fun SelectionSongMenu(
                     ListItem(
                         headlineContent = { Text(text = stringResource(R.string.downloading)) },
                         leadingContent = {
-                            VeluneLoader(size = 24.dp)
+                            AuralisLoader(size = 24.dp)
                         },
                         modifier = Modifier.clickable {
                             showRemoveDownloadDialog = true
@@ -776,7 +776,7 @@ fun SelectionMediaMetadataMenu(
                     ListItem(
                         headlineContent = { Text(text = stringResource(R.string.downloading)) },
                         leadingContent = {
-                            VeluneLoader(size = 24.dp)
+                            AuralisLoader(size = 24.dp)
                         },
                         modifier = Modifier.clickable {
                             showRemoveDownloadDialog = true
