@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.app.SearchManager
 import android.content.Intent
 import android.content.res.Configuration
@@ -311,7 +311,7 @@ fun LyricsMenu(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        VeluneLoader()
+                        AuralisLoader()
                     }
                 }
             }
@@ -366,7 +366,7 @@ fun LyricsMenu(
                     }
                     Spacer(Modifier.width(8.dp))
                     if (isTranslating) {
-                        VeluneLoader(size = 20.dp)
+                        AuralisLoader(size = 20.dp)
                     } else {
                         TextButton(onClick = {
                             isTranslating = true

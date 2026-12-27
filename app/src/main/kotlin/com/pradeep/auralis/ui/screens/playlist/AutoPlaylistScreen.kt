@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.screens.playlist
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -634,7 +634,7 @@ fun AutoPlaylistScreen(
                                                     )
                                                 }
                                                 Download.STATE_DOWNLOADING -> {
-                                                    VeluneLoader(size = 24.dp)
+                                                    AuralisLoader(size = 24.dp)
                                                 }
                                                 else -> {
                                                     Icon(

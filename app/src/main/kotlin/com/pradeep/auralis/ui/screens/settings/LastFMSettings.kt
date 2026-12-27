@@ -12,7 +12,7 @@ package com.pradeep.auralis.ui.screens.settings
 
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -180,7 +180,7 @@ fun LastFMSettings(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            VeluneLoader(size = 24.dp)
+                            AuralisLoader(size = 24.dp)
                             Text(
                                 text = stringResource(R.string.logging_in),
                                 style = MaterialTheme.typography.bodyMedium,

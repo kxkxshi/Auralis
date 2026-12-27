@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.player
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -314,7 +314,7 @@ private fun LegacyMiniPlayer(
                 },
             ) {
                 if (isLoading) {
-                    VeluneLoader(size = 24.dp)
+                    AuralisLoader(size = 24.dp)
                 } else {
                     Icon(
                         painter = painterResource(
@@ -529,7 +529,7 @@ private fun FloatingMiniPlayerContent(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isLoading) {
-                        com.pradeep.auralis.ui.component.VeluneLoader(size = 20.dp)
+                        com.pradeep.auralis.ui.component.AuralisLoader(size = 20.dp)
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.play),

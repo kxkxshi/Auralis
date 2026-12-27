@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1010,7 +1010,7 @@ private fun ThemeRichPreview(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text("Loading", style = MaterialTheme.typography.labelLarge)
-                                VeluneLoader(size = 22.dp)
+                                AuralisLoader(size = 22.dp)
                             }
                         }
                     }

@@ -13,7 +13,7 @@ package com.pradeep.auralis.ui.screens.settings
 import androidx.compose.ui.graphics.Color
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -584,7 +584,7 @@ fun UpdateScreen(
                                             .padding(32.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        VeluneLoader(size = 24.dp)
+                                        AuralisLoader(size = 24.dp)
                                     }
                                 }
                             }

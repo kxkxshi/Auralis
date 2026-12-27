@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -95,7 +95,7 @@ fun ImportPlaylistDialog(
             },
             extraContent = {
                 if (isImporting) {
-                    VeluneLoader()
+                    AuralisLoader()
                 }
             },
             onDone = { finalName ->
@@ -170,7 +170,7 @@ fun ImportPlaylistDialog(
                     Text(text = stringResource(R.string.already_in_playlist))
                     if (isProcessingDuplicate) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        VeluneLoader()
+                        AuralisLoader()
                     }
                 }
             },

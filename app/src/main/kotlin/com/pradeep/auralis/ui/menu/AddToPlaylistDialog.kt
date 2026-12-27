@@ -10,7 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
-import com.pradeep.auralis.ui.component.VeluneLoader
+import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -245,7 +245,7 @@ fun AddToPlaylistDialog(
                     }
                 ) {
                     if (isAddingToPlaylist) {
-                        VeluneLoader(size = 16.dp)
+                        AuralisLoader(size = 16.dp)
                     } else {
                         Text("Done")
                     }
