@@ -167,10 +167,10 @@ object Updater {
         }
 
     fun getLatestDownloadUrl(): String {
-        val baseUrl = "https://github.com/nikhilvishwakarma00/Velune/releases/latest/download/"
+        val baseUrl = "https://github.com/kxkxshi/Auralis/releases/latest/download/"
         val architecture = BuildConfig.ARCHITECTURE
         return if (architecture == "universal") {
-            baseUrl + "Velune.apk"
+            baseUrl + "Auralis.apk"
         } else {
             baseUrl + "app-${architecture}-release.apk"
         }
