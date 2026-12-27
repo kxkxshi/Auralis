@@ -73,6 +73,7 @@ val widgetBgColorKey = intPreferencesKey("widget_bg_color")
 val widgetTextColorKey = intPreferencesKey("widget_text_color")
 
 
+// Android ties placed widgets to this class name, so renaming it would remove them from home screens.
 class VeluneWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = AuralisWidget()
 
