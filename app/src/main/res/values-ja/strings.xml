@@ -338,7 +338,7 @@
     <string name="new_library_design">新しいライブラリのデザイン</string>
     <string name="new_library_design_description">新しいライブラリのデザインを有効にする(不安定な可能性があります)</string>
     <string name="auralis_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">再生中にアルバムアートワークをアニメーション化 (BetterLyrics提供)</string>
+    <string name="auralis_canvas_desc">再生中にアルバムアートワークをアニメーション化 (BetterLyrics提供)</string>
     <string name="dark_theme_follow_system">システムをフォロー</string>
     <string name="pure_black">ピュア ブラック</string>
     <string name="disable_blur">ぼかし効果を無効にする</string>

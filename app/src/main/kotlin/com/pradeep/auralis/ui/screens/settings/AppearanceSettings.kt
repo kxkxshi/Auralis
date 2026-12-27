@@ -490,7 +490,7 @@ fun AppearanceSettings(
 
         SwitchPreference(
             title = { Text(stringResource(R.string.auralis_canvas)) },
-            description = stringResource(R.string.velune_canvas_desc),
+            description = stringResource(R.string.auralis_canvas_desc),
             icon = { Icon(painterResource(R.drawable.motion_photos_on), null) },
             checked = auralisCanvasEnabled,
             onCheckedChange = onAuralisCanvasEnabledChange

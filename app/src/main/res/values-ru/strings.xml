@@ -342,7 +342,7 @@
     <string name="new_library_design">Новый дизайн библиотеки</string>
     <string name="new_library_design_description">Включить новый дизайн библиотеки (может быть нестабильным)</string>
     <string name="auralis_canvas">Auralis Canvas</string>
-    <string name="velune_canvas_desc">Анимировать обложку альбома при воспроизведении (С помощью BetterLyrics)</string>
+    <string name="auralis_canvas_desc">Анимировать обложку альбома при воспроизведении (С помощью BetterLyrics)</string>
     <string name="dark_theme_follow_system">Следовать системе</string>
     <string name="pure_black">Чистый чёрный</string>
     <string name="disable_blur">Убрать эффекты размытия</string>
