@@ -158,7 +158,7 @@ fun AppearanceSettings(
         HidePlayerThumbnailKey,
         defaultValue = false
     )
-    val (veluneCanvasEnabled, onVeluneCanvasEnabledChange) = rememberPreference(
+    val (auralisCanvasEnabled, onAuralisCanvasEnabledChange) = rememberPreference(
         AuralisCanvasKey,
         defaultValue = false
     )
@@ -492,8 +492,8 @@ fun AppearanceSettings(
             title = { Text(stringResource(R.string.velune_canvas)) },
             description = stringResource(R.string.velune_canvas_desc),
             icon = { Icon(painterResource(R.drawable.motion_photos_on), null) },
-            checked = veluneCanvasEnabled,
-            onCheckedChange = onVeluneCanvasEnabledChange
+            checked = auralisCanvasEnabled,
+            onCheckedChange = onAuralisCanvasEnabledChange
         )
       
 

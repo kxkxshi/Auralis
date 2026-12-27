@@ -274,7 +274,7 @@ fun Thumbnail(
 
     val swipeThumbnail by rememberPreference(SwipeThumbnailKey, true)
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
-    val veluneCanvasEnabled by rememberPreference(AuralisCanvasKey, false)
+    val auralisCanvasEnabled by rememberPreference(AuralisCanvasKey, false)
     val (maxCanvasCacheSize, _) = rememberPreference(
         key = MaxCanvasCacheSizeKey,
         defaultValue = 256,
@@ -486,7 +486,7 @@ fun Thumbnail(
                                     if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
                                 }
                             val shouldAnimateCanvas =
-                                veluneCanvasEnabled &&
+                                auralisCanvasEnabled &&
                                     isPlayerVisible() &&
                                     item.mediaId.isNotBlank() &&
                                     item.mediaId == currentMediaItem?.mediaId
