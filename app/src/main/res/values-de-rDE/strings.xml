@@ -368,7 +368,7 @@
     <string name="custom_value">Benutzerdefinierter Wert</string>
     <string name="new_library_design">Neues Bibliotheksdesign</string>
     <string name="new_library_design_description">Aktivieren Sie das neue Bibliotheksdesign (möglicherweise instabil).</string>
-    <string name="velune_canvas">Auralis Canvas</string>
+    <string name="auralis_canvas">Auralis Canvas</string>
     <string name="velune_canvas_desc">Animate album artwork while playing (Powered by BetterLyrics)</string>
     <string name="dark_theme_follow_system">Folgen Sie dem System</string>
     <string name="pure_black">Reines Schwarz</string>

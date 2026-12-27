@@ -402,7 +402,7 @@
     <string name="brightness">亮度</string>
     <string name="new_library_design">新媒体库设计</string>
     <string name="new_library_design_description">启用新的媒体库设计（可能不稳定）</string>
-    <string name="velune_canvas">Auralis画布</string>
+    <string name="auralis_canvas">Auralis画布</string>
     <string name="velune_canvas_desc">播放时动画化专辑封面（由BetterLyrics提供）</string>
     <string name="dark_theme_follow_system">跟随系统</string>
     <string name="pure_black">纯黑色</string>
