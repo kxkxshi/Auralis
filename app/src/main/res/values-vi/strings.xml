@@ -354,7 +354,7 @@
     <string name="new_library_design">Thiết kế thư viện mới</string>
     <string name="dark_theme_follow_system">Theo hệ thống</string>
     <string name="pure_black">Đen thuần</string>
-    <string name="velune_canvas">Auralis Canvas</string>
+    <string name="auralis_canvas">Auralis Canvas</string>
     <string name="velune_canvas_desc">Tạo hiệu ứng động cho artwork album khi phát (Được hỗ trợ bởi BetterLyrics)</string>
     <string name="disable_blur">Tắt hiệu ứng làm mờ</string>
     <string name="disable_blur_desc">Tắt hiệu ứng làm mờ trong toàn bộ ứng dụng</string>
