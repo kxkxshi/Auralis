@@ -1386,7 +1386,7 @@ fun EqualizerDialog(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.delete),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.delete_equalizer_profile),
                         )
                     }
                 }
@@ -1411,7 +1411,7 @@ fun EqualizerDialog(
                         IconButton(onClick = onDismiss) {
                             Icon(
                                 painter = painterResource(R.drawable.close),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.close),
                             )
                         }
                     },

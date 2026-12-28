@@ -305,4 +305,5 @@
     <string name="increase_tempo">Increase tempo</string>
     <string name="decrease_pitch">Decrease pitch</string>
     <string name="increase_pitch">Increase pitch</string>
+    <string name="delete_equalizer_profile">Delete profile</string>
 </resources>
