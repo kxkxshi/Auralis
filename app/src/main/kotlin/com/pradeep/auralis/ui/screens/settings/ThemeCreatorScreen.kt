@@ -248,7 +248,7 @@ fun ThemeCreatorScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
                 },
@@ -937,7 +937,7 @@ private fun ThemeRichPreview(
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.close),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.clear_search),
                                                 modifier = Modifier.padding(8.dp).size(18.dp),
                                             )
                                         }
