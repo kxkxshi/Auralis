@@ -324,4 +324,6 @@
     <string name="edit_this_search">Edit this search</string>
     <string name="clear_search">Clear search</string>
     <string name="copy_crash_report">Copy crash report</string>
+    <string name="remove_tag">Remove tag %1$s</string>
+    <string name="remove_separator">Remove separator %1$s</string>
 </resources>
