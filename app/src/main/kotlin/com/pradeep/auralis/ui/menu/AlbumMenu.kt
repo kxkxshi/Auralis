@@ -91,6 +91,7 @@ import com.pradeep.auralis.ui.component.ListItem
 import com.pradeep.auralis.ui.component.NewAction
 import com.pradeep.auralis.ui.component.NewActionGrid
 import com.pradeep.auralis.ui.component.SongListItem
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -317,7 +318,7 @@ fun AlbumMenu(
                 Icon(
                     painter = painterResource(if (album.album.bookmarkedAt != null) R.drawable.favorite else R.drawable.favorite_border),
                     tint = if (album.album.bookmarkedAt != null) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                    contentDescription = null,
+                    contentDescription = likeLabel(isLiked = album.album.bookmarkedAt != null),
                 )
             }
         },
