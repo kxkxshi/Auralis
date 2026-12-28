@@ -140,11 +140,9 @@ A screenshot or a short screen recording helps a lot. Never include passwords, p
 
 Ideas, bug reports, and pull requests are welcome:
 
-- In the app, use **Settings > Send feedback**
-- [Report a bug or request a feature](https://github.com/kxkxshi/Auralis/issues)
+- [Report a bug](#how-to-report-a-bug)
+- [Request a feature](https://github.com/kxkxshi/Auralis/issues), or use **Settings > Send feedback** in the app
 - [Browse the source](https://github.com/kxkxshi/Auralis)
-
-Please include the device model, Android version, app version, and clear reproduction steps when reporting a problem. Never post account credentials, private tokens, or personal data in an issue.
 
 ## Credits, license, and independence
 
