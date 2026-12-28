@@ -173,7 +173,6 @@ import com.pradeep.auralis.constants.PauseSearchHistoryKey
 import com.pradeep.auralis.constants.PureBlackKey
 import com.pradeep.auralis.constants.SYSTEM_DEFAULT
 import com.pradeep.auralis.constants.SearchSource
-import com.pradeep.auralis.constants.SearchSourceKey
 import com.pradeep.auralis.constants.SlimNavBarHeight
 import com.pradeep.auralis.constants.SlimNavBarKey
 
@@ -691,17 +690,19 @@ class MainActivity : ComponentActivity() {
                         mutableStateOf(false)
                     }
 
+                    // Every search starts online, because the library search has no suggestions
+                    var searchSource by rememberSaveable { mutableStateOf(SearchSource.ONLINE) }
+
                     val onActiveChange: (Boolean) -> Unit = { newActive ->
                         active = newActive
                         if (!newActive) {
+                            searchSource = SearchSource.ONLINE
                             focusManager.clearFocus()
                             if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) {
                                 onQueryChange(TextFieldValue())
                             }
                         }
                     }
-
-                    var searchSource by rememberEnumPreference(SearchSourceKey, SearchSource.ONLINE)
 
                     val searchBarFocusRequester = remember { FocusRequester() }
 
