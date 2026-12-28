@@ -94,6 +94,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.ui.utils.shuffleLabel
 import me.saket.squiggles.SquigglySlider
 import com.pradeep.auralis.LocalPlayerConnection
@@ -310,7 +311,7 @@ fun PlayerTopActions(
                                 R.drawable.favorite
                             else R.drawable.favorite_border
                         ),
-                        contentDescription = null,
+                        contentDescription = likeLabel(isLiked = currentSongLiked),
                         colorFilter = ColorFilter.tint(iconButtonColor),
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -405,7 +406,7 @@ fun PlayerTopActions(
                                 if (currentSongLiked) R.drawable.favorite
                                 else R.drawable.favorite_border
                             ),
-                            contentDescription = null,
+                            contentDescription = likeLabel(isLiked = currentSongLiked),
                             tint = if (currentSongLiked)
                                 MaterialTheme.colorScheme.error
                             else textBackgroundColor,
