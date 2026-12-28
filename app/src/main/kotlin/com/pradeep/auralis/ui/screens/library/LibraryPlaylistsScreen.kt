@@ -110,6 +110,7 @@ import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.PlaylistGridItem
 import com.pradeep.auralis.ui.component.PlaylistListItem
 import com.pradeep.auralis.ui.component.SortHeader
+import com.pradeep.auralis.ui.utils.viewTypeLabel
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.LibraryPlaylistsViewModel
@@ -418,7 +419,7 @@ fun LibraryPlaylistsScreen(
                 ) {
                     Icon(
                         painter = painterResource(if (reorderEnabled) R.drawable.lock_open else R.drawable.lock),
-                        contentDescription = null,
+                        contentDescription = stringResource(if (reorderEnabled) R.string.stop_reordering else R.string.start_reordering),
                     )
                 }
             }
@@ -437,7 +438,7 @@ fun LibraryPlaylistsScreen(
                             LibraryViewType.GRID -> R.drawable.grid_view
                         },
                     ),
-                    contentDescription = null,
+                    contentDescription = viewTypeLabel(viewType),
                 )
             }
         }

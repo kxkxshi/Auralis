@@ -317,4 +317,6 @@
     <string name="delete_playlist">Delete playlist</string>
     <string name="show_as_grid">Show as grid</string>
     <string name="show_as_list">Show as list</string>
+    <string name="start_reordering">Start reordering</string>
+    <string name="stop_reordering">Stop reordering</string>
 </resources>
