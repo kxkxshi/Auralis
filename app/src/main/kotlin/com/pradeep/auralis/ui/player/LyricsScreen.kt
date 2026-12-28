@@ -24,6 +24,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.lerp
+import com.pradeep.auralis.ui.utils.shuffleLabel
 import kotlin.math.floor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -568,7 +569,7 @@ fun LyricsScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.shuffle),
-                                        contentDescription = if (shuffleModeEnabled) stringResource(R.string.shuffle) else stringResource(R.string.shuffle),
+                                        contentDescription = shuffleLabel(isShuffleOn = shuffleModeEnabled),
                                         tint = if (shuffleModeEnabled) {
                                             textBackgroundColor
                                         } else {
@@ -856,7 +857,7 @@ fun LyricsScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.shuffle),
-                                    contentDescription = if (shuffleModeEnabled) stringResource(R.string.shuffle) else stringResource(R.string.shuffle),
+                                    contentDescription = shuffleLabel(isShuffleOn = shuffleModeEnabled),
                                     tint = if (shuffleModeEnabled) {
                                         // Active state - full brightness
                                         textBackgroundColor
