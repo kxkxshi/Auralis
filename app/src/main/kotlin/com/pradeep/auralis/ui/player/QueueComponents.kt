@@ -75,6 +75,7 @@ import com.pradeep.auralis.ui.component.MenuState
 import com.pradeep.auralis.ui.component.bottomSheetDraggable
 import com.pradeep.auralis.ui.menu.PlayerMenu
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
+import com.pradeep.auralis.ui.utils.repeatModeLabel
 import com.pradeep.auralis.ui.utils.shuffleLabel
 import com.pradeep.auralis.utils.makeTimeString
 import kotlin.math.roundToInt
@@ -263,7 +264,7 @@ fun CurrentSongHeader(
                             else -> R.drawable.repeat
                         }
                     ),
-                    contentDescription = "Toggle repeat",
+                    contentDescription = repeatModeLabel(repeatMode),
                     tint = onBackgroundColor,
                     modifier = Modifier.size(22.dp)
                 )
@@ -653,7 +654,7 @@ fun QueueCollapsedContentV2(
                             else -> R.drawable.repeat
                         }
                     ),
-                    contentDescription = "Toggle repeat",
+                    contentDescription = repeatModeLabel(repeatMode),
                     modifier = Modifier
                         .size(iconSize)
                         .alpha(if (repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f),
