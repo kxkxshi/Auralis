@@ -1,9 +1,11 @@
 package com.pradeep.auralis.lyrics
 
+import com.pradeep.auralis.db.entities.LyricsEntity
 import com.pradeep.auralis.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -57,5 +59,19 @@ class LyricsSearchTest {
             }
         }
         assertEquals("First line", lyrics)
+    }
+
+    @Test
+    fun `offline songs show not found and searchable ones keep searching`() {
+        assertEquals(LyricsEntity("song", LYRICS_NOT_FOUND), lyricsToShow(null, "song", canSearch = false))
+        assertNull(lyricsToShow(null, "song", canSearch = true))
+        assertNull(lyricsToShow(null, null, canSearch = false))
+    }
+
+    @Test
+    fun `saved lyrics are shown with or without internet`() {
+        val saved = LyricsEntity("song", "First line")
+        assertEquals(saved, lyricsToShow(saved, "song", canSearch = false))
+        assertEquals(saved, lyricsToShow(saved, "song", canSearch = true))
     }
 }
