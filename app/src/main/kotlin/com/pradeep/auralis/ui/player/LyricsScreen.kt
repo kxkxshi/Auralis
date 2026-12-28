@@ -523,7 +523,7 @@ fun LyricsScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.skip_previous),
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.previous_song),
                                         tint = textBackgroundColor,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -555,7 +555,7 @@ fun LyricsScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.skip_next),
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.next_song),
                                         tint = textBackgroundColor,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -811,7 +811,7 @@ fun LyricsScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_previous),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.previous_song),
                                     tint = textBackgroundColor,
                                     modifier = Modifier.size(24.dp)
                                 )
@@ -843,7 +843,7 @@ fun LyricsScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_next),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.next_song),
                                     tint = textBackgroundColor,
                                     modifier = Modifier.size(24.dp)
                                 )
