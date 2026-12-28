@@ -88,6 +88,7 @@ import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.ui.component.liquidGlass
 import com.pradeep.auralis.ui.component.snowPile
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -612,7 +613,7 @@ private fun FloatingMiniPlayerContent(
             ) {
                 Icon(
                     painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
-                    contentDescription = "Like",
+                    contentDescription = likeLabel(isLiked = isLiked),
                     tint = if (isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
