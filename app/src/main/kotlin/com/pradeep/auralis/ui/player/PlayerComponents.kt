@@ -444,7 +444,7 @@ fun PlayerTopActions(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.more_horiz),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.more_options),
                             tint = textBackgroundColor,
                             modifier = Modifier.size(22.dp)
                         )
@@ -504,7 +504,7 @@ fun PlayerTopActions(
             ) {
                 Image(
                     painter = painterResource(R.drawable.more_horiz),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.more_options),
                     colorFilter = ColorFilter.tint(iconButtonColor),
                 )
             }
