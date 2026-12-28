@@ -15,8 +15,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
 import com.pradeep.auralis.innertube.models.SongItem
-import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
-import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
+import com.pradeep.auralis.innertube.models.isVideo
 import com.pradeep.auralis.db.entities.Song
 import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.models.toMediaMetadata
@@ -62,7 +61,7 @@ fun SongItem.toMediaItem() =
                 .setArtworkUri(thumbnail.toUri())
                 .setAlbumTitle(album?.name)
                 .setMediaType(MEDIA_TYPE_MUSIC)
-                .setExtras(Bundle().apply { putBoolean(ExtraIsMusicVideo, isMusicVideo()) })
+                .setExtras(Bundle().apply { putBoolean(ExtraIsMusicVideo, isVideo) })
                 .build(),
         ).build()
 
@@ -85,8 +84,3 @@ fun MediaMetadata.toMediaItem() =
                 .setExtras(Bundle().apply { putBoolean(ExtraIsMusicVideo, false) })
                 .build(),
         ).build()
-
-private fun SongItem.isMusicVideo(): Boolean {
-    val musicVideoType = endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType
-    return musicVideoType == MUSIC_VIDEO_TYPE_OMV || musicVideoType == MUSIC_VIDEO_TYPE_UGC
-}
