@@ -48,7 +48,7 @@ import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.YouTubeListItem
 import com.pradeep.auralis.ui.menu.*
 import com.pradeep.auralis.viewmodels.OnlineSearchSuggestionViewModel
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
@@ -81,11 +81,18 @@ fun OnlineSearchScreen(
     val lazyListState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
-        snapshotFlow { lazyListState.firstVisibleItemScrollOffset }
-            .drop(1)
+        snapshotFlow { lazyListState.isScrollInProgress }
+            .filter { it }
             .collect {
                 keyboardController?.hide()
             }
+    }
+
+    // Without this the list stays at the suggestion it showed first, wherever that one moved to,
+    // and the best suggestions for the new letters end up above the top of the screen.
+    DisposableEffect(viewState.query, viewState.suggestions) {
+        lazyListState.requestScrollToItem(0)
+        onDispose { }
     }
 
     LaunchedEffect(query) {
