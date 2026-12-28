@@ -167,19 +167,19 @@ private fun CrashReportScaffold(
                     IconButton(onClick = onCopyAll) {
                         Icon(
                             painter = painterResource(R.drawable.select_all),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.copy_crash_report),
                         )
                     }
                     IconButton(onClick = onShareAll) {
                         Icon(
                             painter = painterResource(R.drawable.share),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.share_logs),
                         )
                     }
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(R.drawable.close),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.close),
                         )
                     }
                 },
