@@ -1274,7 +1274,7 @@ fun PlayerPlaybackControls(
                 Box(modifier = Modifier.weight(1f)) {
                     ResizableIconButton(
                         icon = if (currentSongLiked) R.drawable.favorite else R.drawable.favorite_border,
-                        contentDescription = if (currentSongLiked) "Dislike" else "Like",
+                        contentDescription = likeLabel(isLiked = currentSongLiked),
                         color = if (currentSongLiked) MaterialTheme.colorScheme.error else textBackgroundColor,
                         modifier =
                         Modifier
