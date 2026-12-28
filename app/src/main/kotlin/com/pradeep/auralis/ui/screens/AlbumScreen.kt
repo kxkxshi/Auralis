@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -96,6 +98,8 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.size.Size
 import coil3.toBitmap
+import com.pradeep.auralis.ui.utils.likeLabel
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.pradeep.auralis.LocalDatabase
@@ -533,7 +537,7 @@ fun AlbumScreen(
                                             else
                                                 R.drawable.favorite_border
                                         ),
-                                        contentDescription = null,
+                                        contentDescription = likeLabel(isLiked = albumWithSongs.album.bookmarkedAt != null),
                                         tint = if (albumWithSongs.album.bookmarkedAt != null)
                                             MaterialTheme.colorScheme.error
                                         else
@@ -637,18 +641,22 @@ fun AlbumScreen(
                                         Download.STATE_COMPLETED -> {
                                             Icon(
                                                 painter = painterResource(R.drawable.offline),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.remove_download),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
                                         Download.STATE_DOWNLOADING -> {
-                                            AuralisLoader(size = 24.dp)
+                                            val cancelLabel = stringResource(R.string.cancel_download)
+                                            AuralisLoader(
+                                                modifier = Modifier.semantics { contentDescription = cancelLabel },
+                                                size = 24.dp,
+                                            )
                                         }
                                         else -> {
                                             Icon(
                                                 painter = painterResource(R.drawable.download),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.action_download),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )
@@ -681,7 +689,7 @@ fun AlbumScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.more_vert),
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.more_options),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -726,7 +734,7 @@ fun AlbumScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.more_vert),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.more_options),
                                 )
                             }
                         },
@@ -1006,7 +1014,7 @@ fun AlbumScreen(
                         painter = painterResource(
                             if (selection) R.drawable.close else R.drawable.arrow_back
                         ),
-                        contentDescription = null
+                        contentDescription = stringResource(if (selection) R.string.close else R.string.back_button_desc)
                     )
                 }
             },
@@ -1027,7 +1035,7 @@ fun AlbumScreen(
                             painter = painterResource(
                                 if (count == wrappedSongs.size) R.drawable.deselect else R.drawable.select_all
                             ),
-                            contentDescription = null
+                            contentDescription = selectAllLabel(allSelected = count == wrappedSongs.size)
                         )
                     }
 
@@ -1046,7 +1054,7 @@ fun AlbumScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.more_options)
                         )
                     }
                 }

@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.screens.artist
 
+import androidx.compose.ui.res.stringResource
 import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.topBarScrim
 import androidx.activity.compose.BackHandler
@@ -154,7 +155,7 @@ fun ArtistAlbumsScreen(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.arrow_back),
-                        contentDescription = null
+                        contentDescription = stringResource(R.string.back_button_desc)
                     )
                 }
             },

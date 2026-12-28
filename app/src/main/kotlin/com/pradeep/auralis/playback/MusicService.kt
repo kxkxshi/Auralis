@@ -216,6 +216,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import timber.log.Timber
+import java.io.IOException
 import java.io.Serializable
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -654,13 +655,19 @@ class MusicService :
             currentMediaMetadata.distinctUntilChangedBy { it?.id },
             dataStore.data.map { it[ShowLyricsKey] ?: false }.distinctUntilChanged(),
             RemoteSettings.isOnFlow(RemoteFeature.OnlineLyrics),
-        ) { mediaMetadata, showLyrics, canSearch ->
-            mediaMetadata to (showLyrics && canSearch)
+            connectivityObserver.isOnline,
+        ) { mediaMetadata, showLyrics, isSearchOn, isOnline ->
+            mediaMetadata to (showLyrics && isSearchOn && isOnline)
         }.collectLatest(ioScope) { (mediaMetadata, showLyrics) ->
             if (showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id)
                     .first() == null
             ) {
-                val lyrics = lyricsHelper.getLyrics(mediaMetadata)
+                val lyrics = try {
+                    lyricsHelper.getLyrics(mediaMetadata)
+                } catch (e: IOException) {
+                    Timber.tag("Lyrics").w(e, "Couldn't search for lyrics")
+                    return@collectLatest
+                }
                 database.query {
                     upsert(
                         LyricsEntity(

@@ -85,6 +85,7 @@ import com.pradeep.auralis.ui.component.ListDialog
 import com.pradeep.auralis.ui.component.NewAction
 import com.pradeep.auralis.ui.component.NewActionGrid
 import com.pradeep.auralis.ui.component.YouTubeListItem
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.joinByBullet
 import com.pradeep.auralis.utils.makeTimeString
 import kotlinx.coroutines.CoroutineScope
@@ -195,7 +196,7 @@ fun YouTubePlaylistMenu(
                     Icon(
                         painter = painterResource(if (dbPlaylist?.playlist?.bookmarkedAt != null) R.drawable.favorite else R.drawable.favorite_border),
                         tint = if (dbPlaylist?.playlist?.bookmarkedAt != null) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                        contentDescription = null
+                        contentDescription = likeLabel(isLiked = dbPlaylist?.playlist?.bookmarkedAt != null)
                     )
                 }
             }

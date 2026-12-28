@@ -106,6 +106,7 @@ import com.pradeep.auralis.ui.component.NewActionGrid
 import com.pradeep.auralis.ui.component.SongListItem
 import com.pradeep.auralis.ui.component.TextFieldDialog
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.CachePlaylistViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -364,7 +365,7 @@ fun SongMenu(
                     Icon(
                         painter = painterResource(if (song.song.liked) R.drawable.favorite else R.drawable.favorite_border),
                         tint = if (song.song.liked) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                        contentDescription = null,
+                        contentDescription = likeLabel(isLiked = song.song.liked),
                     )
                 }
             },

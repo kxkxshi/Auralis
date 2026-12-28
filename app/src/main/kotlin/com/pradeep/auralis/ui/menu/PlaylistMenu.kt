@@ -68,6 +68,7 @@ import com.pradeep.auralis.ui.component.EditPlaylistDialog
 import com.pradeep.auralis.ui.component.NewAction
 import com.pradeep.auralis.ui.component.NewActionGrid
 import com.pradeep.auralis.ui.component.PlaylistListItem
+import com.pradeep.auralis.ui.utils.likeLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -279,7 +280,7 @@ fun PlaylistMenu(
                     Icon(
                         painter = painterResource(if (dbPlaylist?.playlist?.bookmarkedAt != null) R.drawable.favorite else R.drawable.favorite_border),
                         tint = if (dbPlaylist?.playlist?.bookmarkedAt != null) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                        contentDescription = null
+                        contentDescription = likeLabel(isLiked = dbPlaylist?.playlist?.bookmarkedAt != null)
                     )
                 }
             }

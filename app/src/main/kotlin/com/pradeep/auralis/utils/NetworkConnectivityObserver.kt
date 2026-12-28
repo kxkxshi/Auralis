@@ -16,6 +16,9 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
@@ -39,6 +42,22 @@ class NetworkConnectivityObserver(context: Context) {
         }
     }
 
+    private val _isOnline = MutableStateFlow(isCurrentlyConnected())
+
+    /** Whether the network in use reaches the internet, by the same rule as [isCurrentlyConnected]. */
+    val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
+
+    private val defaultNetworkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            _isOnline.value = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }
+
+        override fun onLost(network: Network) {
+            _isOnline.value = false
+        }
+    }
+
     init {
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -52,6 +71,12 @@ class NetworkConnectivityObserver(context: Context) {
             _networkStatus.trySend(true)
         }
         
+        try {
+            connectivityManager.registerDefaultNetworkCallback(defaultNetworkCallback)
+        } catch (e: Exception) {
+            _isOnline.value = true
+        }
+
         // Send initial state
         val isInitiallyConnected = isCurrentlyConnected()
         _networkStatus.trySend(isInitiallyConnected)
@@ -59,6 +84,7 @@ class NetworkConnectivityObserver(context: Context) {
 
     fun unregister() {
         connectivityManager.unregisterNetworkCallback(networkCallback)
+        connectivityManager.unregisterNetworkCallback(defaultNetworkCallback)
     }
     
     /**

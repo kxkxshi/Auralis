@@ -12,6 +12,7 @@ package com.pradeep.auralis.ui.player
 
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.snapshots.Snapshot
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.UiQuiet
 import android.content.ClipboardManager
 import android.content.Context
@@ -928,7 +929,7 @@ private fun MetroPlayerContent(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painterResource(if (liked) R.drawable.favorite else R.drawable.favorite_border),
-                            contentDescription = "Like",
+                            contentDescription = likeLabel(isLiked = liked),
                             tint = if (liked) MaterialTheme.colorScheme.error else Color.Black,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1035,7 +1036,7 @@ private fun MetroPlayerContent(
                         else {
                             Icon(
                                 painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-                                contentDescription = "Play",
+                                contentDescription = null,
                                 tint = Color.Black,
                                 modifier = Modifier.size(28.dp)
                             )

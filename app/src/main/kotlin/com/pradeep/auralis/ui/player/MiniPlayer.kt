@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.player
 
+import androidx.compose.ui.res.stringResource
 import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -87,6 +88,7 @@ import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.ui.component.liquidGlass
 import com.pradeep.auralis.ui.component.snowPile
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -512,7 +514,7 @@ private fun FloatingMiniPlayerContent(
 
             coil3.compose.AsyncImage(
                 model = mediaMetadata?.thumbnailUrl,
-                contentDescription = null,
+                contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier
                     .size(44.dp)
@@ -600,7 +602,7 @@ private fun FloatingMiniPlayerContent(
             ) {
                 Icon(
                     painter = painterResource(if (isSubscribed) R.drawable.subscribed else R.drawable.person),
-                    contentDescription = "Artist",
+                    contentDescription = stringResource(if (isSubscribed) R.string.unsubscribe else R.string.subscribe),
                     tint = if (isSubscribed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -611,7 +613,7 @@ private fun FloatingMiniPlayerContent(
             ) {
                 Icon(
                     painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
-                    contentDescription = "Like",
+                    contentDescription = likeLabel(isLiked = isLiked),
                     tint = if (isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
