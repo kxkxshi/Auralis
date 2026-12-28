@@ -357,9 +357,11 @@ private fun EditableTagChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            val chooseColorLabel = stringResource(R.string.choose_color)
             Box(
                 modifier = Modifier
                     .size(20.dp)
+                    .semantics { contentDescription = chooseColorLabel }
                     .clip(CircleShape)
                     .background(contentColor)
                     .clickable(onClick = onColorClick)
