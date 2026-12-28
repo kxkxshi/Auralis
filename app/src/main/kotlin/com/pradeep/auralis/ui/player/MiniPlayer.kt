@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.player
 
+import androidx.compose.ui.res.stringResource
 import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -600,7 +601,7 @@ private fun FloatingMiniPlayerContent(
             ) {
                 Icon(
                     painter = painterResource(if (isSubscribed) R.drawable.subscribed else R.drawable.person),
-                    contentDescription = "Artist",
+                    contentDescription = stringResource(if (isSubscribed) R.string.unsubscribe else R.string.subscribe),
                     tint = if (isSubscribed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
