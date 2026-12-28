@@ -68,17 +68,12 @@ constructor(
         
         GlobalLog.append(Log.DEBUG, "LyricsHelper", "Fetching lyrics for ${mediaMetadata.title} (Artist: ${mediaMetadata.artists.joinToString { it.name }}, Album: ${mediaMetadata.album?.title})")
 
-        val isNetworkAvailable = try {
-            networkConnectivity.isCurrentlyConnected()
-        } catch (e: Exception) {
-            true
+        return searchLyricsOnline(networkConnectivity::isCurrentlyConnected) {
+            searchProviders(mediaMetadata, preferredProviderOnly)
         }
-        
-        if (!isNetworkAvailable) {
-            GlobalLog.append(Log.WARN, "LyricsHelper", "Network unavailable, aborting lyrics fetch")
-            return LYRICS_NOT_FOUND
-        }
+    }
 
+    private suspend fun searchProviders(mediaMetadata: MediaMetadata, preferredProviderOnly: Boolean): String {
         val ordered = orderedProviders()
         val providers = if (preferredProviderOnly) listOf(ordered.first()) else ordered
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

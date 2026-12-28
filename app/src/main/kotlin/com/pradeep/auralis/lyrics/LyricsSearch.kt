@@ -1,0 +1,20 @@
+/*
+ * Auralis - by Pradeep A V A
+ * Licensed Under GPL-3.0
+ */
+
+package com.pradeep.auralis.lyrics
+
+import java.io.IOException
+
+/** Thrown instead of returning "not found", because callers save that and would never search again. */
+class LyricsOfflineException : IOException("No internet connection to search for lyrics")
+
+/** Runs [search] only when [isConnected], so that being offline is never mistaken for "not found". */
+internal suspend fun searchLyricsOnline(
+    isConnected: () -> Boolean,
+    search: suspend () -> String,
+): String {
+    if (!isConnected()) throw LyricsOfflineException()
+    return search()
+}
