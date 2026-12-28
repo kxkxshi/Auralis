@@ -121,6 +121,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.ui.utils.selectAllLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -818,7 +819,7 @@ fun LocalPlaylistScreen(
                                             ) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.delete),
-                                                    contentDescription = null,
+                                                    contentDescription = stringResource(R.string.delete_playlist),
                                                     tint = MaterialTheme.colorScheme.error,
                                                     modifier = Modifier.size(24.dp)
                                                 )
@@ -844,7 +845,7 @@ fun LocalPlaylistScreen(
                                                     painter = painterResource(
                                                         if (liked) R.drawable.favorite else R.drawable.favorite_border
                                                     ),
-                                                    contentDescription = null,
+                                                    contentDescription = likeLabel(isLiked = liked),
                                                     tint = if (liked)
                                                         MaterialTheme.colorScheme.error
                                                     else
@@ -1013,7 +1014,7 @@ fun LocalPlaylistScreen(
                                                 painter = painterResource(
                                                     if (editable) R.drawable.edit else R.drawable.sync
                                                 ),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(if (editable) R.string.edit_playlist else R.string.action_sync),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )
@@ -1172,7 +1173,7 @@ fun LocalPlaylistScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.more_vert),
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.more_options),
                                         )
                                     }
 
@@ -1298,7 +1299,7 @@ fun LocalPlaylistScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.more_vert),
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.more_options),
                                         )
                                     }
                                     if (sortType == PlaylistSongSortType.CUSTOM && !locked && !selection && !isSearching && editable) {
@@ -1505,7 +1506,7 @@ fun LocalPlaylistScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.more_options)
                         )
                     }
                 } else if (!isSearching) {
