@@ -655,8 +655,9 @@ class MusicService :
             currentMediaMetadata.distinctUntilChangedBy { it?.id },
             dataStore.data.map { it[ShowLyricsKey] ?: false }.distinctUntilChanged(),
             RemoteSettings.isOnFlow(RemoteFeature.OnlineLyrics),
-        ) { mediaMetadata, showLyrics, canSearch ->
-            mediaMetadata to (showLyrics && canSearch)
+            connectivityObserver.isOnline,
+        ) { mediaMetadata, showLyrics, isSearchOn, isOnline ->
+            mediaMetadata to (showLyrics && isSearchOn && isOnline)
         }.collectLatest(ioScope) { (mediaMetadata, showLyrics) ->
             if (showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id)
                     .first() == null
