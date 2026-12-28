@@ -120,6 +120,22 @@ The app reads [`update.json`](update.json) from the `main` branch each time it o
 
 The workflow needs four repository secrets: `KEYSTORE_BASE64` (the keystore file, base64-encoded), `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep a private backup of the keystore: without it, nobody can update an installed copy.
 
+## How to report a bug
+
+First check that you have the [latest version](https://auralisplay.me), because the bug may already be fixed. Then report it in one of two ways:
+
+- **In the app**: open **Settings > Send feedback**. The app version and phone model are added for you.
+- **On GitHub**: look through the [open issues](https://github.com/kxkxshi/Auralis/issues). If nobody has reported it yet, open a new one.
+
+A good report says:
+
+1. What you did, step by step, so that someone else can make it happen too.
+2. What you expected, and what happened instead.
+3. Your phone model, Android version and Auralis version.
+4. Whether you were online or offline, and whether it happens every time.
+
+A screenshot or a short screen recording helps a lot. Never include passwords, private tokens or personal data, because everyone can read a GitHub issue.
+
 ## Contributing
 
 Ideas, bug reports, and pull requests are welcome:
