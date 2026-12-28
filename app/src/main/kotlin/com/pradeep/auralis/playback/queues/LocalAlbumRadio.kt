@@ -55,10 +55,10 @@ class LocalAlbumRadio(
             return@withContext nextResult.items.subList(
                 albumWithSongs.songs.size,
                 nextResult.items.size
-            ).withoutRemixes(seedTitle).map { it.toMediaItem() }
+            ).suggestionsFor(seedTitle).map { it.toMediaItem() }
         }
         val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
         continuation = nextResult.continuation
-        nextResult.items.withoutRemixes(seedTitle).map { it.toMediaItem() }
+        nextResult.items.suggestionsFor(seedTitle).map { it.toMediaItem() }
     }
 }

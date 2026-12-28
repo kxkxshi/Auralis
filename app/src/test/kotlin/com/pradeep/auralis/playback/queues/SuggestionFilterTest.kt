@@ -4,6 +4,7 @@ import com.pradeep.auralis.innertube.models.Album
 import com.pradeep.auralis.innertube.models.BrowseEndpoint
 import com.pradeep.auralis.innertube.models.SongItem
 import com.pradeep.auralis.innertube.models.WatchEndpoint
+import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
 import com.pradeep.auralis.innertube.pages.NextResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -11,7 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class RemixFilterTest {
+class SuggestionFilterTest {
     @Test
     fun remixTitles_areRecognised() {
         listOf(
@@ -51,8 +52,8 @@ class RemixFilterTest {
     fun suggestions_loseRemixesOnlyForAnOriginal() {
         val songs = listOf(song("a"), song("b", "Song (Remix)"), song("c", album = "Hits: The Remixes"))
 
-        assertEquals(listOf("a"), songs.withoutRemixes("Song").map { it.id })
-        assertEquals(songs, songs.withoutRemixes("Song (Remix)"))
+        assertEquals(listOf("a"), songs.suggestionsFor("Song").map { it.id })
+        assertEquals(songs, songs.suggestionsFor("Song (Remix)"))
     }
 
     @Test
@@ -116,6 +117,62 @@ class RemixFilterTest {
         assertEquals(radio, keep(radio, seed = "Song (Remix)", related = { error("") }, next = { error("") }))
     }
 
+    @Test
+    fun suggestions_loseVideosEvenForARemix() {
+        val songs = listOf(song("a"), video("v"), song("b", "Song (Remix)"))
+
+        assertEquals(listOf("a"), songs.suggestionsFor("Song").map { it.id })
+        assertEquals(listOf("a", "b"), songs.suggestionsFor("Song (Remix)").map { it.id })
+        assertEquals(listOf("a", "b"), songs.suggestionsFor(null).map { it.id })
+    }
+
+    @Test
+    fun songRadio_losesItsVideos() {
+        val radio = radio(listOf(song("now"), video("v1")) + originals("o", 10) + video("v2"))
+
+        val kept = keep(radio, related = { error("not needed") }, next = { error("not needed") })
+
+        assertEquals(listOf("now") + originals("o", 10).map { it.id }, kept.items.map { it.id })
+    }
+
+    @Test
+    fun radioOfAVideo_keepsPlayingItAndSuggestsSongs() {
+        val radio = radio(listOf(video("v1"), video("now")) + originals("o", 10), current = 1)
+
+        val kept = keep(radio, related = { emptyList() }, next = { null })
+
+        assertEquals("now", kept.items[kept.currentIndex!!].id)
+        assertEquals(11, kept.items.size)
+    }
+
+    @Test
+    fun radioOfARemix_losesOnlyItsVideos() {
+        val radio = radio(remixes(12) + video("v1"))
+
+        val kept = keep(radio, seed = "Song (Remix)", related = { error("") }, next = { error("") })
+
+        assertEquals(remixes(12), kept.items)
+    }
+
+    @Test
+    fun artistRadio_losesItsVideosUnlessItHasNothingElse() {
+        val mixed = radio(listOf(video("v1"), song("now"), video("v2"), song("a")), current = 1)
+        val onlyVideos = radio(listOf(video("v1"), video("v2")))
+
+        assertEquals(listOf("now", "a"), mixed.withoutVideos().items.map { it.id })
+        assertEquals(0, mixed.withoutVideos().currentIndex)
+        assertEquals(onlyVideos, onlyVideos.withoutVideos())
+    }
+
+    @Test
+    fun onlyPlaylistsMadeByYouTubeMusic_areRadios() {
+        assertTrue(WatchEndpoint(playlistId = "RDEMartist").isRadio())
+        assertTrue(WatchEndpoint(playlistId = "RDAMPLmine").isRadio())
+        assertFalse(WatchEndpoint(videoId = "a", playlistId = "PLmine").isRadio())
+        assertFalse(WatchEndpoint(playlistId = "RDCLAKcurated").isRadio())
+        assertFalse(WatchEndpoint(videoId = "a").isRadio())
+    }
+
     private fun keep(
         radio: NextResult,
         seed: String = "Song",
@@ -140,6 +197,18 @@ class RemixFilterTest {
     private fun remixes(count: Int) = List(count) { song("remix$it", "Song $it (Remix)") }
 
     private fun originals(prefix: String, count: Int) = List(count) { song("$prefix$it") }
+
+    private fun video(id: String) =
+        song(id).copy(
+            endpoint =
+                WatchEndpoint(
+                    videoId = id,
+                    watchEndpointMusicSupportedConfigs =
+                        WatchEndpoint.WatchEndpointMusicSupportedConfigs(
+                            WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig(MUSIC_VIDEO_TYPE_OMV),
+                        ),
+                ),
+        )
 
     private fun song(id: String, title: String = "Song", album: String? = null) =
         SongItem(

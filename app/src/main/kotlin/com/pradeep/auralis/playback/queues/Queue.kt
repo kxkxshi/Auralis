@@ -38,14 +38,16 @@ interface Queue {
             } else {
                 this
             }
-        fun filterVideo(enabled: Boolean = true) =
-            if (enabled) {
-                copy(
-                    items = items.filterVideo(),
-                )
-            } else {
-                this
-            }
+
+        /** Keeps the item to play, even if it is a video, and [mediaItemIndex] pointing at it. */
+        fun filterVideo(enabled: Boolean = true): Status {
+            if (!enabled) return this
+            val before = items.take(mediaItemIndex).filterVideo()
+            return copy(
+                items = before + items.drop(mediaItemIndex).take(1) + items.drop(mediaItemIndex + 1).filterVideo(),
+                mediaItemIndex = before.size,
+            )
+        }
     }
 }
 
