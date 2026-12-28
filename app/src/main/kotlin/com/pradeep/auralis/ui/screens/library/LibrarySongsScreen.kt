@@ -77,6 +77,7 @@ import com.pradeep.auralis.ui.component.SortHeader
 import com.pradeep.auralis.ui.menu.SelectionSongMenu
 import com.pradeep.auralis.ui.menu.SongMenu
 import com.pradeep.auralis.ui.utils.ItemWrapper
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.LibrarySongsViewModel
@@ -193,7 +194,7 @@ fun LibrarySongsScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.close),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.close),
                             )
                         }
                         Text(
@@ -211,7 +212,7 @@ fun LibrarySongsScreen(
                         ) {
                             Icon(
                                 painter = painterResource(if (count == wrappedSongs.size) R.drawable.deselect else R.drawable.select_all),
-                                contentDescription = null,
+                                contentDescription = selectAllLabel(allSelected = count == wrappedSongs.size),
                             )
                         }
 
@@ -229,7 +230,7 @@ fun LibrarySongsScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.more_vert),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.more_options),
                             )
                         }
                     } else {
@@ -298,7 +299,7 @@ fun LibrarySongsScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.more_vert),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.more_options),
                             )
                         }
                     },
