@@ -1036,7 +1036,7 @@ private fun MetroPlayerContent(
                         else {
                             Icon(
                                 painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-                                contentDescription = "Play",
+                                contentDescription = null,
                                 tint = Color.Black,
                                 modifier = Modifier.size(28.dp)
                             )
