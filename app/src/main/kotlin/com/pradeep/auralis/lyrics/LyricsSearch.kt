@@ -5,6 +5,7 @@
 
 package com.pradeep.auralis.lyrics
 
+import com.pradeep.auralis.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import java.io.IOException
 
 /** Thrown instead of returning "not found", because callers save that and would never search again. */
@@ -16,5 +17,8 @@ internal suspend fun searchLyricsOnline(
     search: suspend () -> String,
 ): String {
     if (!isConnected()) throw LyricsOfflineException()
-    return search()
+    val lyrics = search()
+    // The connection can drop during the search, and then every provider comes back empty.
+    if (lyrics == LYRICS_NOT_FOUND && !isConnected()) throw LyricsOfflineException()
+    return lyrics
 }
