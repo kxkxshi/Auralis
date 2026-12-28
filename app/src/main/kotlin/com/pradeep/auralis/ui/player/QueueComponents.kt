@@ -75,6 +75,7 @@ import com.pradeep.auralis.ui.component.MenuState
 import com.pradeep.auralis.ui.component.bottomSheetDraggable
 import com.pradeep.auralis.ui.menu.PlayerMenu
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
+import com.pradeep.auralis.ui.utils.shuffleLabel
 import com.pradeep.auralis.utils.makeTimeString
 import kotlin.math.roundToInt
 
@@ -235,7 +236,7 @@ fun CurrentSongHeader(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.shuffle),
-                    contentDescription = stringResource(R.string.action_shuffle_on),
+                    contentDescription = shuffleLabel(isShuffleOn = shuffleModeEnabled),
                     tint = onBackgroundColor,
                     modifier = Modifier.size(22.dp)
                 )
