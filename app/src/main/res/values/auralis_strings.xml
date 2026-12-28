@@ -301,4 +301,8 @@
     <string name="restore_step_restarting">Restarting app</string>
     <string name="lyrics_show_all">Show all lyrics</string>
     <string name="lyrics_show_less">Show less</string>
+    <string name="decrease_tempo">Decrease tempo</string>
+    <string name="increase_tempo">Increase tempo</string>
+    <string name="decrease_pitch">Decrease pitch</string>
+    <string name="increase_pitch">Increase pitch</string>
 </resources>
