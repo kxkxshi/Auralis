@@ -377,7 +377,7 @@ private fun EditableTagChip(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.close),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.remove_tag, tag.name),
                     tint = contentColor,
                     modifier = Modifier.size(14.dp)
                 )
