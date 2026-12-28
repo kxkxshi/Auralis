@@ -3,6 +3,7 @@ package com.pradeep.auralis.playback.queues
 import com.pradeep.auralis.innertube.models.BrowseEndpoint
 import com.pradeep.auralis.innertube.models.SongItem
 import com.pradeep.auralis.innertube.models.WatchEndpoint
+import com.pradeep.auralis.innertube.models.isVideo
 import com.pradeep.auralis.innertube.pages.NextResult
 
 /** A radio with fewer originals than this asks YouTube Music for more songs. */
@@ -33,17 +34,32 @@ internal fun isRemixTitle(title: String): Boolean =
 internal fun SongItem.isRemix(): Boolean =
     isRemixTitle(title) || album?.name?.let(REMIX_ALBUM::containsMatchIn) == true
 
-/** Drops remixes from suggested songs, unless the song they were suggested for is a remix itself. */
-internal fun List<SongItem>.withoutRemixes(seedTitle: String?): List<SongItem> =
-    if (seedTitle == null || isRemixTitle(seedTitle)) this else filterNot { it.isRemix() }
+/** Videos are never suggested. Remixes are, but only for a song that is a remix itself. */
+private fun SongItem.suits(seedTitle: String?): Boolean =
+    !isVideo && (seedTitle == null || isRemixTitle(seedTitle) || !isRemix())
+
+/** Drops videos from suggested songs, and remixes unless they were suggested for a remix. */
+internal fun List<SongItem>.suggestionsFor(seedTitle: String?): List<SongItem> = filter { it.suits(seedTitle) }
+
+/** Drops the videos from a radio, except the one that is playing, unless it has nothing else. */
+internal fun NextResult.withoutVideos(): NextResult {
+    val current = currentIndex?.let(items::getOrNull)
+    val kept = items.filter { it === current || !it.isVideo }
+    if (kept.all { it === current }) return this
+    return copy(items = kept, currentIndex = current?.let { song -> kept.indexOfFirst { it === song } })
+}
 
 /** True for a radio built from one song, false for playlists, albums and artist radios. */
 internal fun WatchEndpoint.isSongRadio(): Boolean =
     videoId != null && (playlistId == null || playlistId.orEmpty().startsWith("RDAMVM"))
 
+/** True for a playlist that YouTube Music makes up as it goes, such as the radio of an artist. */
+internal fun WatchEndpoint.isRadio(): Boolean =
+    listOf("RDAM", "RDEM", "RDAO").any { playlistId.orEmpty().startsWith(it) }
+
 /**
- * Keeps the playing song and the originals of a song radio. When remixes made up most of it, fills it
- * up from the related songs and then from the next pages. Remixes stay only if there is nothing else.
+ * Keeps the playing song and the originals of a song radio. When remixes and videos made up most of it,
+ * fills it up from the related songs and then from the next pages. They stay only if there is nothing else.
  */
 internal suspend fun NextResult.keepOriginals(
     seedTitle: String,
@@ -51,13 +67,13 @@ internal suspend fun NextResult.keepOriginals(
     loadRelated: suspend (BrowseEndpoint) -> List<SongItem>,
     loadNext: suspend (WatchEndpoint, String) -> NextResult?,
 ): NextResult {
-    if (isRemixTitle(seedTitle)) return this
-
     val current = currentIndex?.let(items::getOrNull)
+    if (isRemixTitle(seedTitle) && items.none { it.isVideo && it.id != current?.id }) return this
+
     val songs = LinkedHashMap<String, SongItem>()
     fun add(candidates: List<SongItem>) =
         candidates.forEach { song ->
-            if (song.id == current?.id || (song.id !in queuedIds && !song.isRemix())) {
+            if (song.id == current?.id || (song.id !in queuedIds && song.suits(seedTitle))) {
                 songs.putIfAbsent(song.id, song)
             }
         }
