@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.player
 
+import androidx.compose.ui.res.stringResource
 import com.pradeep.auralis.ui.component.rememberBlurredArtwork
 import androidx.compose.runtime.SideEffect
 import com.pradeep.auralis.ui.component.bouncyClickable
@@ -288,7 +289,7 @@ fun PlayerTopActions(
                 ) {
                     Image(
                         painter = painterResource(R.drawable.share),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.share),
                         colorFilter = ColorFilter.tint(iconButtonColor),
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -382,7 +383,7 @@ fun PlayerTopActions(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.share),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.share),
                             tint = textBackgroundColor,
                             modifier = Modifier.size(22.dp)
                         )
@@ -465,7 +466,7 @@ fun PlayerTopActions(
             ) {
                 Image(
                     painter = painterResource(R.drawable.share),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.share),
                     colorFilter = ColorFilter.tint(iconButtonColor),
                     modifier =
                     Modifier
