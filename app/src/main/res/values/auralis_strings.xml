@@ -299,4 +299,6 @@
     <string name="restore_step_restoring_settings">Restoring settings</string>
     <string name="restore_step_restoring_file">Restoring %1$s</string>
     <string name="restore_step_restarting">Restarting app</string>
+    <string name="lyrics_show_all">Show all lyrics</string>
+    <string name="lyrics_show_less">Show less</string>
 </resources>
