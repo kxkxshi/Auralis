@@ -341,7 +341,7 @@ fun YearInMusicScreen(
                         ) {
                             Icon(
                                 painterResource(R.drawable.arrow_back),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.back_button_desc),
                                 tint = SoftWhite
                             )
                         }
@@ -878,7 +878,7 @@ private fun PremiumStoryNavBar(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.skip_previous),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.previous),
                     tint = if (canGoBack) SoftWhite else SoftWhite.copy(alpha = 0.3f)
                 )
             }
