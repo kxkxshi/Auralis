@@ -30,3 +30,8 @@ fun repeatModeLabel(repeatMode: Int): String =
 @Composable
 fun shuffleLabel(isShuffleOn: Boolean): String =
     stringResource(if (isShuffleOn) R.string.action_shuffle_off else R.string.action_shuffle_on)
+
+/** What tapping the button that selects or clears everything does. */
+@Composable
+fun selectAllLabel(allSelected: Boolean): String =
+    stringResource(if (allSelected) R.string.deselect_all else R.string.select)

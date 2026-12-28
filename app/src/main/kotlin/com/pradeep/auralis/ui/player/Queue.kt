@@ -135,6 +135,7 @@ import com.pradeep.auralis.ui.component.MediaMetadataListItem
 import com.pradeep.auralis.ui.menu.PlayerMenu
 import com.pradeep.auralis.ui.menu.SelectionMediaMetadataMenu
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import com.pradeep.auralis.utils.makeTimeString
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
@@ -893,7 +894,7 @@ fun Queue(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.close),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.close),
                         )
                     }
                     Text(
@@ -924,7 +925,7 @@ fun Queue(
                                     R.drawable.select_all
                                 },
                             ),
-                            contentDescription = null,
+                            contentDescription = selectAllLabel(allSelected = count == mutableQueueWindows.size),
                         )
                     }
 
