@@ -312,4 +312,7 @@
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="deselect_all">Deselect all</string>
     <string name="cancel_download">Cancel download</string>
+    <string name="lock_playlist">Lock playlist</string>
+    <string name="unlock_playlist">Unlock playlist</string>
+    <string name="delete_playlist">Delete playlist</string>
 </resources>
