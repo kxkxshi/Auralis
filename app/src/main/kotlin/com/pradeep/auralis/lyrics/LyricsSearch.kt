@@ -5,6 +5,7 @@
 
 package com.pradeep.auralis.lyrics
 
+import com.pradeep.auralis.db.entities.LyricsEntity
 import com.pradeep.auralis.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import java.io.IOException
 
@@ -22,3 +23,10 @@ internal suspend fun searchLyricsOnline(
     if (lyrics == LYRICS_NOT_FOUND && !isConnected()) throw LyricsOfflineException()
     return lyrics
 }
+
+/**
+ * What the lyrics screen shows. Null means "still searching", so when no search can run
+ * this gives a "not found" that is only shown and never saved.
+ */
+internal fun lyricsToShow(saved: LyricsEntity?, mediaId: String?, canSearch: Boolean): LyricsEntity? =
+    saved ?: mediaId?.takeUnless { canSearch }?.let { LyricsEntity(it, LYRICS_NOT_FOUND) }

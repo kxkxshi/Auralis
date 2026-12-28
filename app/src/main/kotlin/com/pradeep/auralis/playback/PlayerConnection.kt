@@ -22,8 +22,7 @@ import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.media3.common.Timeline
 import com.pradeep.auralis.db.MusicDatabase
-import com.pradeep.auralis.db.entities.LyricsEntity
-import com.pradeep.auralis.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
+import com.pradeep.auralis.lyrics.lyricsToShow
 import com.pradeep.auralis.extensions.currentMetadata
 import com.pradeep.auralis.extensions.getCurrentQueueIndex
 import com.pradeep.auralis.extensions.getQueueWindows
@@ -71,9 +70,9 @@ class PlayerConnection(
         combine(
             database.lyrics(mediaMetadata?.id),
             RemoteSettings.isOnFlow(RemoteFeature.OnlineLyrics),
-        ) { lyrics, canSearch ->
-            // Without a result the screen would keep searching. This one isn't saved.
-            lyrics ?: mediaMetadata?.takeUnless { canSearch }?.let { LyricsEntity(it.id, LYRICS_NOT_FOUND) }
+            service.connectivityObserver.isOnline,
+        ) { lyrics, isSearchOn, isOnline ->
+            lyricsToShow(lyrics, mediaMetadata?.id, canSearch = isSearchOn && isOnline)
         }
     }
     val currentFormat =
