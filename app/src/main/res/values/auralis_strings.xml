@@ -326,4 +326,6 @@
     <string name="copy_crash_report">Copy crash report</string>
     <string name="remove_tag">Remove tag %1$s</string>
     <string name="remove_separator">Remove separator %1$s</string>
+    <string name="sorted_descending">Sorted descending</string>
+    <string name="sorted_ascending">Sorted ascending</string>
 </resources>

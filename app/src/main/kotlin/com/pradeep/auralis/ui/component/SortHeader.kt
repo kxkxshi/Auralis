@@ -116,6 +116,7 @@ inline fun <reified T : Enum<T>> SortHeader(
             if (allowDescending) {
                 ResizableIconButton(
                     icon = if (sortDescending) R.drawable.arrow_downward else R.drawable.arrow_upward,
+                    contentDescription = stringResource(if (sortDescending) R.string.sorted_descending else R.string.sorted_ascending),
                     color = MaterialTheme.colorScheme.primary,
                     modifier =
                     Modifier
