@@ -96,6 +96,7 @@ import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.pradeep.auralis.ui.utils.likeLabel
+import com.pradeep.auralis.ui.utils.repeatModeLabel
 import com.pradeep.auralis.ui.utils.shuffleLabel
 import me.saket.squiggles.SquigglySlider
 import com.pradeep.auralis.LocalPlayerConnection
@@ -1181,7 +1182,7 @@ fun PlayerPlaybackControls(
                             Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
                             else -> throw IllegalStateException()
                         },
-                        contentDescription = "Toggle repeat",
+                        contentDescription = repeatModeLabel(repeatMode),
                         color = textBackgroundColor,
                         modifier = Modifier
                             .size(32.dp)
