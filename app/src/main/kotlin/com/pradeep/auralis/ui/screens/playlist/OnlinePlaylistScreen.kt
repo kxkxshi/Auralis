@@ -104,6 +104,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -1084,7 +1085,7 @@ fun OnlinePlaylistScreen(
                             painterResource(
                                 if (selection) R.drawable.close else R.drawable.arrow_back
                             ),
-                        contentDescription = null
+                        contentDescription = stringResource(if (selection) R.string.close else R.string.back_button_desc)
                     )
                 }
             },
@@ -1107,7 +1108,7 @@ fun OnlinePlaylistScreen(
                                     if (count == wrappedSongs.size) R.drawable.deselect
                                     else R.drawable.select_all
                                 ),
-                            contentDescription = null
+                            contentDescription = selectAllLabel(allSelected = count == wrappedSongs.size)
                         )
                     }
                     IconButton(
@@ -1135,7 +1136,7 @@ fun OnlinePlaylistScreen(
                     IconButton(onClick = { isSearching = true }, onLongClick = {}) {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.search)
                         )
                     }
                 }
