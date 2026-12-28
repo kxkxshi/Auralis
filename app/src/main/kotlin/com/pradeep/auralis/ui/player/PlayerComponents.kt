@@ -94,6 +94,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.pradeep.auralis.ui.utils.shuffleLabel
 import me.saket.squiggles.SquigglySlider
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
@@ -999,7 +1000,7 @@ fun PlayerPlaybackControls(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.shuffle),
-                                    contentDescription = null,
+                                    contentDescription = shuffleLabel(isShuffleOn = shuffleModeEnabled),
                                     tint = textBackgroundColor.copy(
                                         alpha = if (shuffleModeEnabled) 1f else 0.6f
                                     ),
