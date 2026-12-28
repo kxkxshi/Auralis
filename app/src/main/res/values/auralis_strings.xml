@@ -320,4 +320,6 @@
     <string name="start_reordering">Start reordering</string>
     <string name="stop_reordering">Stop reordering</string>
     <string name="previous">Previous</string>
+    <string name="remove_from_search_history">Remove from search history</string>
+    <string name="edit_this_search">Edit this search</string>
 </resources>
