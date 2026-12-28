@@ -52,6 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -293,15 +296,20 @@ private fun ColorPickerDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                TagEntity.DEFAULT_COLORS.forEach { color ->
+                TagEntity.DEFAULT_COLORS.forEachIndexed { index, color ->
                     val isSelected = color == currentColor
                     val size by animateDpAsState(if (isSelected) 48.dp else 40.dp, label = "colorSize")
                     
+                    val colorLabel = stringResource(R.string.color_option, index + 1)
                     Box(
                         modifier = Modifier
                             .size(size)
                             .clip(CircleShape)
                             .background(Color(color.toColorInt()))
+                            .semantics {
+                                contentDescription = colorLabel
+                                selected = isSelected
+                            }
                             .clickable { onColorSelected(color) },
                         contentAlignment = Alignment.Center
                     ) {
