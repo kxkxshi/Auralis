@@ -101,18 +101,17 @@ fun <T : YTItem> List<T>.filterExplicit(enabled: Boolean = true) =
         this
     }
 
+/** True for a music video or a video uploaded by a user, false for the audio release of a song. */
+val YTItem.isVideo: Boolean
+    get() {
+        val musicVideoType =
+            (this as? SongItem)?.endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType
+        return musicVideoType == MUSIC_VIDEO_TYPE_OMV || musicVideoType == MUSIC_VIDEO_TYPE_UGC
+    }
+
 fun <T : YTItem> List<T>.filterVideo(enabled: Boolean = true) =
     if (enabled) {
-        filter {
-            when (it) {
-                is SongItem -> {
-                    val musicVideoType = it.endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType
-                    val isMusicVideo = musicVideoType == MUSIC_VIDEO_TYPE_OMV || musicVideoType == MUSIC_VIDEO_TYPE_UGC
-                    !isMusicVideo
-                }
-                else -> true
-            }
-        }
+        filterNot { it.isVideo }
     } else {
         this
     }

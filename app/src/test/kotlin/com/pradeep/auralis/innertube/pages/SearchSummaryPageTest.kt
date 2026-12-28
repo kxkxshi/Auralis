@@ -85,4 +85,43 @@ class SearchSummaryPageTest {
     fun fromItemSections_isEmptyWithoutWrappedResults() {
         assertTrue(SearchSummaryPage.fromItemSections(emptyList()).isEmpty())
     }
+
+    @Test
+    fun songsFirst_movesVideosBelowSongs() {
+        val summaries = SearchSummaryPage.fromItemSections(sections(video, album, song))
+
+        assertEquals(
+            listOf("Songs", "Videos", "Albums"),
+            SearchSummaryPage.songsFirst(summaries).map { it.title },
+        )
+    }
+
+    @Test
+    fun songsFirst_keepsASongAsTopResultWithoutItsVideos() {
+        val items = SearchSummaryPage.fromItemSections(sections(song, video)).flatMap { it.items }
+        val top = SearchSummary("Top result", items)
+        val rest = SearchSummaryPage.fromItemSections(sections(secondSong, song, artist))
+
+        assertEquals(
+            listOf(
+                "Top result" to listOf("s1"),
+                "Songs" to listOf("s2"),
+                "Videos" to listOf("v1"),
+                "Artists" to listOf("UC1"),
+            ),
+            SearchSummaryPage.songsFirst(listOf(top) + rest, top).map { summary -> summary.title to summary.items.map { it.id } },
+        )
+    }
+
+    @Test
+    fun songsFirst_putsTheSongAboveAVideoThatWasTheTopResult() {
+        val top = SearchSummary("Top result", SearchSummaryPage.fromItemSections(sections(video)).single().items)
+        val rest = SearchSummaryPage.fromItemSections(sections(secondSong))
+        val moreSongs = SearchSummaryPage.fromItemSections(sections(song, secondSong)).single().items
+
+        assertEquals(
+            listOf("Songs" to listOf("s1", "s2"), "Videos" to listOf("v1")),
+            SearchSummaryPage.songsFirst(listOf(top) + rest, top, moreSongs).map { summary -> summary.title to summary.items.map { it.id } },
+        )
+    }
 }

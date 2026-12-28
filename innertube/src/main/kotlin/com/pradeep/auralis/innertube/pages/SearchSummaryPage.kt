@@ -22,13 +22,12 @@ import com.pradeep.auralis.innertube.models.MusicResponsiveListItemRenderer
 import com.pradeep.auralis.innertube.models.PlaylistItem
 import com.pradeep.auralis.innertube.models.SectionListRenderer
 import com.pradeep.auralis.innertube.models.SongItem
-import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
 import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
-import com.pradeep.auralis.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
 import com.pradeep.auralis.innertube.models.YTItem
 import com.pradeep.auralis.innertube.models.clean
 import com.pradeep.auralis.innertube.models.filterExplicit
 import com.pradeep.auralis.innertube.models.filterVideo
+import com.pradeep.auralis.innertube.models.isVideo
 import com.pradeep.auralis.innertube.models.oddElements
 import com.pradeep.auralis.innertube.models.splitBySeparator
 import com.pradeep.auralis.innertube.utils.parseTime
@@ -89,27 +88,49 @@ data class SearchSummaryPage(
                             null
                         } ?: return@mapNotNull null
                     when (item) {
-                        is SongItem -> {
-                            val endpoint =
-                                renderer.overlay
-                                    ?.musicItemThumbnailOverlayRenderer
-                                    ?.content
-                                    ?.musicPlayButtonRenderer
-                                    ?.playNavigationEndpoint
-                                    ?.watchEndpoint
-                            when (endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType) {
-                                MUSIC_VIDEO_TYPE_PODCAST_EPISODE -> null
-                                // The endpoint is what lets filterVideo recognise videos
-                                MUSIC_VIDEO_TYPE_OMV, MUSIC_VIDEO_TYPE_UGC -> "Videos" to item.copy(endpoint = endpoint)
+                        is SongItem ->
+                            when {
+                                item.isPodcastEpisode -> null
+                                item.isVideo -> "Videos" to item
                                 else -> "Songs" to item
                             }
-                        }
                         is AlbumItem -> "Albums" to item
                         is ArtistItem -> "Artists" to item
                         is PlaylistItem -> "Playlists" to item
                     }
                 }.groupBy({ it.first }, { it.second })
                 .map { (title, items) -> SearchSummary(title = title, items = items.distinctBy { it.id }) }
+
+        /**
+         * Puts songs above videos. The top result stays first unless it is a video, then come all songs,
+         * then the videos, and then everything else in its own order. [moreSongs] go above the other songs.
+         */
+        fun songsFirst(
+            summaries: List<SearchSummary>,
+            topResult: SearchSummary? = null,
+            moreSongs: List<YTItem> = emptyList(),
+        ): List<SearchSummary> {
+            val top = topResult?.takeIf { it.items.firstOrNull()?.isVideo == false }
+            val topItems = top?.items.orEmpty().filterVideo()
+            val rest = summaries.filter { it !== top }
+            val tracks = rest.flatMap { it.items }.filter { it is SongItem && !it.isPodcastEpisode }
+
+            fun section(title: String, items: List<YTItem>) =
+                SearchSummary(title, items.distinctBy { it.id }.filter { item -> topItems.none { it.id == item.id } })
+
+            return (
+                listOfNotNull(
+                    top?.copy(items = topItems),
+                    section("Songs", moreSongs + tracks.filterVideo()),
+                    section("Videos", top?.items.orEmpty().filter { it.isVideo } + tracks.filter { it.isVideo }),
+                ) + rest.map { summary -> summary.copy(items = summary.items.filter { it !is SongItem || it.isPodcastEpisode }) }
+            ).filter { it.items.isNotEmpty() }
+        }
+
+        private val SongItem.isPodcastEpisode: Boolean
+            get() =
+                endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType ==
+                    MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
         fun fromMusicCardShelfRenderer(renderer: MusicCardShelfRenderer): YTItem? {
             val subtitle = renderer.subtitle.runs?.splitBySeparator()
@@ -146,6 +167,7 @@ data class SearchSummaryPage(
                             renderer.subtitleBadges?.find {
                                 it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                             } != null,
+                        endpoint = renderer.onTap.watchEndpoint,
                     )
                 }
 
@@ -293,6 +315,7 @@ data class SearchSummaryPage(
                             renderer.badges?.find {
                                 it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                             } != null,
+                        endpoint = renderer.playEndpoint,
                     )
                 }
 
