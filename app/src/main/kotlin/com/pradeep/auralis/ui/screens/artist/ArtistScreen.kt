@@ -1057,6 +1057,7 @@ fun ArtistScreen(
             visible = librarySongs.isNotEmpty() && libraryArtist?.artist?.isLocal != true,
             lazyListState = lazyListState,
             icon = if (showLocal) R.drawable.language else R.drawable.library_music,
+            contentDescription = stringResource(if (showLocal) R.string.show_online_artist else R.string.show_library_artist),
             onClick = {
                 showLocal = showLocal.not()
                 if (!showLocal && artistPage == null) viewModel.fetchArtistsFromYTM()

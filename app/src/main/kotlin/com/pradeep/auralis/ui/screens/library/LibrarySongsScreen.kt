@@ -345,6 +345,7 @@ fun LibrarySongsScreen(
             visible = songs.isNotEmpty() == true,
             lazyListState = lazyListState,
             icon = R.drawable.shuffle,
+            contentDescription = stringResource(R.string.shuffle),
             onClick = {
                 playerConnection.playQueue(
                     ListQueue(

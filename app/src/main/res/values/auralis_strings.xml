@@ -328,4 +328,6 @@
     <string name="remove_separator">Remove separator %1$s</string>
     <string name="sorted_descending">Sorted descending</string>
     <string name="sorted_ascending">Sorted ascending</string>
+    <string name="show_online_artist">Show online songs</string>
+    <string name="show_library_artist">Show songs in library</string>
 </resources>
