@@ -888,7 +888,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.remove),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.decrease_tempo),
                         )
                     }
 
@@ -915,7 +915,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.add),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.increase_tempo),
                         )
                     }
                 }
@@ -1050,7 +1050,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.remove),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.decrease_pitch),
                                 )
                             }
 
@@ -1077,7 +1077,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.add),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.increase_pitch),
                                 )
                             }
                         }
