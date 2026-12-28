@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.LibraryViewType
 
 /** What tapping a heart button does, for screen readers. */
 @Composable
@@ -35,3 +36,13 @@ fun shuffleLabel(isShuffleOn: Boolean): String =
 @Composable
 fun selectAllLabel(allSelected: Boolean): String =
     stringResource(if (allSelected) R.string.deselect_all else R.string.select)
+
+/** What tapping the button that switches between a list and a grid does. */
+@Composable
+fun viewTypeLabel(viewType: LibraryViewType): String =
+    stringResource(
+        when (viewType) {
+            LibraryViewType.LIST -> R.string.show_as_grid
+            LibraryViewType.GRID -> R.string.show_as_list
+        },
+    )

@@ -315,4 +315,6 @@
     <string name="lock_playlist">Lock playlist</string>
     <string name="unlock_playlist">Unlock playlist</string>
     <string name="delete_playlist">Delete playlist</string>
+    <string name="show_as_grid">Show as grid</string>
+    <string name="show_as_list">Show as list</string>
 </resources>
