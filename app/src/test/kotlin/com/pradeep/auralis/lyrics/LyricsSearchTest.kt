@@ -33,4 +33,29 @@ class LyricsSearchTest {
         val lyrics = runBlocking { searchLyricsOnline(isConnected = { true }) { LYRICS_NOT_FOUND } }
         assertEquals(LYRICS_NOT_FOUND, lyrics)
     }
+
+    @Test
+    fun `losing the internet during the search is not the same as finding nothing`() {
+        var connected = true
+        assertThrows(LyricsOfflineException::class.java) {
+            runBlocking {
+                searchLyricsOnline(isConnected = { connected }) {
+                    connected = false
+                    LYRICS_NOT_FOUND
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `lyrics found just before the internet drops are kept`() {
+        var connected = true
+        val lyrics = runBlocking {
+            searchLyricsOnline(isConnected = { connected }) {
+                connected = false
+                "First line"
+            }
+        }
+        assertEquals("First line", lyrics)
+    }
 }
