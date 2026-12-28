@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -637,18 +639,22 @@ fun AlbumScreen(
                                         Download.STATE_COMPLETED -> {
                                             Icon(
                                                 painter = painterResource(R.drawable.offline),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.remove_download),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
                                         Download.STATE_DOWNLOADING -> {
-                                            AuralisLoader(size = 24.dp)
+                                            val cancelLabel = stringResource(R.string.cancel_download)
+                                            AuralisLoader(
+                                                modifier = Modifier.semantics { contentDescription = cancelLabel },
+                                                size = 24.dp,
+                                            )
                                         }
                                         else -> {
                                             Icon(
                                                 painter = painterResource(R.drawable.download),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.action_download),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )

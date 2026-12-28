@@ -311,4 +311,5 @@
     <string name="pause">Pause</string>
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="deselect_all">Deselect all</string>
+    <string name="cancel_download">Cancel download</string>
 </resources>
