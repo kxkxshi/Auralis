@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.ui.screens.playlist
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.pradeep.auralis.ui.component.AuralisLoader
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
@@ -119,6 +121,8 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.pradeep.auralis.ui.utils.likeLabel
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -815,7 +819,7 @@ fun LocalPlaylistScreen(
                                             ) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.delete),
-                                                    contentDescription = null,
+                                                    contentDescription = stringResource(R.string.delete_playlist),
                                                     tint = MaterialTheme.colorScheme.error,
                                                     modifier = Modifier.size(24.dp)
                                                 )
@@ -841,7 +845,7 @@ fun LocalPlaylistScreen(
                                                     painter = painterResource(
                                                         if (liked) R.drawable.favorite else R.drawable.favorite_border
                                                     ),
-                                                    contentDescription = null,
+                                                    contentDescription = likeLabel(isLiked = liked),
                                                     tint = if (liked)
                                                         MaterialTheme.colorScheme.error
                                                     else
@@ -942,18 +946,22 @@ fun LocalPlaylistScreen(
                                                 Download.STATE_COMPLETED -> {
                                                     Icon(
                                                         painter = painterResource(R.drawable.offline),
-                                                        contentDescription = null,
+                                                        contentDescription = stringResource(R.string.remove_download),
                                                         tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(24.dp)
                                                     )
                                                 }
                                                 Download.STATE_DOWNLOADING -> {
-                                                    AuralisLoader(size = 24.dp)
+                                                    val cancelLabel = stringResource(R.string.cancel_download)
+                                                    AuralisLoader(
+                                                        modifier = Modifier.semantics { contentDescription = cancelLabel },
+                                                        size = 24.dp,
+                                                    )
                                                 }
                                                 else -> {
                                                     Icon(
                                                         painter = painterResource(R.drawable.download),
-                                                        contentDescription = null,
+                                                        contentDescription = stringResource(R.string.action_download),
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(24.dp)
                                                     )
@@ -1006,7 +1014,7 @@ fun LocalPlaylistScreen(
                                                 painter = painterResource(
                                                     if (editable) R.drawable.edit else R.drawable.sync
                                                 ),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(if (editable) R.string.edit_playlist else R.string.action_sync),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )
@@ -1080,7 +1088,7 @@ fun LocalPlaylistScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
-                                        contentDescription = null,
+                                        contentDescription = stringResource(if (locked) R.string.unlock_playlist else R.string.lock_playlist),
                                     )
                                 }
                             }
@@ -1165,7 +1173,7 @@ fun LocalPlaylistScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.more_vert),
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.more_options),
                                         )
                                     }
 
@@ -1179,7 +1187,7 @@ fun LocalPlaylistScreen(
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.drag_handle),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.drag_to_reorder),
                                             )
                                         }
                                     }
@@ -1291,7 +1299,7 @@ fun LocalPlaylistScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.more_vert),
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.more_options),
                                         )
                                     }
                                     if (sortType == PlaylistSongSortType.CUSTOM && !locked && !selection && !isSearching && editable) {
@@ -1304,7 +1312,7 @@ fun LocalPlaylistScreen(
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.drag_handle),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.drag_to_reorder),
                                             )
                                         }
                                     }
@@ -1453,7 +1461,7 @@ fun LocalPlaylistScreen(
                         painter = painterResource(
                             if (selection) R.drawable.close else R.drawable.arrow_back
                         ),
-                        contentDescription = null
+                        contentDescription = stringResource(if (selection) R.string.close else R.string.back_button_desc)
                     )
                 }
             },
@@ -1474,7 +1482,7 @@ fun LocalPlaylistScreen(
                             painter = painterResource(
                                 if (count == wrappedSongs.size) R.drawable.deselect else R.drawable.select_all
                             ),
-                            contentDescription = null
+                            contentDescription = selectAllLabel(allSelected = count == wrappedSongs.size)
                         )
                     }
 
@@ -1498,7 +1506,7 @@ fun LocalPlaylistScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.more_options)
                         )
                     }
                 } else if (!isSearching) {
@@ -1508,7 +1516,7 @@ fun LocalPlaylistScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.search)
                         )
                     }
                 }

@@ -90,6 +90,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
@@ -537,7 +538,7 @@ fun CachePlaylistScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.queue_music),
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.add_to_queue),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(24.dp)
                                         )
@@ -597,7 +598,7 @@ fun CachePlaylistScreen(
                             }) {
                                 Icon(
                                     painter = painterResource(R.drawable.more_vert),
-                                    contentDescription = null
+                                    contentDescription = stringResource(R.string.more_options)
                                 )
                             }
                         },
@@ -718,7 +719,7 @@ fun CachePlaylistScreen(
                         painter = painterResource(
                             if (selection) R.drawable.close else R.drawable.arrow_back
                         ),
-                        contentDescription = null
+                        contentDescription = stringResource(if (selection) R.string.close else R.string.back_button_desc)
                     )
                 }
             },
@@ -736,7 +737,7 @@ fun CachePlaylistScreen(
                             painter = painterResource(
                                 if (count == wrappedSongs.size) R.drawable.deselect else R.drawable.select_all
                             ),
-                            contentDescription = null
+                            contentDescription = selectAllLabel(allSelected = count == wrappedSongs.size)
                         )
                     }
 
@@ -751,14 +752,14 @@ fun CachePlaylistScreen(
                     }) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.more_options)
                         )
                     }
                 } else if (!isSearching) {
                     androidx.compose.material3.IconButton(onClick = { isSearching = true }) {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.search)
                         )
                     }
                 }

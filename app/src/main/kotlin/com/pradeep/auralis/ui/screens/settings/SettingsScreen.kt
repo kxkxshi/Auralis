@@ -898,7 +898,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             painterResource(R.drawable.arrow_back),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
                 },
@@ -909,7 +909,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.search),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.search),
                         )
                     }
                 },
@@ -950,7 +950,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             painterResource(R.drawable.arrow_back),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
                 },
@@ -963,7 +963,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.close),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.clear_search),
                                 )
                             }
                         }

@@ -51,6 +51,7 @@ fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
     lazyListState: LazyListState,
     @DrawableRes icon: Int,
+    contentDescription: String,
     onClick: () -> Unit,
 ) {
     AnimatedVisibility(
@@ -65,7 +66,7 @@ fun BoxScope.HideOnScrollFAB(
                     .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             ),
     ) {
-        GlassFab(icon = icon, onClick = onClick)
+        GlassFab(icon = icon, contentDescription = contentDescription, onClick = onClick)
     }
 }
 
@@ -74,6 +75,7 @@ fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
     lazyListState: LazyGridState,
     @DrawableRes icon: Int,
+    contentDescription: String,
     onClick: () -> Unit,
 ) {
     AnimatedVisibility(
@@ -88,7 +90,7 @@ fun BoxScope.HideOnScrollFAB(
                     .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             ),
     ) {
-        GlassFab(icon = icon, onClick = onClick)
+        GlassFab(icon = icon, contentDescription = contentDescription, onClick = onClick)
     }
 }
 
@@ -97,6 +99,7 @@ fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
     scrollState: ScrollState,
     @DrawableRes icon: Int,
+    contentDescription: String,
     onClick: () -> Unit,
 ) {
     AnimatedVisibility(
@@ -111,13 +114,14 @@ fun BoxScope.HideOnScrollFAB(
                     .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             ),
     ) {
-        GlassFab(icon = icon, onClick = onClick)
+        GlassFab(icon = icon, contentDescription = contentDescription, onClick = onClick)
     }
 }
 
 @Composable
 private fun GlassFab(
     @DrawableRes icon: Int,
+    contentDescription: String,
     onClick: () -> Unit,
 ) {
     Box(
@@ -133,7 +137,7 @@ private fun GlassFab(
     ) {
         Icon(
             painter = painterResource(icon),
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     }

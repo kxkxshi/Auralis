@@ -182,7 +182,7 @@ fun StorageSettings(
                 title = { Text(stringResource(R.string.storage)) },
                 navigationIcon = {
                     IconButton(onClick = navController::navigateUp) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+                        Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.back_button_desc))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

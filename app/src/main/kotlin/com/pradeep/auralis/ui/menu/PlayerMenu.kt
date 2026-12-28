@@ -888,7 +888,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.remove),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.decrease_tempo),
                         )
                     }
 
@@ -915,7 +915,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.add),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.increase_tempo),
                         )
                     }
                 }
@@ -1050,7 +1050,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.remove),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.decrease_pitch),
                                 )
                             }
 
@@ -1077,7 +1077,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.add),
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.increase_pitch),
                                 )
                             }
                         }
@@ -1386,7 +1386,7 @@ fun EqualizerDialog(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.delete),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.delete_equalizer_profile),
                         )
                     }
                 }
@@ -1411,7 +1411,7 @@ fun EqualizerDialog(
                         IconButton(onClick = onDismiss) {
                             Icon(
                                 painter = painterResource(R.drawable.close),
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.close),
                             )
                         }
                     },

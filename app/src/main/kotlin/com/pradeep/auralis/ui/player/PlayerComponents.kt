@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.player
 
+import androidx.compose.ui.res.stringResource
 import com.pradeep.auralis.ui.component.rememberBlurredArtwork
 import androidx.compose.runtime.SideEffect
 import com.pradeep.auralis.ui.component.bouncyClickable
@@ -94,6 +95,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.pradeep.auralis.ui.utils.likeLabel
+import com.pradeep.auralis.ui.utils.repeatModeLabel
+import com.pradeep.auralis.ui.utils.shuffleLabel
 import me.saket.squiggles.SquigglySlider
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
@@ -286,7 +290,7 @@ fun PlayerTopActions(
                 ) {
                     Image(
                         painter = painterResource(R.drawable.share),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.share),
                         colorFilter = ColorFilter.tint(iconButtonColor),
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -309,7 +313,7 @@ fun PlayerTopActions(
                                 R.drawable.favorite
                             else R.drawable.favorite_border
                         ),
-                        contentDescription = null,
+                        contentDescription = likeLabel(isLiked = currentSongLiked),
                         colorFilter = ColorFilter.tint(iconButtonColor),
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -380,7 +384,7 @@ fun PlayerTopActions(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.share),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.share),
                             tint = textBackgroundColor,
                             modifier = Modifier.size(22.dp)
                         )
@@ -404,7 +408,7 @@ fun PlayerTopActions(
                                 if (currentSongLiked) R.drawable.favorite
                                 else R.drawable.favorite_border
                             ),
-                            contentDescription = null,
+                            contentDescription = likeLabel(isLiked = currentSongLiked),
                             tint = if (currentSongLiked)
                                 MaterialTheme.colorScheme.error
                             else textBackgroundColor,
@@ -441,7 +445,7 @@ fun PlayerTopActions(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.more_horiz),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.more_options),
                             tint = textBackgroundColor,
                             modifier = Modifier.size(22.dp)
                         )
@@ -463,7 +467,7 @@ fun PlayerTopActions(
             ) {
                 Image(
                     painter = painterResource(R.drawable.share),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.share),
                     colorFilter = ColorFilter.tint(iconButtonColor),
                     modifier =
                     Modifier
@@ -501,7 +505,7 @@ fun PlayerTopActions(
             ) {
                 Image(
                     painter = painterResource(R.drawable.more_horiz),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.more_options),
                     colorFilter = ColorFilter.tint(iconButtonColor),
                 )
             }
@@ -999,7 +1003,7 @@ fun PlayerPlaybackControls(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.shuffle),
-                                    contentDescription = null,
+                                    contentDescription = shuffleLabel(isShuffleOn = shuffleModeEnabled),
                                     tint = textBackgroundColor.copy(
                                         alpha = if (shuffleModeEnabled) 1f else 0.6f
                                     ),
@@ -1178,7 +1182,7 @@ fun PlayerPlaybackControls(
                             Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
                             else -> throw IllegalStateException()
                         },
-                        contentDescription = "Toggle repeat",
+                        contentDescription = repeatModeLabel(repeatMode),
                         color = textBackgroundColor,
                         modifier = Modifier
                             .size(32.dp)
@@ -1271,7 +1275,7 @@ fun PlayerPlaybackControls(
                 Box(modifier = Modifier.weight(1f)) {
                     ResizableIconButton(
                         icon = if (currentSongLiked) R.drawable.favorite else R.drawable.favorite_border,
-                        contentDescription = if (currentSongLiked) "Dislike" else "Like",
+                        contentDescription = likeLabel(isLiked = currentSongLiked),
                         color = if (currentSongLiked) MaterialTheme.colorScheme.error else textBackgroundColor,
                         modifier =
                         Modifier

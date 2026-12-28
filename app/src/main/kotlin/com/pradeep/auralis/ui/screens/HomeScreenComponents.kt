@@ -354,7 +354,7 @@ fun ForgottenFavoritesSection(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.more_options)
                         )
                     }
                 },
@@ -1009,7 +1009,7 @@ fun QuickPicksListSection(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.more_vert),
-                                        contentDescription = null
+                                        contentDescription = stringResource(R.string.more_options)
                                     )
                                 }
                             },

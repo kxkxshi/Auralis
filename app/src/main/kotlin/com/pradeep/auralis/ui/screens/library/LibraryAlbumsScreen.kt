@@ -77,6 +77,7 @@ import com.pradeep.auralis.ui.component.LibraryAlbumGridItem
 import com.pradeep.auralis.ui.component.LibraryAlbumListItem
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.SortHeader
+import com.pradeep.auralis.ui.utils.viewTypeLabel
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.LibraryAlbumsViewModel
@@ -206,7 +207,7 @@ fun LibraryAlbumsScreen(
                             LibraryViewType.GRID -> R.drawable.grid_view
                         },
                     ),
-                    contentDescription = null,
+                    contentDescription = viewTypeLabel(viewType),
                 )
             }
         }
