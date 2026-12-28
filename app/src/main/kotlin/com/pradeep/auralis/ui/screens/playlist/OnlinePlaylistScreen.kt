@@ -104,6 +104,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.ui.utils.selectAllLabel
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.Dispatchers
@@ -720,7 +721,9 @@ fun OnlinePlaylistScreen(
                                                                 R.drawable.favorite
                                                             else R.drawable.favorite_border
                                                         ),
-                                                    contentDescription = null,
+                                                    contentDescription = likeLabel(isLiked = dbPlaylist
+                                                                    ?.playlist
+                                                                    ?.bookmarkedAt != null),
                                                     tint =
                                                         if (
                                                             dbPlaylist?.playlist?.bookmarkedAt !=
@@ -800,7 +803,7 @@ fun OnlinePlaylistScreen(
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.more_vert),
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.more_options),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )
@@ -885,7 +888,7 @@ fun OnlinePlaylistScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.more_vert),
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.more_options),
                                     )
                                 }
                             },
@@ -1129,7 +1132,7 @@ fun OnlinePlaylistScreen(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.more_options)
                         )
                     }
                 } else if (!isSearching) {
