@@ -514,7 +514,7 @@ private fun FloatingMiniPlayerContent(
 
             coil3.compose.AsyncImage(
                 model = mediaMetadata?.thumbnailUrl,
-                contentDescription = null,
+                contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier
                     .size(44.dp)
