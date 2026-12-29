@@ -155,6 +155,7 @@ import com.pradeep.auralis.lyrics.LyricsUtils.isChinese
 import com.pradeep.auralis.lyrics.LyricsUtils.findCurrentLineIndex
 import com.pradeep.auralis.lyrics.LyricsUtils.isJapanese
 import com.pradeep.auralis.lyrics.LyricsUtils.isKorean
+import com.pradeep.auralis.lyrics.LyricsUtils.isLrc
 import com.pradeep.auralis.lyrics.LyricsUtils.isTtml
 import com.pradeep.auralis.lyrics.LyricsUtils.parseLyrics
 import com.pradeep.auralis.lyrics.LyricsUtils.parseTtml
@@ -460,7 +461,7 @@ fun Lyrics(
     val lines = remember(lyrics, scope, mediaMetadata?.id, mediaMetadata?.duration) {
         if (lyrics == null || lyrics == LYRICS_NOT_FOUND) {
             emptyList()
-        } else if (lyrics.startsWith("[")) {
+        } else if (isLrc(lyrics)) {
             val parsedLines = parseLyrics(lyrics)
             parsedLines.map { entry ->
                 val newEntry = LyricsEntry(entry.time, entry.text, entry.words)
@@ -551,7 +552,7 @@ fun Lyrics(
     }
     val isSynced =
         remember(lyrics) {
-            !lyrics.isNullOrEmpty() && (lyrics.startsWith("[") || isTtml(lyrics))
+            !lyrics.isNullOrEmpty() && (isLrc(lyrics) || isTtml(lyrics))
         }
 
     val lyricsBaseColor = if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
@@ -654,7 +655,7 @@ fun Lyrics(
     }
 
     LaunchedEffect(lyrics, lines, isAppMinimized) {
-        if (lyrics.isNullOrEmpty() || (!lyrics.startsWith("[") && !isTtml(lyrics))) {
+        if (lyrics.isNullOrEmpty() || (!isLrc(lyrics) && !isTtml(lyrics))) {
             currentLineIndex = -1
             currentPlaybackPosition = 0L
             return@LaunchedEffect
