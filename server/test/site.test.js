@@ -48,6 +48,12 @@ test("a join link serves the page that opens the session", async () => {
   }
 });
 
+test("search engines are kept out of the admin page and the app's addresses", async () => {
+  const response = await fetch(`${baseUrl}/robots.txt`);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Disallow: \/admin/);
+});
+
 test("the logo is served as a picture", async () => {
   for (const path of ["/Auralis.png", "/Auralis-Play/Auralis.png"]) {
     assert.equal((await fetch(baseUrl + path)).headers.get("content-type"), "image/png");
