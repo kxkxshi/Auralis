@@ -50,7 +50,7 @@ const COMMANDS = {
   },
   ZRANGE: (key) => [...entryOf(key)].sort((a, b) => a[1] - b[1]).map(([member]) => member),
   HSET: (key, ...pairs) => {
-    for (let i = 0; i < pairs.length; i += 2) entryOf(key).set(pairs[i], pairs[i + 1]);
+    for (let i = 0; i < pairs.length; i += 2) entryOf(key).set(String(pairs[i]), pairs[i + 1]);
     return 1;
   },
   HINCRBY: (key, field, amount) => {
@@ -70,11 +70,18 @@ const COMMANDS = {
   LREM: (key, amount, value) => Number(entryOf(key).delete(value)),
 };
 
+/** Set to a function that says whether the database fails for these commands. */
+let isBroken = () => false;
+
 const database = http.createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
   if (request.url !== "/pipeline" || request.headers.authorization !== `Bearer ${TOKEN}`) {
     response.writeHead(401).end("{}");
+    return;
+  }
+  if (isBroken(JSON.parse(body))) {
+    response.writeHead(500).end("{}");
     return;
   }
   response.end(JSON.stringify(JSON.parse(body).map(([name, ...args]) => {
@@ -130,6 +137,7 @@ before(async () => {
 
 beforeEach(() => {
   values.clear();
+  isBroken = () => false;
   clock = Date.parse("2026-12-23T06:00:00Z");
 });
 
@@ -266,6 +274,14 @@ test("features can be turned off and on, also after a restart", async () => {
   assert.deepEqual((await readConfig(baseUrl)).disabledFeatures, ["together"]);
 });
 
+test("changes made at the same time are all kept", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const turnOff = (id) => post(baseUrl, "/admin/feature", { id, on: "0" }, { cookie });
+  assert.deepEqual(await Promise.all(["chat", "lyrics", "glass"].map(turnOff)), [303, 303, 303]);
+  assert.deepEqual((await readConfig(baseUrl)).disabledFeatures.sort(), ["chat", "glass", "lyrics"]);
+});
+
 test("changes need the password, a current sign-in and the page itself", async () => {
   const baseUrl = await startReady();
   const cookie = await cookieFor(baseUrl);
@@ -308,6 +324,20 @@ test("a theme dresses phones up until the end of its last day in India", async (
   assert.ok((await readConfig(baseUrl)).theme);
   clock += 1;
   assert.equal((await readConfig(baseUrl)).theme, null);
+});
+
+test("the date fields end at the last day that the server accepts", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const html = await readPage(baseUrl);
+  const setTheme = (lastDay) => post(baseUrl, "/admin/theme", { id: "christmas", lastDay }, { cookie });
+  assert.ok(html.includes('min="2026-12-23" max="2027-02-20"'));
+  assert.equal(await setTheme("2027-02-20"), 303);
+  assert.equal(await setTheme("2027-02-21"), 400);
+  const setSong = (lastDay) => post(baseUrl, "/admin/song", { link: "first", lastDay }, { cookie });
+  assert.ok(html.includes('min="2026-12-23" max="2027-01-21"'));
+  assert.equal(await setSong("2027-01-21"), 303);
+  assert.equal(await setSong("2027-01-23"), 400);
 });
 
 test("a new theme can be made from the page, and turned off", async () => {
@@ -378,8 +408,18 @@ test("many check-ins are saved with few commands, and kept while the database is
   await assert.rejects(service.admin.flush());
   await new Promise((resolve) => database.listen(new URL(databaseUrl).port, "127.0.0.1", resolve));
   await service.admin.flush();
-  assert.equal(commandCount, 8);
+  assert.equal(commandCount, 9);
   assert.equal(tilesOf(await readPage(baseUrl))[1], "50");
+});
+
+test("users count for their hour when the database fails halfway through saving", async () => {
+  const baseUrl = await startReady();
+  await report(baseUrl, randomUUID());
+  isBroken = (commands) => commands.some(([, key]) => key.startsWith("hours:"));
+  await assert.rejects(servers.at(-1).admin.flush());
+  isBroken = () => false;
+  await servers.at(-1).admin.flush();
+  assert.deepEqual([...values.get("hours:2026-12-23")], [["11", 1]]);
 });
 
 test("wishes arrive while an announcement asks for them", async () => {
