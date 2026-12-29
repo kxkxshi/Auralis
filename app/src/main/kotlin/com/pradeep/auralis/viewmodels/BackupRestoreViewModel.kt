@@ -311,6 +311,11 @@ class BackupRestoreViewModel @Inject constructor(
                 runCatching { database.awaitIdle() }
                 runCatching { database.checkpoint() }
                 runCatching { database.close() }
+                // Changes that are left over from the current database must not end up in the restored one.
+                val databaseFile = context.getDatabasePath(InternalDatabase.DB_NAME)
+                listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                    databaseFile.resolveSibling(InternalDatabase.DB_NAME + suffix).delete()
+                }
                 completedUnits++
 
                 context.applicationContext.contentResolver.openInputStream(uri)?.use { stream ->
