@@ -31,6 +31,14 @@ class SearchSuggestionsTest {
     }
 
     @Test
+    fun letterWithoutSuggestions_keepsWhatStillMatches() {
+        val withEmpty = loaded + ("kes" to SearchSuggestions(emptyList(), emptyList()))
+
+        assertEquals(listOf("kesariya"), withEmpty.suggestionsFor("kes").queries)
+        assertEquals(listOf("kesariya"), withEmpty.suggestionsFor("kesa").queries)
+    }
+
+    @Test
     fun nothingLoadedYet_isEmpty() {
         assertEquals(emptyList<String>(), loaded.suggestionsFor("a").queries)
     }
