@@ -90,6 +90,16 @@ test("invalid request URLs are rejected without crashing", async () => {
   await assertHealthy();
 });
 
+test("the health check answers HEAD requests of uptime monitors", async () => {
+  assert.equal((await fetch(`${baseUrl}/health`, { method: "HEAD" })).status, 200);
+});
+
+test("a Host header that isn't a host name doesn't end the server", async () => {
+  const response = await sendRaw("GET / HTTP/1.1\r\nHost: not a host\r\nConnection: close\r\n\r\n");
+  assert.match(response, /^HTTP\/1\.1 200 /);
+  await assertHealthy();
+});
+
 test("malformed websocket messages close only that connection", async () => {
   const created = await createSession();
   const hello = { type: "client_hello", protocolVersion: 1, sessionId: created.sessionId };
@@ -380,4 +390,44 @@ test("chat is limited, and closed to people who wait to be let in or were remove
   await settle(host, session);
   assert.equal(host.chats().filter((message) => message.text === "Hey").length, 0);
   host.ws.close();
+});
+
+test("a room ends when its host's connection goes silent", async () => {
+  const quickService = createTogetherServer({ pingMs: 50 });
+  await new Promise((resolve) => quickService.httpServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const url = `http://127.0.0.1:${quickService.httpServer.address().port}`;
+    const created = await (await fetch(`${url}/v1/together/sessions`, {
+      method: "POST",
+      body: JSON.stringify({ hostDisplayName: "Host" }),
+    })).json();
+    const hello = { type: "client_hello", protocolVersion: 1, sessionId: created.sessionId };
+
+    const host = new WebSocket(created.wsUrl, { autoPong: false });
+    host.on("error", () => {});
+    await new Promise((resolve) => host.once("open", resolve));
+    const hostWelcome = waitForMessage(host, "server_welcome");
+    host.send(JSON.stringify({ ...hello, sessionKey: created.hostKey }));
+    await hostWelcome;
+
+    const guest = await openSocket(created.wsUrl);
+    const offline = waitForMessage(guest, "server_error");
+    guest.send(JSON.stringify({ ...hello, sessionKey: created.guestKey }));
+    assert.equal((await offline).code, "HOST_OFFLINE");
+  } finally {
+    await quickService.close();
+  }
+});
+
+test("banning a guest without a client id doesn't ban the others without one", async () => {
+  const session = await createSession();
+  const host = await joinRoom(session, session.hostKey, "Host", {});
+  const guest = await joinRoom(session, session.guestKey, "Ravi", { clientId: undefined });
+  const { participantId } = guest.welcome;
+  const closed = waitForClose(guest.ws);
+  host.ws.send(JSON.stringify({ type: "ban", sessionId: session.sessionId, participantId }));
+  await closed;
+  const other = await joinRoom(session, session.guestKey, "Meera", { clientId: undefined });
+  assert.equal(other.welcome.role, "GUEST");
+  for (const member of [host, other]) member.ws.close();
 });

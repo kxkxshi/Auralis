@@ -48,6 +48,17 @@ private data class ReleasesNetworkResult(
     val etag: String?,
 )
 
+/** Compares versions such as "1.10" and "1.9" number by number. */
+internal fun isNewerVersion(version: String, installed: String): Boolean {
+    fun numbersOf(text: String) = text.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+    val (new, old) = numbersOf(version) to numbersOf(installed)
+    for (i in 0 until maxOf(new.size, old.size)) {
+        val difference = (new.getOrNull(i) ?: 0) - (old.getOrNull(i) ?: 0)
+        if (difference != 0) return difference > 0
+    }
+    return false
+}
+
 object Updater {
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
@@ -127,7 +138,8 @@ object Updater {
 
     suspend fun getLatestVersionName(): Result<String> =
         getLatestReleaseInfo().map { latest ->
-            latest.name.ifBlank { latest.tagName }
+            // The release's name also has the app's name in it, as in "Auralis 1.3".
+            latest.tagName.removePrefix("v")
         }
 
     suspend fun getLatestReleaseNotes(): Result<String?> =

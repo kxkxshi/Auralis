@@ -125,7 +125,7 @@ class TogetherClient(
             _state.value = TogetherClientState.Connecting(joinInfo)
 
             val wsUrl = joinInfo.toWebSocketUrl()
-            val urls = listOfNotNull(wsUrl, alternateWebSocketSchemeOrNull(wsUrl)).distinct()
+            val urls = webSocketUrlsToTry(wsUrl)
 
             val token = normalizedBearerToken
 
@@ -173,7 +173,7 @@ class TogetherClient(
             disconnect()
             _state.value = TogetherClientState.ConnectingRemote(wsUrl = wsUrl, sessionId = sessionId)
 
-            val urls = listOfNotNull(wsUrl.trim(), alternateWebSocketSchemeOrNull(wsUrl.trim())).distinct()
+            val urls = webSocketUrlsToTry(wsUrl)
 
             val token = normalizedBearerToken
 
@@ -208,15 +208,6 @@ class TogetherClient(
 
             _events.tryEmit(TogetherClientEvent.Error(connectionFailureMessage(lastError), lastError))
             _state.value = TogetherClientState.Idle
-        }
-    }
-
-    private fun alternateWebSocketSchemeOrNull(url: String): String? {
-        val trimmed = url.trim()
-        return when {
-            trimmed.startsWith("ws://") -> "wss://${trimmed.removePrefix("ws://")}"
-            trimmed.startsWith("wss://") -> "ws://${trimmed.removePrefix("wss://")}"
-            else -> null
         }
     }
 

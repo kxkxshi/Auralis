@@ -11,13 +11,13 @@ object LyricsSelection {
     fun lines(raw: String?): List<String> {
         val text = raw?.trim().orEmpty()
         if (text.isEmpty() || text == LYRICS_NOT_FOUND) return emptyList()
-        val timed = when {
-            LyricsUtils.isTtml(text) -> return clean(LyricsUtils.parseTtml(text).map { it.text })
-            text.startsWith("[") -> LyricsUtils.parseLyrics(text).map { it.text }
-            else -> emptyList()
-        }
-        // Plain lyrics can also start with "[", for example "[Verse 1]".
-        return clean(timed.ifEmpty { text.lines() })
+        return clean(
+            when {
+                LyricsUtils.isTtml(text) -> LyricsUtils.parseTtml(text).map { it.text }
+                LyricsUtils.isLrc(text) -> LyricsUtils.parseLyrics(text).map { it.text }
+                else -> text.lines()
+            },
+        )
     }
 
     private fun clean(lines: List<String>) = lines.map { it.trim() }.filter { it.isNotEmpty() }

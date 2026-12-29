@@ -10,7 +10,7 @@ let answer = { status: 200, body: {} };
 let url;
 
 const youtube = http.createServer((request, response) => {
-  response.writeHead(answer.status).end(JSON.stringify(answer.body));
+  response.writeHead(answer.status).end(answer.text ?? JSON.stringify(answer.body));
 });
 
 before(async () => {
@@ -29,6 +29,8 @@ test("links to one song are recognised", () => {
     `https://www.youtube.com/watch?list=PL1&v=${ID}`,
     `youtu.be/${ID}?si=abc`,
     ` https://youtube.com/shorts/${ID} `,
+    `https://www.youtube.com/live/${ID}?feature=share`,
+    `https://www.youtube.com/embed/${ID}`,
   ]) assert.equal(songIdOf(link), ID);
   for (const link of ["", "hello", "https://music.youtube.com/playlist?list=PL1", `https://evil.example/watch?v=${ID}`, "https://youtu.be/short"]) {
     assert.equal(songIdOf(link), null);
@@ -44,4 +46,9 @@ test("a song is found with its title and artist", async () => {
   answer = { status: 404, body: {} };
   assert.equal(await findSong(`https://youtu.be/${ID}`), null);
   assert.equal(await findSong("https://example.com"), null);
+});
+
+test("a song is kept without its title when YouTube answers with a page", async () => {
+  answer = { status: 200, text: "<!DOCTYPE html><title>Before you continue</title>" };
+  assert.deepEqual(await createSongLookup({ url })(`https://youtu.be/${ID}`), { id: ID, title: "", artist: "" });
 });

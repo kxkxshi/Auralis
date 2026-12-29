@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +80,7 @@ constructor(
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val deferred = scope.async {
             for (provider in providers) {
+                ensureActive()
                 val enabled = provider.isEnabled(context)
                 
                 if (enabled) {
@@ -105,9 +107,12 @@ constructor(
             return@async LYRICS_NOT_FOUND
         }
 
-        val lyrics = deferred.await()
-        scope.cancel()
-        return lyrics
+        try {
+            return deferred.await()
+        } finally {
+            // Also when the caller stops waiting, for example because the song changed.
+            scope.cancel()
+        }
     }
 
     suspend fun getAllLyrics(
@@ -143,6 +148,7 @@ constructor(
         val providers = orderedProviders()
         currentLyricsJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
             providers.forEach { provider ->
+                ensureActive()
                 if (provider.isEnabled(context)) {
                     try {
                         provider.getAllLyrics(mediaId, songTitle, songArtists, songAlbum, duration) lyricsCallback@{ lyrics ->
@@ -156,7 +162,9 @@ constructor(
                     }
                 }
             }
-            cache.put(cacheKey, allResult)
+            // Nothing found can also mean that the providers didn't answer, so the next search asks them again.
+            ensureActive()
+            if (allResult.isNotEmpty()) cache.put(cacheKey, allResult)
         }
 
         currentLyricsJob?.join()

@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pradeep.auralis.MainActivity
 import com.pradeep.auralis.R
+import com.pradeep.auralis.db.CURRENT_VERSION
 import com.pradeep.auralis.db.InternalDatabase
 import com.pradeep.auralis.db.MusicDatabase
 import com.pradeep.auralis.db.entities.ArtistEntity
@@ -52,10 +53,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.PushbackReader
 import java.io.Reader
 import java.io.StringReader
+import java.nio.ByteBuffer
 import java.util.zip.ZipEntry
 import javax.inject.Inject
 import kotlin.system.exitProcess
@@ -146,6 +149,36 @@ internal fun readCsvRecords(reader: Reader): Sequence<List<String>> =
         }
     }
 
+/** The title and artists of each song in an M3U playlist, whose lines look like "#EXTINF:200,Artist;Artist - Title". */
+internal fun parseM3u(lines: List<String>): List<Pair<String, List<String>>> {
+    // Some programs put an invisible mark at the start of the file.
+    if (lines.firstOrNull()?.removePrefix("\uFEFF")?.startsWith("#EXTM3U") != true) return emptyList()
+    return lines.filter { it.startsWith("#EXTINF:") }.mapNotNull { line ->
+        val name = line.substringAfter(',', "").trim()
+        val title = name.substringAfter(" - ").trim()
+        val artists = name.substringBefore(" - ", "").split(';').map { it.trim() }.filter { it.isNotEmpty() }
+        if (title.isEmpty()) null else title to artists
+    }
+}
+
+/** The version that the app gave to a SQLite database, from the header at the start of [file]. Null when it isn't one. */
+internal fun databaseVersionOf(file: InputStream): Int? {
+    val header = file.readStart(64)
+    val isDatabase = header.size == 64 && String(header, 0, 15, Charsets.US_ASCII) == "SQLite format 3"
+    return if (isDatabase) ByteBuffer.wrap(header, 60, 4).int else null
+}
+
+private fun InputStream.readStart(count: Int): ByteArray {
+    val bytes = ByteArray(count)
+    var size = 0
+    while (size < count) {
+        val read = read(bytes, size, count - size)
+        if (read <= 0) break
+        size += read
+    }
+    return bytes.copyOf(size)
+}
+
 @HiltViewModel
 class BackupRestoreViewModel @Inject constructor(
     val database: MusicDatabase,
@@ -204,7 +237,7 @@ class BackupRestoreViewModel @Inject constructor(
                     }
                 }
 
-                context.applicationContext.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                context.applicationContext.contentResolver.openOutputStream(uri, "wt")?.use { outputStream ->
                     outputStream.buffered().zipOutputStream().use { zipStream ->
                         emit(context.getString(R.string.backup_step_export_settings), indeterminate = true)
                         zipStream.putNextEntry(ZipEntry(SETTINGS_XML_FILENAME))
@@ -279,7 +312,14 @@ class BackupRestoreViewModel @Inject constructor(
                         var entry = zip.nextEntry
                         while (entry != null) {
                             entryNames.add(entry.name)
-                            if (entry.name == InternalDatabase.DB_NAME) hasDb = true
+                            if (entry.name == InternalDatabase.DB_NAME) {
+                                hasDb = true
+                                val version = databaseVersionOf(zip)
+                                // An older app can't read it, and would start with an empty library instead.
+                                if (version != null && version > CURRENT_VERSION) {
+                                    throw IllegalStateException(context.getString(R.string.restore_backup_too_new))
+                                }
+                            }
                             entry = zip.nextEntry
                         }
                     }
@@ -311,6 +351,11 @@ class BackupRestoreViewModel @Inject constructor(
                 runCatching { database.awaitIdle() }
                 runCatching { database.checkpoint() }
                 runCatching { database.close() }
+                // Changes that are left over from the current database must not end up in the restored one.
+                val databaseFile = context.getDatabasePath(InternalDatabase.DB_NAME)
+                listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                    databaseFile.resolveSibling(InternalDatabase.DB_NAME + suffix).delete()
+                }
                 completedUnits++
 
                 context.applicationContext.contentResolver.openInputStream(uri)?.use { stream ->
@@ -599,30 +644,13 @@ class BackupRestoreViewModel @Inject constructor(
 
                 runCatching {
                     context.applicationContext.contentResolver.openInputStream(uri)?.use { stream ->
-                        val lines = stream.bufferedReader().readLines()
-                        if (lines.firstOrNull()?.startsWith("#EXTM3U") == true) {
-                            lines.forEach { rawLine ->
-                                if (rawLine.startsWith("#EXTINF:")) {
-                                    val artists =
-                                        rawLine
-                                            .substringAfter("#EXTINF:")
-                                            .substringAfter(',')
-                                            .substringBefore(" - ")
-                                            .split(';')
-                                    val title =
-                                        rawLine
-                                            .substringAfter("#EXTINF:")
-                                            .substringAfter(',')
-                                            .substringAfter(" - ")
-
-                                    out.add(
-                                        Song(
-                                            song = SongEntity(id = "", title = title),
-                                            artists = artists.map { ArtistEntity("", it) },
-                                        )
-                                    )
-                                }
-                            }
+                        parseM3u(stream.bufferedReader().readLines()).forEach { (title, artists) ->
+                            out.add(
+                                Song(
+                                    song = SongEntity(id = "", title = title),
+                                    artists = artists.ifEmpty { listOf("") }.map { ArtistEntity("", it) },
+                                )
+                            )
                         }
                     }
                 }.onFailure {

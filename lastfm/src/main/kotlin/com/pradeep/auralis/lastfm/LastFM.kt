@@ -16,6 +16,7 @@ import com.pradeep.auralis.lastfm.models.TokenResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.*
@@ -24,6 +25,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import java.io.IOException
 import java.security.MessageDigest
 
 object LastFM {
@@ -38,6 +40,11 @@ object LastFM {
         HttpClient(OkHttp) {
             install(ContentNegotiation) {
                 json(json)
+            }
+            install(HttpTimeout) {
+                requestTimeoutMillis = 15000
+                connectTimeoutMillis = 10000
+                socketTimeoutMillis = 15000
             }
             defaultRequest { url("https://ws.audioscrobbler.com/2.0/") }
             expectSuccess = false
@@ -116,13 +123,23 @@ object LastFM {
         }
         
         val responseText = response.bodyAsText()
-        if (responseText.contains("\"error\"")) {
-            val error = json.decodeFromString<LastFmError>(responseText)
-            throw LastFmException(error.error, error.message)
-        }
+        throwIfError(responseText)
         json.decodeFromString<Authentication>(responseText)
     }
     
+    /** Last.fm describes what went wrong in its answer. */
+    internal fun throwIfError(responseText: String) {
+        if (!responseText.contains("\"error\"")) return
+        val error = runCatching { json.decodeFromString<LastFmError>(responseText) }.getOrNull() ?: return
+        throw LastFmException(error.error, error.message)
+    }
+
+    private suspend fun submit(block: HttpRequestBuilder.() -> Unit) {
+        val response = client.post(block)
+        throwIfError(response.bodyAsText())
+        if (!response.status.isSuccess()) throw IOException("Last.fm answered ${response.status}")
+    }
+
     class LastFmException(val code: Int, override val message: String) : Exception(message) {
         override fun toString(): String = "LastFmException(code=$code, message=$message)"
     }
@@ -131,7 +148,7 @@ object LastFM {
         artist: String, track: String,
         album: String? = null, trackNumber: Int? = null, duration: Int? = null
     ) = runCatching {
-        client.post {
+        submit {
             lastfmParams(
                 method = "track.updateNowPlaying",
                 apiKey = API_KEY,
@@ -152,7 +169,7 @@ object LastFM {
         artist: String, track: String, timestamp: Long,
         album: String? = null, trackNumber: Int? = null, duration: Int? = null
     ) = runCatching {
-        client.post {
+        submit {
             lastfmParams(
                 method = "track.scrobble",
                 apiKey = API_KEY,

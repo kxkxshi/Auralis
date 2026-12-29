@@ -1152,7 +1152,7 @@ fun LocalPlaylistScreen(
                             SongListItem(
                                 song = song.song,
                                 viewCountText =
-                                    viewCounts[song.song.id]?.let { count -> formatCompactCount(count.toLong()) },
+                                    viewCounts[song.song.id]?.let { count -> formatCompactCount(count) },
                                 isActive = song.song.id == mediaMetadata?.id,
                                 isPlaying = isPlaying,
                                 showInLibraryIcon = true,
@@ -1279,7 +1279,7 @@ fun LocalPlaylistScreen(
                             SongListItem(
                                 song = songWrapper.item.song,
                                 viewCountText =
-                                    viewCounts[songWrapper.item.song.id]?.let { count -> formatCompactCount(count.toLong()) },
+                                    viewCounts[songWrapper.item.song.id]?.let { count -> formatCompactCount(count) },
                                 isActive = songWrapper.item.song.id == mediaMetadata?.id,
                                 isPlaying = isPlaying,
                                 showInLibraryIcon = true,

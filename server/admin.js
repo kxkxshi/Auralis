@@ -133,7 +133,7 @@ function createAdmin({
 
   async function setTheme(form) {
     if (!(await config.setTheme(Object.fromEntries(form)))) {
-      return "The theme was not changed. Check the name, and pick a last day from today up to 60 days from now.";
+      return "The theme was not changed. Check the name, and pick a last day from today up to 59 days from now.";
     }
   }
 

@@ -145,6 +145,7 @@ import com.pradeep.auralis.db.entities.Song
 import com.pradeep.auralis.db.entities.SongEntity
 import com.pradeep.auralis.di.DownloadCache
 import com.pradeep.auralis.di.PlayerCache
+import com.pradeep.auralis.extensions.codecsOfMimeType
 import com.pradeep.auralis.extensions.SilentHandler
 import com.pradeep.auralis.extensions.collect
 import com.pradeep.auralis.extensions.collectLatest
@@ -4017,7 +4018,7 @@ class MusicService :
                             id = mediaId,
                             itag = format.itag,
                             mimeType = format.mimeType.split(";")[0],
-                            codecs = format.mimeType.split("codecs=")[1].removeSurrounding("\""),
+                            codecs = format.mimeType.codecsOfMimeType(),
                             bitrate = format.bitrate,
                             sampleRate = format.audioSampleRate,
                             contentLength = format.contentLength ?: C.LENGTH_UNSET.toLong(),
