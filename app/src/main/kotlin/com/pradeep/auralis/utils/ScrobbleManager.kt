@@ -110,16 +110,15 @@ class ScrobbleManager(
 
     private fun scrobbleSong(metadata: MediaMetadata) {
         scope.launch {
-            try {
-                LastFM.scrobble(
-                    artist = metadata.artists.joinToString(", ") { artist -> artist.name },
-                    track = metadata.title,
-                    duration = metadata.duration,
-                    timestamp = songStartedAt,
-                    album = metadata.album?.title,
-                )
-                Timber.tag("ScrobbleManager").d("Scrobbled: ${metadata.title} by ${metadata.artists.joinToString(", ") { artist -> artist.name }}")
-            } catch (e: Exception) {
+            LastFM.scrobble(
+                artist = metadata.artists.joinToString(", ") { artist -> artist.name },
+                track = metadata.title,
+                duration = metadata.duration.takeIf { it > 0 },
+                timestamp = songStartedAt,
+                album = metadata.album?.title,
+            ).onSuccess {
+                Timber.tag("ScrobbleManager").d("Scrobbled: ${metadata.title}")
+            }.onFailure { e ->
                 Timber.tag("ScrobbleManager").e(e, "Failed to scrobble: ${metadata.title}")
             }
         }
@@ -127,15 +126,14 @@ class ScrobbleManager(
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
         scope.launch {
-            try {
-                LastFM.updateNowPlaying(
-                    artist = metadata.artists.joinToString(", ") { artist -> artist.name },
-                    track = metadata.title,
-                    album = metadata.album?.title,
-                    duration = metadata.duration
-                )
+            LastFM.updateNowPlaying(
+                artist = metadata.artists.joinToString(", ") { artist -> artist.name },
+                track = metadata.title,
+                album = metadata.album?.title,
+                duration = metadata.duration.takeIf { it > 0 }
+            ).onSuccess {
                 Timber.tag("ScrobbleManager").d("Updated now playing: ${metadata.title}")
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 Timber.tag("ScrobbleManager").e(e, "Failed to update now playing: ${metadata.title}")
             }
         }
