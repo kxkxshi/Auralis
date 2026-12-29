@@ -10,6 +10,8 @@ const {
   MAX_MAINTENANCE_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_PICKS,
+  MAX_SONG_DAYS,
+  MAX_THEME_DAYS,
   MAX_UPDATE_NOTES_LENGTH,
 } = require("./config");
 
@@ -137,7 +139,7 @@ ${current}
 <form method="post" action="/admin/song">
 <label>Link from YouTube Music or YouTube<input name="link" inputmode="url" required></label>
 <label>A few words about it (optional)<input name="note" maxlength="${MAX_NOTE_LENGTH}"></label>
-<label>Last day<input type="date" name="lastDay" value="${today}" min="${today}" required></label>
+<label>Last day<input type="date" name="lastDay" value="${today}" min="${today}" max="${lastDayWithin(MAX_SONG_DAYS, today)}" required></label>
 <button>Show it to everyone</button>
 </form>
 </div>`;
@@ -280,6 +282,11 @@ function nextDate(monthAndDay, today) {
   return date >= today ? date : `${year + 1}-${monthAndDay}`;
 }
 
+/** The last day that a date field may have when something can stay for [days] days, counting [today]. */
+function lastDayWithin(days, today) {
+  return new Date(Date.parse(`${today}T00:00:00Z`) + (days - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 function dateLabel(expiresAtMs) {
   // A theme ends at midnight, so the moment before is still on its last day.
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" }).format(expiresAtMs - 1);
@@ -295,7 +302,7 @@ function themesOf(theme, today) {
 <h3>${option.name}</h3>
 <span class="dots"><i style="background:${option.primary}"></i><i style="background:${option.secondary}"></i><i style="background:${option.tertiary}"></i></span>
 <input type="hidden" name="id" value="${option.id}">
-<label>Last day<input type="date" name="lastDay" value="${nextDate(option.lastDay, today)}" min="${today}" required></label>
+<label>Last day<input type="date" name="lastDay" value="${nextDate(option.lastDay, today)}" min="${today}" max="${lastDayWithin(MAX_THEME_DAYS, today)}" required></label>
 <button>Turn on for everyone</button>
 </form>`).join("");
   const effects = EFFECTS.map(({ id, name }) => `<option value="${id}">${name}</option>`).join("");
@@ -315,7 +322,7 @@ ${color("secondary", "Second colour", "#c8102e")}
 ${color("tertiary", "Third colour", "#2e8b57")}
 </div>
 <label>Effect<select name="effect">${effects}</select></label>
-<label>Last day<input type="date" name="lastDay" min="${today}" required></label>
+<label>Last day<input type="date" name="lastDay" min="${today}" max="${lastDayWithin(MAX_THEME_DAYS, today)}" required></label>
 <button>Turn on for everyone</button>
 </form>
 </details>

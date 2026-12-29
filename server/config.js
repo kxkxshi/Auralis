@@ -220,6 +220,8 @@ module.exports = {
   MAX_MAINTENANCE_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_PICKS,
+  MAX_SONG_DAYS,
+  MAX_THEME_DAYS,
   MAX_UPDATE_NOTES_LENGTH,
   createConfig,
 };
