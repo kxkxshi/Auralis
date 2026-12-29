@@ -168,7 +168,7 @@ object KuGou {
     fun generateKeyword(title: String, artist: String) =
         Keyword(normalizeTitle(title), normalizeArtist(artist))
 
-    private fun String.normalize(): String =
+    internal fun String.normalize(): String =
         replace("&apos;", "'").lines().filter { line -> line.matches(ACCEPTED_REGEX) }
             .let { lines ->
                 // Remove useless information such as singer, writer, composer, guitar, etc.
@@ -181,20 +181,16 @@ object KuGou {
                 }
                 val filteredLines = lines.drop(headCutLine)
 
-                var tailCutLine = 0
-                for (i in min(lines.size - HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
-                    if (lines[lines.lastIndex - i].matches(BANNED_REGEX)) {
-                        tailCutLine = i + 1
-                        break
-                    }
-                }
-                val finalLines = filteredLines.dropLast(tailCutLine)
+                // Only what comes after the last sung line, because a lyric can also contain a colon.
+                val lastLyric = filteredLines.indexOfLast { !it.matches(BANNED_REGEX) && !it.matches(EMPTY_REGEX) }
+                val finalLines = filteredLines.filterIndexed { i, line -> i <= lastLyric || !line.matches(BANNED_REGEX) }
 
                 return@let finalLines.joinToString("\n")
             }
 
     @Suppress("RegExpRedundantEscape")
     private val ACCEPTED_REGEX = "\\[(\\d\\d):(\\d\\d)\\.(\\d{2,3})\\].*".toRegex()
+    private val EMPTY_REGEX = "\\[[^\\]]*\\]\\s*".toRegex()
     private val BANNED_REGEX = ".+].+[:：].+".toRegex()
 
     private const val DURATION_TOLERANCE = 8
