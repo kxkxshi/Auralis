@@ -83,3 +83,12 @@ test("other paths and methods are still not found", async () => {
   }
   assert.equal((await fetch(baseUrl, { method: "POST" })).status, 404);
 });
+
+test("a browser gets a page for an address that doesn't exist, and the app gets JSON", async () => {
+  const headers = { accept: "text/html,application/xhtml+xml" };
+  const page = await fetch(`${baseUrl}/join/short`, { headers });
+  assert.equal(page.status, 404);
+  assert.match(await page.text(), /This page doesn't exist/);
+  assert.deepEqual(await (await fetch(`${baseUrl}/join/short`)).json(), { ok: false, error: "Not found" });
+  assert.match((await fetch(`${baseUrl}/v1/nothing`, { headers })).headers.get("content-type"), /json/);
+});
