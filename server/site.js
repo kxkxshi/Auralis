@@ -21,6 +21,7 @@ const FILES = new Map([
   ["/song", song],
   ["/song/", song],
   ["/Auralis.png", logo],
+  ["/robots.txt", load("robots.txt", "text/plain; charset=utf-8", 300)],
   ["/site.css", load("site.css", "text/css; charset=utf-8", 300)],
   ...["together", "lyrics", "lyric-card", "library"].map((name) => (
     [`/shots/${name}.webp`, load(`shots/${name}.webp`, "image/webp", 86_400)]
