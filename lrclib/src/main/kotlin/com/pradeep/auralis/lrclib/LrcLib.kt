@@ -27,6 +27,8 @@ import kotlinx.serialization.json.Json
 import kotlin.math.abs
 
 object LrcLib {
+    private const val MAX_SYNCED_OPTIONS = 5
+
     private val client by lazy {
         HttpClient(CIO) {
             install(ContentNegotiation) {
@@ -62,7 +64,6 @@ object LrcLib {
             parameter("artist_name", artist)
             if (album != null) parameter("album_name", album)
         }.body<List<Track>>()
-        .filter { it.syncedLyrics != null }
 
     suspend fun getLyrics(
         title: String,
@@ -70,7 +71,7 @@ object LrcLib {
         duration: Int,
         album: String? = null,
     ) = runCatching {
-        val tracks = queryLyrics(artist, title, album)
+        val tracks = queryLyrics(artist, title, album).filter { it.syncedLyrics != null }
 
         val res = when {
             duration == -1 -> {
@@ -96,8 +97,6 @@ object LrcLib {
         callback: (String) -> Unit,
     ) {
         val tracks = queryLyrics(artist, title, album)
-        var count = 0
-        var plain = 0
 
         val sortedTracks = when {
             duration == -1 -> {
@@ -118,25 +117,17 @@ object LrcLib {
             }
         }
 
-        sortedTracks.forEach { track ->
-            currentCoroutineContext().ensureActive() // Corrected usage
-            if (count <= 4) {
-                if (track.syncedLyrics != null && duration == -1) {
-                    count++
-                    track.syncedLyrics.let(callback)
-                } else {
-                    if (track.syncedLyrics != null && abs(track.duration.toInt() - duration) <= 2) {
-                        count++
-                        track.syncedLyrics.let(callback)
-                    }
-                    if (track.plainLyrics != null && abs(track.duration.toInt() - duration) <= 2 && plain == 0) {
-                        count++
-                        plain++
-                        track.plainLyrics.let(callback)
-                    }
-                }
-            }
+        optionsOf(sortedTracks, duration).forEach { lyrics ->
+            currentCoroutineContext().ensureActive()
+            callback(lyrics)
         }
+    }
+
+    /** The lyrics to choose from: a few synced ones and the first plain ones. A [duration] of -1 is unknown. */
+    internal fun optionsOf(tracks: List<Track>, duration: Int): List<String> {
+        val matching = tracks.filter { duration == -1 || abs(it.duration.toInt() - duration) <= 2 }
+        return matching.mapNotNull { it.syncedLyrics }.take(MAX_SYNCED_OPTIONS) +
+            matching.mapNotNull { it.plainLyrics }.take(1)
     }
 
     private fun calculateStringSimilarity(str1: String, str2: String): Double {
@@ -182,7 +173,7 @@ object LrcLib {
         artist: String,
         title: String,
     ) = runCatching {
-        queryLyrics(artist = artist, title = title, album = null)
+        queryLyrics(artist = artist, title = title, album = null).filter { it.syncedLyrics != null }
     }
 
     @JvmInline
