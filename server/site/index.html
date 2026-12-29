@@ -163,7 +163,7 @@
         <p class="lead">A calm, open-source Android music player crafted for lossless local playback, synced lyrics, and listening together in real time.</p>
 
         <div class="actions">
-          <button id="download-apk-btn" class="button" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span id="download-btn-label">Checking for the app...</span></button>
+          <a id="download-apk-btn" class="button" href="https://github.com/kxkxshi/Auralis/releases/latest"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span id="download-btn-label">Download for Android</span></a>
           <button class="button" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Coming Soon for iOS</button>
         </div>
         <div role="status">
@@ -275,20 +275,10 @@
       const playToggleIcon = document.getElementById('play-toggle-icon');
       const nowPlayingCard = document.getElementById('now-playing-card');
 
-      const RELEASES_PAGE = 'https://github.com/kxkxshi/Auralis/releases';
       const LATEST_RELEASE = 'https://api.github.com/repos/kxkxshi/Auralis/releases/latest';
 
-      function enableDownload(label, url, onClick) {
-        downloadLabel.textContent = label;
-        downloadBtn.disabled = false;
-        downloadBtn.addEventListener('click', function () {
-          if (onClick) onClick();
-          location.href = url;
-        });
-      }
-
-      // The button only offers a download when the newest published release has the app in it.
-      // GitHub answers 404 while nothing is published.
+      // The button leads to the newest release on GitHub, also without this script. When that release
+      // has the app in it, the button downloads it right away. GitHub answers 404 while nothing is published.
       fetch(LATEST_RELEASE)
         .then(function (response) {
           if (response.status === 404) return { assets: [] };
@@ -299,16 +289,16 @@
           const apk = release.assets.find(function (asset) { return asset.name.endsWith('.apk'); });
           if (!apk) {
             downloadLabel.textContent = 'Android download coming soon';
+            downloadBtn.removeAttribute('href');
             return;
           }
           document.querySelector('[data-app-version]').textContent = release.tag_name + ' • ';
           document.querySelector('[data-app-size]').textContent = (apk.size / 1e6).toFixed(1) + ' MB ';
-          enableDownload('Download for Android', apk.browser_download_url, function () {
-            downloadBanner.hidden = false;
-          });
+          downloadBtn.href = apk.browser_download_url;
+          downloadBtn.addEventListener('click', function () { downloadBanner.hidden = false; });
         })
         .catch(function () {
-          enableDownload('See downloads on GitHub', RELEASES_PAGE);
+          downloadLabel.textContent = 'See downloads on GitHub';
         });
 
       playToggleBtn.addEventListener('click', function () {

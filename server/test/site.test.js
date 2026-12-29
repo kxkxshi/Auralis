@@ -24,6 +24,10 @@ test("the download page is served at the home address and the old GitHub Pages p
   }
 });
 
+test("the download button works without scripts", async () => {
+  assert.match(await (await fetch(baseUrl)).text(), /<a id="download-apk-btn" class="button" href="https:\/\/github\.com\/[^"]+\/releases\/latest">/);
+});
+
 test("links to the website have a description and a picture when they are shared", async () => {
   const html = await (await fetch(baseUrl)).text();
   for (const tag of ['name="description"', 'property="og:title"', 'property="og:description"', 'property="og:image"']) {
