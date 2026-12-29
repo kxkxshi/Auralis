@@ -16,6 +16,7 @@ const PROTOCOL_VERSION = 1;
 const MAX_CHAT_LENGTH = 300;
 const MAX_CHAT_MESSAGES = 10;
 const CHAT_WINDOW_MS = 10_000;
+const PING_MS = 60_000;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function sendJson(response, status, value) {
@@ -95,7 +96,7 @@ function safeEqual(left, right) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
+function createTogetherServer({ publicUrl, admin = createAdmin(), pingMs = PING_MS } = {}) {
   const sessions = new Map();
   const codes = new Map();
   const rateLimits = new Map();
@@ -434,7 +435,19 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     }
   }
 
+  // A phone that loses its network never says goodbye. Closing its silent connection tells the room that it left.
+  const answeredPing = new WeakSet();
+  const pingTimer = setInterval(() => {
+    for (const ws of webSockets.clients) {
+      if (answeredPing.delete(ws)) ws.ping();
+      else ws.terminate();
+    }
+  }, pingMs);
+  pingTimer.unref();
+
   webSockets.on("connection", (ws) => {
+    answeredPing.add(ws);
+    ws.on("pong", () => answeredPing.add(ws));
     const peer = { ws, session: null, role: null, participantId: null, chatLimit: { count: 0, resetAt: 0 } };
     const helloTimeout = setTimeout(() => {
       send(ws, { type: "server_error", sessionId: null, message: "Handshake timed out" });
@@ -643,6 +656,7 @@ function createTogetherServer({ publicUrl, admin = createAdmin() } = {}) {
     httpServer: server,
     async close() {
       clearInterval(expiryTimer);
+      clearInterval(pingTimer);
       for (const ws of webSockets.clients) ws.terminate();
       await new Promise((resolve) => {
         if (!server.listening) return resolve();
