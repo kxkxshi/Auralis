@@ -266,6 +266,14 @@ test("features can be turned off and on, also after a restart", async () => {
   assert.deepEqual((await readConfig(baseUrl)).disabledFeatures, ["together"]);
 });
 
+test("changes made at the same time are all kept", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const turnOff = (id) => post(baseUrl, "/admin/feature", { id, on: "0" }, { cookie });
+  assert.deepEqual(await Promise.all(["chat", "lyrics", "glass"].map(turnOff)), [303, 303, 303]);
+  assert.deepEqual((await readConfig(baseUrl)).disabledFeatures.sort(), ["chat", "glass", "lyrics"]);
+});
+
 test("changes need the password, a current sign-in and the page itself", async () => {
   const baseUrl = await startReady();
   const cookie = await cookieFor(baseUrl);
