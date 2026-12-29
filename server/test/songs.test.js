@@ -29,6 +29,8 @@ test("links to one song are recognised", () => {
     `https://www.youtube.com/watch?list=PL1&v=${ID}`,
     `youtu.be/${ID}?si=abc`,
     ` https://youtube.com/shorts/${ID} `,
+    `https://www.youtube.com/live/${ID}?feature=share`,
+    `https://www.youtube.com/embed/${ID}`,
   ]) assert.equal(songIdOf(link), ID);
   for (const link of ["", "hello", "https://music.youtube.com/playlist?list=PL1", `https://evil.example/watch?v=${ID}`, "https://youtu.be/short"]) {
     assert.equal(songIdOf(link), null);

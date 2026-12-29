@@ -10,7 +10,7 @@ function songIdOf(link) {
   if (!url) return null;
   let id = null;
   if (url.hostname === "youtu.be") id = url.pathname.slice(1);
-  else if (HOSTS.includes(url.hostname)) id = url.searchParams.get("v") ?? url.pathname.match(/^\/shorts\/([^/]+)/)?.[1];
+  else if (HOSTS.includes(url.hostname)) id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1];
   return id && SONG_ID.test(id) ? id : null;
 }
 
