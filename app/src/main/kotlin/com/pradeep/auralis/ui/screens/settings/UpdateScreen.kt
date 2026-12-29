@@ -91,6 +91,7 @@ import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.utils.GitCommit
 import com.pradeep.auralis.utils.UpdateNotificationManager
 import com.pradeep.auralis.utils.Updater
+import com.pradeep.auralis.utils.isNewerVersion
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import java.text.SimpleDateFormat
@@ -408,7 +409,7 @@ fun UpdateScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             latestVersion?.let { latest ->
-                                if (latest != BuildConfig.VERSION_NAME) {
+                                if (isNewerVersion(latest, BuildConfig.VERSION_NAME)) {
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = stringResource(R.string.latest_version_format, latest),

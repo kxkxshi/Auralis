@@ -27,6 +27,7 @@ import com.pradeep.auralis.db.entities.ArtistEntity
 import com.pradeep.auralis.db.entities.PlaylistEntity
 import com.pradeep.auralis.db.entities.PlaylistSongMap
 import com.pradeep.auralis.db.entities.SongEntity
+import com.pradeep.auralis.db.entities.songCountOf
 import com.pradeep.auralis.models.toMediaMetadata
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -367,17 +368,19 @@ class SyncUtils @Inject constructor(
                                         name = artist.title,
                                         thumbnailUrl = artist.thumbnail,
                                         channelId = artist.channelId,
+                                        bookmarkedAt = LocalDateTime.now(),
                                     )
                                 )
                             } else {
                                 val existing = dbArtist.artist
-                                if (existing.name != artist.title || existing.thumbnailUrl != artist.thumbnail || existing.channelId != artist.channelId) {
+                                if (existing.name != artist.title || existing.thumbnailUrl != artist.thumbnail || existing.channelId != artist.channelId || existing.bookmarkedAt == null) {
                                     update(
                                         existing.copy(
                                             name = artist.title,
                                             thumbnailUrl = artist.thumbnail,
                                             channelId = artist.channelId,
-                                            lastUpdateTime = java.time.LocalDateTime.now()
+                                            lastUpdateTime = LocalDateTime.now(),
+                                            bookmarkedAt = existing.bookmarkedAt ?: LocalDateTime.now(),
                                         )
                                     )
                                 }
@@ -438,7 +441,7 @@ class SyncUtils @Inject constructor(
                             thumbnailUrl = playlist.thumbnail,
                             isEditable = playlist.isEditable,
                             bookmarkedAt = LocalDateTime.now(),
-                            remoteSongCount = playlist.songCountText?.let { Regex("""\d+""").find(it)?.value?.toIntOrNull() },
+                            remoteSongCount = songCountOf(playlist.songCountText),
                             playEndpointParams = playlist.playEndpoint?.params,
                             shuffleEndpointParams = playlist.shuffleEndpoint?.params,
                             radioEndpointParams = playlist.radioEndpoint?.params

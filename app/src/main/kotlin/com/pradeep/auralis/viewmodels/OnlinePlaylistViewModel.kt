@@ -61,7 +61,7 @@ class OnlinePlaylistViewModel @Inject constructor(
     val dbPlaylist = database.playlistByBrowseId(playlistId)
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
-    private val _viewCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    private val _viewCounts = MutableStateFlow<Map<String, Long>>(emptyMap())
     val viewCounts = _viewCounts.asStateFlow()
 
     private val viewCountsMutex = Mutex()

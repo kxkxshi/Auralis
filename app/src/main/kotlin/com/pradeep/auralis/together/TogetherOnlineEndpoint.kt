@@ -38,3 +38,12 @@ object TogetherOnlineEndpoint {
         return "wss://auralis-together.onrender.com/v1/together/ws"
     }
 }
+
+/**
+ * The addresses to try for [url], best first. An encrypted address never falls back to an unencrypted one,
+ * because that would send the session's key where everyone on the network can read it.
+ */
+internal fun webSocketUrlsToTry(url: String): List<String> {
+    val trimmed = url.trim()
+    return if (trimmed.startsWith("ws://")) listOf(trimmed, "wss://" + trimmed.removePrefix("ws://")) else listOf(trimmed)
+}
