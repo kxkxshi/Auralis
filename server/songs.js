@@ -21,17 +21,17 @@ function createSongLookup({ url = LOOKUP_URL } = {}) {
     const id = songIdOf(link);
     if (!id) return null;
     const query = new URLSearchParams({ format: "json", url: `https://www.youtube.com/watch?v=${id}` });
-    let response;
+    let details = {};
     try {
-      response = await fetch(`${url}?${query}`, { signal: AbortSignal.timeout(10_000) });
+      const response = await fetch(`${url}?${query}`, { signal: AbortSignal.timeout(10_000) });
+      if (response.status === 400 || response.status === 404) return null;
+      // Some songs can't be shown on websites, which says nothing about the app. It finds the title by itself.
+      if (response.ok) details = await response.json();
     } catch (error) {
+      // No answer, or a page instead of one, for example when YouTube asks for consent.
       console.error(`Failed to look up a song: ${error.message}`);
-      return { id, title: "", artist: "" };
     }
-    if (response.status === 400 || response.status === 404) return null;
-    // Some songs can't be shown on websites, which says nothing about the app. It finds the title by itself.
-    if (!response.ok) return { id, title: "", artist: "" };
-    const { title, author_name: artist } = await response.json();
+    const { title, author_name: artist } = details;
     return { id, title: String(title ?? "").slice(0, 200), artist: String(artist ?? "").replace(/ - Topic$/, "").slice(0, 100) };
   };
 }
