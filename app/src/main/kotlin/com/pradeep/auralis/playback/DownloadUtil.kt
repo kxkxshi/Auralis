@@ -238,11 +238,13 @@ constructor(
     init {
         CoroutineScope(Dispatchers.IO).launch {
             val result = mutableMapOf<String, Download>()
-            val cursor = downloadManager.downloadIndex.getDownloads()
-            while (cursor.moveToNext()) {
-                result[cursor.download.request.id] = cursor.download
+            downloadManager.downloadIndex.getDownloads().use { cursor ->
+                while (cursor.moveToNext()) {
+                    result[cursor.download.request.id] = cursor.download
+                }
             }
-            downloads.value = result
+            // Downloads that changed while the index was read are already newer.
+            downloads.update { changed -> result + changed }
         }
     }
 
