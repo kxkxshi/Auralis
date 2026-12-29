@@ -15,12 +15,55 @@ import com.pradeep.auralis.innertube.models.AlbumItem
 import com.pradeep.auralis.innertube.models.Artist
 import com.pradeep.auralis.innertube.models.ArtistItem
 import com.pradeep.auralis.innertube.models.MusicResponsiveListItemRenderer
+import com.pradeep.auralis.innertube.models.Runs
+import com.pradeep.auralis.innertube.models.SearchSuggestions
 import com.pradeep.auralis.innertube.models.SongItem
 import com.pradeep.auralis.innertube.models.YTItem
 import com.pradeep.auralis.innertube.models.oddElements
 import com.pradeep.auralis.innertube.models.splitBySeparator
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 
 object SearchSuggestionPage {
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+        }
+
+    /**
+     * Reads every section, whatever their order, and skips a suggestion it can't read instead of
+     * losing all of them.
+     */
+    fun fromResponse(response: JsonObject): SearchSuggestions {
+        val suggestions =
+            (response["contents"] as? JsonArray)
+                .orEmpty()
+                .mapNotNull { it.child("searchSuggestionsSectionRenderer").child("contents") as? JsonArray }
+                .flatten()
+        return SearchSuggestions(
+            queries =
+                suggestions
+                    .mapNotNull { it.child("searchSuggestionRenderer") ?: it.child("historySuggestionRenderer") }
+                    .mapNotNull { suggestion ->
+                        runCatching { json.decodeFromJsonElement<Runs>(suggestion.child("suggestion")!!) }.getOrNull()
+                    }.map { text -> text.runs.orEmpty().joinToString(separator = "") { it.text } }
+                    .filter { it.isNotBlank() }
+                    .distinct(),
+            recommendedItems =
+                suggestions
+                    .mapNotNull { it.child("musicResponsiveListItemRenderer") }
+                    .mapNotNull { item ->
+                        runCatching { fromMusicResponsiveListItemRenderer(json.decodeFromJsonElement(item)) }.getOrNull()
+                    },
+        )
+    }
+
+    private fun JsonElement?.child(name: String): JsonElement? = (this as? JsonObject)?.get(name)
+
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): YTItem? {
         return when {
             renderer.isSong -> {

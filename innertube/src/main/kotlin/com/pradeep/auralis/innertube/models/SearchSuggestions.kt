@@ -13,4 +13,7 @@ package com.pradeep.auralis.innertube.models
 data class SearchSuggestions(
     val queries: List<String>,
     val recommendedItems: List<YTItem>,
-)
+) {
+    val isEmpty: Boolean
+        get() = queries.isEmpty() && recommendedItems.isEmpty()
+}
