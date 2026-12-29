@@ -32,6 +32,15 @@ class LyricsUtilsTest {
     }
 
     @Test
+    fun `a small tsu doubles the consonant after it`() {
+        assertEquals("gakkou", LyricsUtils.katakanaToRomaji("ガッコウ", "ガ"))
+        assertEquals("zutto", LyricsUtils.katakanaToRomaji("ズット", "キミ"))
+        assertEquals("matcha", LyricsUtils.katakanaToRomaji("マッチャ"))
+        assertEquals("omot", LyricsUtils.katakanaToRomaji("オモッ", "タ"))
+        assertEquals("a", LyricsUtils.katakanaToRomaji("アッ"))
+    }
+
+    @Test
     fun `a line that is sung twice has two times`() {
         val lines = LyricsUtils.parseLyrics("[00:10.00] [00:30.00]Chorus\n[00:20.00]Verse")
 

@@ -210,47 +210,6 @@ object LyricsUtils {
     }
 
     /**
-     * Converts a Katakana string to Romaji.
-     * This optimized version uses a pre-defined map and StringBuilder for better performance
-     * compared to chained regex replacements.
-     * Expected impact: Significant reduction in object creation (Regex, String) and faster execution.
-     */
-    fun katakanaToRomaji(katakana: String?): String {
-        if (katakana.isNullOrEmpty()) return ""
-
-        val romajiBuilder = StringBuilder(katakana.length) // Initial capacity
-        var i = 0
-        val n = katakana.length
-        while (i < n) {
-            var consumed = false
-            // Prioritize 2-character sequences from the map (e.g., "キャ" before "キ")
-            if (i + 1 < n) {
-                val twoCharCandidate = katakana.substring(i, i + 2)
-                val mappedTwoChar = KANA_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    romajiBuilder.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-
-            if (!consumed) {
-                // If no 2-character sequence matched, try 1-character
-                val oneCharCandidate = katakana[i].toString()
-                val mappedOneChar = KANA_ROMAJI_MAP[oneCharCandidate]
-                if (mappedOneChar != null) {
-                    romajiBuilder.append(mappedOneChar)
-                } else {
-                    // If the character is not in Katakana map, append it as is.
-                    romajiBuilder.append(oneCharCandidate)
-                }
-                i += 1
-            }
-        }
-        return romajiBuilder.toString().lowercase()
-    }
-
-    /**
      * Romanizes Japanese text using Kuromoji Tokenizer and the optimized katakanaToRomaji function.
      * Runs on Dispatchers.Default for CPU-intensive work.
      * Expected impact: Faster tokenization due to reused Tokenizer instance and faster
@@ -307,14 +266,11 @@ object LyricsUtils {
 
             // Handle sokuon (ッ) - gemination
             if (!consumed && katakana[i] == 'ッ') {
-                val nextCharToDouble = nextKatakana?.getOrNull(0)
-                if (nextCharToDouble != null) {
-                    val nextCharRomaji = KANA_ROMAJI_MAP[nextCharToDouble.toString()]?.getOrNull(0)?.toString()
-                        ?: nextCharToDouble.toString()
-                    romajiBuilder.append(nextCharRomaji.lowercase().trim())
-                }
-                // Sokuon itself doesn't have a direct romaji representation other than geminating the next consonant.
-                // We just consume 'ッ' and let the next character (if any within the current token) be processed normally.
+                // The consonant to double can be in this token, as in ガッコウ, or start the next one.
+                val following = if (i + 1 < n) katakana.substring(i + 1) else nextKatakana.orEmpty()
+                val romaji = KANA_ROMAJI_MAP[following.take(2)] ?: KANA_ROMAJI_MAP[following.take(1)]
+                val consonant = romaji?.firstOrNull()?.takeIf { it !in "aiueon" }
+                if (consonant != null) romajiBuilder.append(if (consonant == 'c') 't' else consonant)
                 i += 1 // Consume the 'ッ'
                 consumed = true
             }
