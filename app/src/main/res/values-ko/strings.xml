@@ -8,7 +8,7 @@
     <string name="playlists">재생 목록</string>
     <!-- Top bar -->
     <plurals name="n_selected">
-        <item quantity="other">%d selected</item>
+        <item quantity="other">%d개 선택됨</item>
     </plurals>
     <!-- Home -->
     <string name="history">기록</string>
@@ -146,25 +146,25 @@
     <string name="duplicates_description_multiple">%d곡이 이미 재생 목록에 있습니다</string>
     <!-- Noun -->
     <plurals name="n_song">
-        <item quantity="other">%d songs</item>
+        <item quantity="other">%d곡</item>
     </plurals>
     <plurals name="n_artist">
-        <item quantity="other">%d artists</item>
+        <item quantity="other">아티스트 %d명</item>
     </plurals>
     <plurals name="n_album">
-        <item quantity="other">%d albums</item>
+        <item quantity="other">앨범 %d개</item>
     </plurals>
     <plurals name="n_playlist">
-        <item quantity="other">%d playlists</item>
+        <item quantity="other">재생 목록 %d개</item>
     </plurals>
     <plurals name="n_week">
-        <item quantity="other">%d weeks</item>
+        <item quantity="other">%d주</item>
     </plurals>
     <plurals name="n_month">
-        <item quantity="other">%d months</item>
+        <item quantity="other">%d개월</item>
     </plurals>
     <plurals name="n_year">
-        <item quantity="other">%d years</item>
+        <item quantity="other">%d년</item>
     </plurals>
     <!-- Snackbar -->
     <string name="playlist_imported">재생 목록을 가져왔습니다</string>
@@ -176,7 +176,7 @@
     <string name="sleep_timer">슬립 타이머</string>
     <string name="end_of_song">노래 끝</string>
     <plurals name="minute">
-        <item quantity="other">%d minutes</item>
+        <item quantity="other">%d분</item>
     </plurals>
     <string name="error_no_stream">사용 가능한 스트림 없음</string>
     <string name="error_no_internet">네트워크 연결 없음</string>
