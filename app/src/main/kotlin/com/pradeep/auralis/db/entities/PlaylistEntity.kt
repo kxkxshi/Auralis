@@ -70,3 +70,7 @@ data class PlaylistEntity(
         }
     }
 }
+
+/** The number in a text such as "1,234 songs", whatever sign separates the thousands. */
+internal fun songCountOf(text: String?): Int? =
+    text?.let { Regex("""\d+(?:[.,'’\s\u00A0\u202F]\d{3})*""").find(it) }?.value?.filter { it.isDigit() }?.toIntOrNull()
