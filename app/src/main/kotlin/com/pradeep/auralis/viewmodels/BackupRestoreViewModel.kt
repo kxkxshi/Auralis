@@ -149,6 +149,18 @@ internal fun readCsvRecords(reader: Reader): Sequence<List<String>> =
         }
     }
 
+/** The title and artists of each song in an M3U playlist, whose lines look like "#EXTINF:200,Artist;Artist - Title". */
+internal fun parseM3u(lines: List<String>): List<Pair<String, List<String>>> {
+    // Some programs put an invisible mark at the start of the file.
+    if (lines.firstOrNull()?.removePrefix("\uFEFF")?.startsWith("#EXTM3U") != true) return emptyList()
+    return lines.filter { it.startsWith("#EXTINF:") }.mapNotNull { line ->
+        val name = line.substringAfter(',', "").trim()
+        val title = name.substringAfter(" - ").trim()
+        val artists = name.substringBefore(" - ", "").split(';').map { it.trim() }.filter { it.isNotEmpty() }
+        if (title.isEmpty()) null else title to artists
+    }
+}
+
 /** The version that the app gave to a SQLite database, from the header at the start of [file]. Null when it isn't one. */
 internal fun databaseVersionOf(file: InputStream): Int? {
     val header = file.readStart(64)
@@ -632,30 +644,13 @@ class BackupRestoreViewModel @Inject constructor(
 
                 runCatching {
                     context.applicationContext.contentResolver.openInputStream(uri)?.use { stream ->
-                        val lines = stream.bufferedReader().readLines()
-                        if (lines.firstOrNull()?.startsWith("#EXTM3U") == true) {
-                            lines.forEach { rawLine ->
-                                if (rawLine.startsWith("#EXTINF:")) {
-                                    val artists =
-                                        rawLine
-                                            .substringAfter("#EXTINF:")
-                                            .substringAfter(',')
-                                            .substringBefore(" - ")
-                                            .split(';')
-                                    val title =
-                                        rawLine
-                                            .substringAfter("#EXTINF:")
-                                            .substringAfter(',')
-                                            .substringAfter(" - ")
-
-                                    out.add(
-                                        Song(
-                                            song = SongEntity(id = "", title = title),
-                                            artists = artists.map { ArtistEntity("", it) },
-                                        )
-                                    )
-                                }
-                            }
+                        parseM3u(stream.bufferedReader().readLines()).forEach { (title, artists) ->
+                            out.add(
+                                Song(
+                                    song = SongEntity(id = "", title = title),
+                                    artists = artists.ifEmpty { listOf("") }.map { ArtistEntity("", it) },
+                                )
+                            )
                         }
                     }
                 }.onFailure {
