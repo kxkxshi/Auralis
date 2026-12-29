@@ -276,7 +276,11 @@ private fun SearchBarInputField(
 
         BasicTextField(
             value = query,
-            onValueChange = onQueryChange,
+            onValueChange = {
+                // A tap that the text field takes for itself doesn't open the suggestions, but typing does
+                if (!active && it.text != query.text) onActiveChange(true)
+                onQueryChange(it)
+            },
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(focusRequester)

@@ -52,9 +52,9 @@ class YouTubeAlbumRadio(
         continuation = nextResult.continuation
         if (!firstTimeLoaded) {
             firstTimeLoaded = true
-            nextResult.items.subList(albumSongCount, nextResult.items.size).withoutRemixes(seedTitle).map { it.toMediaItem() }
+            nextResult.items.subList(albumSongCount, nextResult.items.size).suggestionsFor(seedTitle).map { it.toMediaItem() }
         } else {
-            nextResult.items.withoutRemixes(seedTitle).map { it.toMediaItem() }
+            nextResult.items.suggestionsFor(seedTitle).map { it.toMediaItem() }
         }
     }
 }

@@ -25,6 +25,7 @@ class YouTubeQueue(
 ) : Queue {
     private var continuation: String? = null
     private val isSongRadio = endpoint.isSongRadio()
+    private val isRadio = endpoint.isRadio()
     private var seedTitle: String? = preloadItem?.title
     private val queuedIds = mutableSetOf<String>()
 
@@ -51,7 +52,7 @@ class YouTubeQueue(
     private suspend fun loadNext(): NextResult =
         withContext(IO) {
             val result = YouTube.next(endpoint, continuation).getOrThrow()
-            if (!isSongRadio) return@withContext result
+            if (!isSongRadio) return@withContext if (isRadio) result.withoutVideos() else result
 
             val seed =
                 seedTitle

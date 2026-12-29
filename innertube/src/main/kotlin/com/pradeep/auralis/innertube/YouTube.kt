@@ -35,12 +35,12 @@ import com.pradeep.auralis.innertube.models.YouTubeClient.Companion.WEB_REMIX
 import com.pradeep.auralis.innertube.models.YouTubeLocale
 import com.pradeep.auralis.innertube.models.getContinuation
 import com.pradeep.auralis.innertube.models.getItems
+import com.pradeep.auralis.innertube.models.isVideo
 import com.pradeep.auralis.innertube.models.oddElements
 import com.pradeep.auralis.innertube.models.response.AccountMenuResponse
 import com.pradeep.auralis.innertube.models.response.BrowseResponse
 import com.pradeep.auralis.innertube.models.response.CreatePlaylistResponse
 import com.pradeep.auralis.innertube.models.response.GetQueueResponse
-import com.pradeep.auralis.innertube.models.response.GetSearchSuggestionsResponse
 import com.pradeep.auralis.innertube.models.response.GetTranscriptResponse
 import com.pradeep.auralis.innertube.models.response.NextResponse
 import com.pradeep.auralis.innertube.models.response.PlayerResponse
@@ -72,6 +72,7 @@ import com.pradeep.auralis.innertube.utils.PoTokenGenerator
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
 
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -147,18 +148,18 @@ object YouTube {
         return "$url${separator}pot=$token"
     }
 
-    suspend fun searchSuggestions(query: String): Result<SearchSuggestions> = runCatching {
-        val response = innerTube.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>()
-        SearchSuggestions(
-            queries = response.contents?.getOrNull(0)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull { content ->
-                content.searchSuggestionRenderer?.suggestion?.runs?.joinToString(separator = "") { it.text }
-            }.orEmpty(),
-            recommendedItems = response.contents?.getOrNull(1)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull {
-                it.musicResponsiveListItemRenderer?.let { renderer ->
-                    SearchSuggestionPage.fromMusicResponsiveListItemRenderer(renderer)
-                }
-            }.orEmpty()
-        )
+    /** Asks again without the visitor id when YouTube Music has nothing to suggest with it. */
+    suspend fun searchSuggestions(query: String): Result<SearchSuggestions> {
+        suspend fun load(personalized: Boolean) = runCatching {
+            SearchSuggestionPage.fromResponse(
+                innerTube.getSearchSuggestions(WEB_REMIX, query, personalized).body<JsonObject>(),
+            )
+        }
+
+        val personal = load(personalized = true)
+        if (visitorData == null || personal.getOrNull()?.isEmpty == false) return personal
+        val general = load(personalized = false)
+        return if (general.isSuccess) general else personal
     }
 
     suspend fun searchSummary(query: String): Result<SearchSummaryPage> = runCatching {
@@ -167,6 +168,7 @@ object YouTube {
         val sections = response.contents?.tabbedSearchResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty()
 
+        var topResult: SearchSummary? = null
         var parsedSummaries = sections.mapNotNull { section ->
                 try {
                     when {
@@ -184,7 +186,7 @@ object YouTube {
                             SearchSummary(
                                 title = renderer.header?.musicCardShelfHeaderBasicRenderer?.title?.runs?.firstOrNull()?.text ?: "Top result",
                                 items = (listOfNotNull(topItem) + subItems).distinctBy { it.id }
-                            )
+                            ).also { topResult = it }
                         }
 
                         section.musicShelfRenderer != null -> {
@@ -224,16 +226,17 @@ object YouTube {
                 }
             }.filter { it.items.isNotEmpty() } + SearchSummaryPage.fromItemSections(sections)
 
-        if (parsedSummaries.size <= 1) {
-
-            val songsFallback = runCatching {
-                search(query, SearchFilter.FILTER_SONG).getOrNull()?.items ?: emptyList()
-            }.getOrDefault(emptyList())
-
-            if (songsFallback.isNotEmpty()) {
-                parsedSummaries = parsedSummaries + SearchSummary(title = "Songs", items = songsFallback.take(12))
+        // The song behind a video is often missing from an unfiltered search, so ask for songs only.
+        val isTopResultASongOrPage = topResult?.items?.firstOrNull()?.isVideo == false
+        val hasSongs = parsedSummaries.any { summary -> summary.items.any { it is SongItem && !it.isVideo } }
+        val moreSongs =
+            if (!isTopResultASongOrPage || !hasSongs) {
+                search(query, SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty().take(12)
+            } else {
+                emptyList()
             }
 
+        if (parsedSummaries.size <= 1) {
             val albumsFallback = runCatching {
                 search(query, SearchFilter.FILTER_ALBUM).getOrNull()?.items ?: emptyList()
             }.getOrDefault(emptyList())
@@ -243,7 +246,7 @@ object YouTube {
             }
         }
 
-        SearchSummaryPage(summaries = parsedSummaries)
+        SearchSummaryPage(summaries = SearchSummaryPage.songsFirst(parsedSummaries, topResult, moreSongs))
     }
 
 

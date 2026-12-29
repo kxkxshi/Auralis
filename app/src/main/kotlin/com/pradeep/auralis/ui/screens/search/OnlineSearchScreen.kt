@@ -48,7 +48,7 @@ import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.YouTubeListItem
 import com.pradeep.auralis.ui.menu.*
 import com.pradeep.auralis.viewmodels.OnlineSearchSuggestionViewModel
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
@@ -67,25 +67,35 @@ fun OnlineSearchScreen(
     val database = LocalDatabase.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val menuState = LocalMenuState.current
-    val playerConnection = LocalPlayerConnection.current ?: return
+    val playerConnection = LocalPlayerConnection.current
 
     val scope = rememberCoroutineScope()
 
     val haptic = LocalHapticFeedback.current
-    val isPlaying by playerConnection.isPlaying.collectAsState()
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+    // The suggestions don't wait for the player to connect
+    val isPlaying = playerConnection?.isPlaying?.collectAsState()?.value ?: false
+    val mediaMetadata = playerConnection?.mediaMetadata?.collectAsState()?.value
 
     val coroutineScope = rememberCoroutineScope()
     val viewState by viewModel.viewState.collectAsState()
 
     val lazyListState = rememberLazyListState()
+    val stringFailed = stringResource(R.string.suggestions_failed)
+    val stringNoResults = stringResource(R.string.no_results_found)
 
     LaunchedEffect(Unit) {
-        snapshotFlow { lazyListState.firstVisibleItemScrollOffset }
-            .drop(1)
+        snapshotFlow { lazyListState.isScrollInProgress }
+            .filter { it }
             .collect {
                 keyboardController?.hide()
             }
+    }
+
+    // Without this the list stays at the suggestion it showed first, wherever that one moved to,
+    // and the best suggestions for the new letters end up above the top of the screen.
+    DisposableEffect(viewState.query, viewState.suggestions) {
+        lazyListState.requestScrollToItem(0)
+        onDispose { }
     }
 
     LaunchedEffect(query) {
@@ -137,6 +147,20 @@ fun OnlineSearchScreen(
                 modifier = Modifier.animateItem(),
                 pureBlack = pureBlack
             )
+        }
+
+        val message =
+            viewState.failure?.let { stringFailed.format(it) }
+                ?: stringNoResults.takeIf { viewState.hasNoResults }
+        message?.let {
+            item(key = "message") {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                )
+            }
         }
 
         if (viewState.items.isNotEmpty() && viewState.history.size + viewState.suggestions.size > 0) {
@@ -225,9 +249,9 @@ fun OnlineSearchScreen(
                             when (item) {
                                 is SongItem -> {
                                     if (item.id == mediaMetadata?.id) {
-                                        playerConnection.player.togglePlayPause()
+                                        playerConnection?.player?.togglePlayPause()
                                     } else {
-                                        playerConnection.playQueue(
+                                        playerConnection?.playQueue(
                                             YouTubeQueue.radio(item.toMediaMetadata())
                                         )
                                         onDismiss()
