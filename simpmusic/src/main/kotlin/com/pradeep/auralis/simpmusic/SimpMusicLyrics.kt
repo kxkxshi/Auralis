@@ -114,11 +114,11 @@ object SimpMusicLyrics {
 
         sortedTracks.forEach { track ->
             if (count <= 4) {
-                if (track.syncedLyrics != null && abs((track.duration ?: 0) - duration) <= 5) {
+                if (track.syncedLyrics != null && track.lasts(duration)) {
                     count++
                     callback(track.syncedLyrics)
                 }
-                if (track.plainLyrics != null && abs((track.duration ?: 0) - duration) <= 5 && plain == 0) {
+                if (track.plainLyrics != null && track.lasts(duration) && plain == 0) {
                     count++
                     plain++
                     callback(track.plainLyrics)
@@ -126,4 +126,8 @@ object SimpMusicLyrics {
             }
         }
     }
+
+    /** A song's length can be unknown on either side. Then its video id is enough. */
+    private fun LyricsData.lasts(duration: Int): Boolean =
+        duration <= 0 || this.duration == null || abs(this.duration - duration) <= 5
 }
