@@ -50,7 +50,7 @@ const COMMANDS = {
   },
   ZRANGE: (key) => [...entryOf(key)].sort((a, b) => a[1] - b[1]).map(([member]) => member),
   HSET: (key, ...pairs) => {
-    for (let i = 0; i < pairs.length; i += 2) entryOf(key).set(pairs[i], pairs[i + 1]);
+    for (let i = 0; i < pairs.length; i += 2) entryOf(key).set(String(pairs[i]), pairs[i + 1]);
     return 1;
   },
   HINCRBY: (key, field, amount) => {
@@ -70,11 +70,18 @@ const COMMANDS = {
   LREM: (key, amount, value) => Number(entryOf(key).delete(value)),
 };
 
+/** Set to a function that says whether the database fails for these commands. */
+let isBroken = () => false;
+
 const database = http.createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
   if (request.url !== "/pipeline" || request.headers.authorization !== `Bearer ${TOKEN}`) {
     response.writeHead(401).end("{}");
+    return;
+  }
+  if (isBroken(JSON.parse(body))) {
+    response.writeHead(500).end("{}");
     return;
   }
   response.end(JSON.stringify(JSON.parse(body).map(([name, ...args]) => {
@@ -130,6 +137,7 @@ before(async () => {
 
 beforeEach(() => {
   values.clear();
+  isBroken = () => false;
   clock = Date.parse("2026-12-23T06:00:00Z");
 });
 
@@ -386,8 +394,18 @@ test("many check-ins are saved with few commands, and kept while the database is
   await assert.rejects(service.admin.flush());
   await new Promise((resolve) => database.listen(new URL(databaseUrl).port, "127.0.0.1", resolve));
   await service.admin.flush();
-  assert.equal(commandCount, 8);
+  assert.equal(commandCount, 9);
   assert.equal(tilesOf(await readPage(baseUrl))[1], "50");
+});
+
+test("users count for their hour when the database fails halfway through saving", async () => {
+  const baseUrl = await startReady();
+  await report(baseUrl, randomUUID());
+  isBroken = (commands) => commands.some(([, key]) => key.startsWith("hours:"));
+  await assert.rejects(servers.at(-1).admin.flush());
+  isBroken = () => false;
+  await servers.at(-1).admin.flush();
+  assert.deepEqual([...values.get("hours:2026-12-23")], [["11", 1]]);
 });
 
 test("wishes arrive while an announcement asks for them", async () => {
