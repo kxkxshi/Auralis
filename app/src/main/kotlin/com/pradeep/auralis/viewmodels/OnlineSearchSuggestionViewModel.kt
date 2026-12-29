@@ -52,6 +52,9 @@ constructor(
     private val loaded = MutableStateFlow(emptyMap<String, SearchSuggestions>())
     private val loading = mutableSetOf<String>()
 
+    /** Why the last request failed, or null if it worked. */
+    private val failure = MutableStateFlow<String?>(null)
+
     private val _viewState = MutableStateFlow(SearchSuggestionViewState())
     val viewState = _viewState.asStateFlow()
 
@@ -65,7 +68,7 @@ constructor(
                     if (query.isBlank()) {
                         database.searchHistory().map { history -> SearchSuggestionViewState(history = history) }
                     } else {
-                        combine(database.searchHistory(query), loaded) { matches, loaded ->
+                        combine(database.searchHistory(query), loaded, failure) { matches, loaded, failure ->
                             val history = matches.take(3)
                             val result = loaded.suggestionsFor(query)
                             SearchSuggestionViewState(
@@ -76,6 +79,8 @@ constructor(
                                     result.recommendedItems
                                         .filterExplicit(context.dataStore.get(HideExplicitKey, false))
                                         .filterVideo(context.dataStore.get(HideVideoKey, false)),
+                                failure = failure.takeIf { result.isEmpty },
+                                hasNoResults = history.isEmpty() && loaded[query]?.isEmpty == true,
                             )
                         }
                     }
@@ -91,8 +96,13 @@ constructor(
         viewModelScope.launch {
             YouTube
                 .searchSuggestions(query)
-                .onSuccess { result -> loaded.update { it + (query to result) } }
-                .onFailure { reportException(it) }
+                .onSuccess { result ->
+                    loaded.update { it + (query to result) }
+                    failure.value = null
+                }.onFailure {
+                    reportException(it)
+                    failure.value = it.message?.lineSequence()?.first()?.take(120) ?: it.javaClass.simpleName
+                }
             loading -= query
         }
     }
@@ -122,4 +132,6 @@ data class SearchSuggestionViewState(
     val history: List<SearchHistory> = emptyList(),
     val suggestions: List<String> = emptyList(),
     val items: List<YTItem> = emptyList(),
+    val failure: String? = null,
+    val hasNoResults: Boolean = false,
 )
