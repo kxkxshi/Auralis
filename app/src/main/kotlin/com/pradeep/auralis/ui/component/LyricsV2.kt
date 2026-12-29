@@ -90,6 +90,7 @@ import com.pradeep.auralis.lyrics.LyricsUtils.findCurrentLineIndex
 import com.pradeep.auralis.lyrics.LyricsUtils.isChinese
 import com.pradeep.auralis.lyrics.LyricsUtils.isJapanese
 import com.pradeep.auralis.lyrics.LyricsUtils.isKorean
+import com.pradeep.auralis.lyrics.LyricsUtils.isLrc
 import com.pradeep.auralis.lyrics.LyricsUtils.isTtml
 import com.pradeep.auralis.lyrics.LyricsUtils.parseLyrics
 import com.pradeep.auralis.lyrics.LyricsUtils.parseTtml
@@ -171,14 +172,14 @@ fun LyricsV2(
     val lyrics = currentLyrics?.lyrics
 
     // ── Parse lyrics into entries ──
-    val isSynced = remember(lyrics) { lyrics != null && (lyrics!!.startsWith("[") || isTtml(lyrics!!)) }
+    val isSynced = remember(lyrics) { lyrics != null && (isLrc(lyrics!!) || isTtml(lyrics!!)) }
     val isTtmlFormat = remember(lyrics) { lyrics != null && isTtml(lyrics!!) }
 
     val lyricsEntries: List<LyricsEntry> = remember(lyrics) {
         if (lyrics == null || lyrics == LYRICS_NOT_FOUND) return@remember emptyList()
         val parsed = when {
             isTtml(lyrics!!) -> parseTtml(lyrics!!)
-            lyrics!!.startsWith("[") -> parseLyrics(lyrics!!)
+            isLrc(lyrics!!) -> parseLyrics(lyrics!!)
             else -> lyrics!!.lines()
                 .filter { it.isNotBlank() }
                 .mapIndexed { index, line ->

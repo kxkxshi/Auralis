@@ -69,6 +69,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.R
 import com.pradeep.auralis.db.entities.LyricsEntity
+import com.pradeep.auralis.lyrics.LyricsUtils.isLrc
 import com.pradeep.auralis.lyrics.LyricsUtils.isTtml
 import com.pradeep.auralis.lyrics.LyricsUtils.parseLyrics
 import com.pradeep.auralis.lyrics.LyricsUtils.parseTtml
@@ -256,7 +257,7 @@ fun LyricsMenu(
                             val raw = result.lyrics.trim()
                             when {
                                 isTtml(raw) -> parseTtml(raw).joinToString("\n") { it.text }.trim()
-                                raw.startsWith("[") -> parseLyrics(raw).joinToString("\n") { it.text }.trim()
+                                isLrc(raw) -> parseLyrics(raw).joinToString("\n") { it.text }.trim()
                                 else -> raw
                             }
                         }
@@ -278,7 +279,7 @@ fun LyricsMenu(
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1,
                             )
-                            if (result.lyrics.startsWith("[") || isTtml(result.lyrics)) {
+                            if (isLrc(result.lyrics) || isTtml(result.lyrics)) {
                                 Icon(
                                     painter = painterResource(R.drawable.sync),
                                     contentDescription = null,

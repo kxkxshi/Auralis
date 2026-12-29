@@ -147,6 +147,10 @@ object LyricsUtils {
         }.sorted()
     }
 
+    /** Whether [lyrics] have a time for at least one line. Plain lyrics can also start with "[", for example "[Verse 1]". */
+    fun isLrc(lyrics: String): Boolean =
+        lyrics.lineSequence().any { LINE_REGEX.matches(it.trim()) }
+
     fun parseLyrics(lyrics: String): List<LyricsEntry> {
         val lines = lyrics.lines()
         val result = mutableListOf<LyricsEntry>()
