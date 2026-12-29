@@ -75,6 +75,7 @@ import com.pradeep.auralis.constants.ListThumbnailSize
 import com.pradeep.auralis.constants.ThumbnailCornerRadius
 import com.pradeep.auralis.db.entities.PlaylistEntity
 import com.pradeep.auralis.db.entities.PlaylistSongMap
+import com.pradeep.auralis.db.entities.songCountOf
 import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.models.toMediaMetadata
@@ -159,9 +160,7 @@ fun YouTubePlaylistMenu(
                                     browseId = playlist.id,
                                     thumbnailUrl = playlist.thumbnail,
                                     isEditable = false,
-                                    remoteSongCount = playlist.songCountText?.let {
-                                        Regex("""\d+""").find(it)?.value?.toIntOrNull()
-                                    },
+                                    remoteSongCount = songCountOf(playlist.songCountText),
                                     playEndpointParams = playlist.playEndpoint?.params,
                                     shuffleEndpointParams = playlist.shuffleEndpoint?.params,
                                     radioEndpointParams = playlist.radioEndpoint?.params
@@ -544,9 +543,7 @@ fun YouTubePlaylistMenu(
                                                 thumbnailUrl = playlist.thumbnail,
                                                 isEditable = false,
                                                 isAutoSync = newValue,
-                                                remoteSongCount = playlist.songCountText?.let {
-                                                    Regex("""\d+""").find(it)?.value?.toIntOrNull()
-                                                },
+                                                remoteSongCount = songCountOf(playlist.songCountText),
                                                 playEndpointParams = playlist.playEndpoint?.params,
                                                 shuffleEndpointParams = playlist.shuffleEndpoint?.params,
                                                 radioEndpointParams = playlist.radioEndpoint?.params
