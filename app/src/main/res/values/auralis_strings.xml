@@ -331,4 +331,5 @@
     <string name="show_online_artist">Show online songs</string>
     <string name="show_library_artist">Show songs in library</string>
     <string name="color_option">Color %1$d</string>
+    <string name="restore_backup_too_new">This backup is from a newer version of Auralis. Update the app, then restore it.</string>
 </resources>
