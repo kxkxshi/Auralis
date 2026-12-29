@@ -99,8 +99,7 @@ class TogetherOnlineHost(
         guests.clear()
         lastParticipants = emptyList()
 
-        val trimmed = wsUrl.trim()
-        val urls = listOfNotNull(trimmed, alternateWebSocketSchemeOrNull(trimmed)).distinct()
+        val urls = webSocketUrlsToTry(wsUrl)
 
         val token = normalizedBearerToken
 
@@ -133,15 +132,6 @@ class TogetherOnlineHost(
         }
 
         onEvent?.invoke(TogetherServerEvent.Error(connectionFailureMessage(lastError), lastError))
-    }
-
-    private fun alternateWebSocketSchemeOrNull(url: String): String? {
-        val trimmed = url.trim()
-        return when {
-            trimmed.startsWith("ws://") -> "wss://${trimmed.removePrefix("ws://")}"
-            trimmed.startsWith("wss://") -> "ws://${trimmed.removePrefix("wss://")}"
-            else -> null
-        }
     }
 
     private fun connectionFailureMessage(t: Throwable?): String {
