@@ -335,6 +335,8 @@ class App : Application(), SingletonImageLoader.Factory {
                 context.dataStore.edit { settings ->
                     settings.remove(InnerTubeCookieKey)
                     settings.remove(PoTokenKey)
+                    settings.remove(PoTokenGvsKey)
+                    settings.remove(PoTokenPlayerKey)
                     settings.remove(VisitorDataKey)
                     settings.remove(DataSyncIdKey)
                     settings.remove(AccountNameKey)
