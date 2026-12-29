@@ -204,7 +204,7 @@ class BackupRestoreViewModel @Inject constructor(
                     }
                 }
 
-                context.applicationContext.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                context.applicationContext.contentResolver.openOutputStream(uri, "wt")?.use { outputStream ->
                     outputStream.buffered().zipOutputStream().use { zipStream ->
                         emit(context.getString(R.string.backup_step_export_settings), indeterminate = true)
                         zipStream.putNextEntry(ZipEntry(SETTINGS_XML_FILENAME))

@@ -181,7 +181,7 @@ fun ThemeCreatorScreen(
                 val ok =
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { out ->
+                            context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
                                 out.write(payload.toByteArray(Charsets.UTF_8))
                                 out.flush()
                             } ?: error("No output stream")
