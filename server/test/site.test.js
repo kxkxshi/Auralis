@@ -24,6 +24,13 @@ test("the download page is served at the home address and the old GitHub Pages p
   }
 });
 
+test("links to the website have a description and a picture when they are shared", async () => {
+  const html = await (await fetch(baseUrl)).text();
+  for (const tag of ['name="description"', 'property="og:title"', 'property="og:description"', 'property="og:image"']) {
+    assert.match(html, new RegExp(`<meta ${tag} content="[^"]+">`));
+  }
+});
+
 test("the page that opens a song is served at both paths", async () => {
   for (const path of ["/song/?v=dQw4w9WgXcQ", "/Auralis-Play/song/?v=dQw4w9WgXcQ"]) {
     const response = await fetch(baseUrl + path);
