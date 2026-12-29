@@ -20,7 +20,8 @@ class ScrobbleManager(
     private val scope: CoroutineScope,
     var minSongDuration: Int = 30,
     var scrobbleDelayPercent: Float = 0.5f,
-    var scrobbleDelaySeconds: Int = 180
+    var scrobbleDelaySeconds: Int = 180,
+    private val onScrobble: suspend (MediaMetadata, startedAt: Long) -> Result<Unit> = ::scrobbleToLastFM,
 ) {
     private var scrobbleJob: Job? = null
     private var scrobbleRemainingMillis: Long = 0L
@@ -62,7 +63,10 @@ class ScrobbleManager(
 
     private fun startScrobbleTimer(metadata: MediaMetadata, duration: Long? = null) {
         scrobbleJob?.cancel()
-        val duration = duration?.toInt()?.div(1000) ?: metadata.duration
+        scrobbleRemainingMillis = 0L
+        scrobbleTimerStartedAt = 0L
+        // The player doesn't know the length of a song that is still loading.
+        val duration = duration?.takeIf { it > 0 }?.toInt()?.div(1000) ?: metadata.duration
 
         if (duration <= minSongDuration) return
 
@@ -73,12 +77,7 @@ class ScrobbleManager(
             scrobbleSong(metadata)
             return
         }
-        scrobbleTimerStartedAt = System.currentTimeMillis()
-        scrobbleJob = scope.launch {
-            delay(scrobbleRemainingMillis)
-            scrobbleSong(metadata)
-            scrobbleJob = null
-        }
+        runScrobbleTimer(metadata)
     }
 
     private fun pauseScrobbleTimer() {
@@ -91,32 +90,33 @@ class ScrobbleManager(
         }
     }
 
-    private fun resumeScrobbleTimer(metadata: MediaMetadata) {
-        if (scrobbleRemainingMillis <= 0) return
-        scrobbleJob?.cancel()
+    private fun runScrobbleTimer(metadata: MediaMetadata) {
         scrobbleTimerStartedAt = System.currentTimeMillis()
         scrobbleJob = scope.launch {
             delay(scrobbleRemainingMillis)
+            // Nothing is left to wait for, so that pausing and playing doesn't scrobble the song again.
+            scrobbleRemainingMillis = 0L
+            scrobbleTimerStartedAt = 0L
             scrobbleSong(metadata)
-            scrobbleJob = null
         }
+    }
+
+    private fun resumeScrobbleTimer(metadata: MediaMetadata) {
+        val isRunning = scrobbleTimerStartedAt != 0L
+        if (isRunning || scrobbleRemainingMillis <= 0) return
+        runScrobbleTimer(metadata)
     }
 
     private fun stopScrobbleTimer() {
         scrobbleJob?.cancel()
         scrobbleJob = null
         scrobbleRemainingMillis = 0
+        scrobbleTimerStartedAt = 0L
     }
 
     private fun scrobbleSong(metadata: MediaMetadata) {
         scope.launch {
-            LastFM.scrobble(
-                artist = metadata.artists.joinToString(", ") { artist -> artist.name },
-                track = metadata.title,
-                duration = metadata.duration.takeIf { it > 0 },
-                timestamp = songStartedAt,
-                album = metadata.album?.title,
-            ).onSuccess {
+            onScrobble(metadata, songStartedAt).onSuccess {
                 Timber.tag("ScrobbleManager").d("Scrobbled: ${metadata.title}")
             }.onFailure { e ->
                 Timber.tag("ScrobbleManager").e(e, "Failed to scrobble: ${metadata.title}")
@@ -152,3 +152,12 @@ class ScrobbleManager(
         }
     }
 }
+
+private suspend fun scrobbleToLastFM(metadata: MediaMetadata, startedAt: Long): Result<Unit> =
+    LastFM.scrobble(
+        artist = metadata.artists.joinToString(", ") { artist -> artist.name },
+        track = metadata.title,
+        duration = metadata.duration.takeIf { it > 0 },
+        timestamp = startedAt,
+        album = metadata.album?.title,
+    )
