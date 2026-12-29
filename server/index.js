@@ -211,7 +211,8 @@ function createTogetherServer({ publicUrl, admin = createAdmin(), pingMs = PING_
       sendJson(response, 400, { ok: false, error: "Invalid request URL" });
       return;
     }
-    if (request.method === "GET" && path === "/health") {
+    // Uptime monitors ask with HEAD.
+    if ((request.method === "GET" || request.method === "HEAD") && path === "/health") {
       sendJson(response, 200, { ok: true });
       return;
     }

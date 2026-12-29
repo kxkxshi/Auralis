@@ -90,6 +90,10 @@ test("invalid request URLs are rejected without crashing", async () => {
   await assertHealthy();
 });
 
+test("the health check answers HEAD requests of uptime monitors", async () => {
+  assert.equal((await fetch(`${baseUrl}/health`, { method: "HEAD" })).status, 200);
+});
+
 test("a Host header that isn't a host name doesn't end the server", async () => {
   const response = await sendRaw("GET / HTTP/1.1\r\nHost: not a host\r\nConnection: close\r\n\r\n");
   assert.match(response, /^HTTP\/1\.1 200 /);
