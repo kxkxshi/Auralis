@@ -326,6 +326,20 @@ test("a theme dresses phones up until the end of its last day in India", async (
   assert.equal((await readConfig(baseUrl)).theme, null);
 });
 
+test("the date fields end at the last day that the server accepts", async () => {
+  const baseUrl = await startReady();
+  const cookie = await cookieFor(baseUrl);
+  const html = await readPage(baseUrl);
+  const setTheme = (lastDay) => post(baseUrl, "/admin/theme", { id: "christmas", lastDay }, { cookie });
+  assert.ok(html.includes('min="2026-12-23" max="2027-02-20"'));
+  assert.equal(await setTheme("2027-02-20"), 303);
+  assert.equal(await setTheme("2027-02-21"), 400);
+  const setSong = (lastDay) => post(baseUrl, "/admin/song", { link: "first", lastDay }, { cookie });
+  assert.ok(html.includes('min="2026-12-23" max="2027-01-21"'));
+  assert.equal(await setSong("2027-01-21"), 303);
+  assert.equal(await setSong("2027-01-23"), 400);
+});
+
 test("a new theme can be made from the page, and turned off", async () => {
   const baseUrl = await startReady();
   const cookie = await cookieFor(baseUrl);
