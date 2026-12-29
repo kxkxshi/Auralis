@@ -41,6 +41,15 @@ class LyricsUtilsTest {
     }
 
     @Test
+    fun `words from other languages are romanized completely`() {
+        assertEquals("fantaji", LyricsUtils.katakanaToRomaji("ファンタジー"))
+        assertEquals("pati", LyricsUtils.katakanaToRomaji("パーティー"))
+        assertEquals("vaiorin", LyricsUtils.katakanaToRomaji("ヴァイオリン"))
+        assertEquals("shefu", LyricsUtils.katakanaToRomaji("シェフ"))
+        assertEquals("nee", LyricsUtils.katakanaToRomaji("ネェ"))
+    }
+
+    @Test
     fun `a line that is sung twice has two times`() {
         val lines = LyricsUtils.parseLyrics("[00:10.00] [00:30.00]Chorus\n[00:20.00]Verse")
 

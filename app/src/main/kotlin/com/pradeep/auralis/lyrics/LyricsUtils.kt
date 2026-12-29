@@ -36,6 +36,19 @@ object LyricsUtils {
         "ビャ" to "bya", "ビュ" to "byu", "ビョ" to "byo",
         "ピャ" to "pya", "ピュ" to "pyu", "ピョ" to "pyo",
 
+        // Sounds from other languages
+        "シェ" to "she", "ジェ" to "je", "チェ" to "che", "イェ" to "ye",
+        "ティ" to "ti", "ディ" to "di", "テュ" to "tyu", "デュ" to "dyu", "トゥ" to "tu", "ドゥ" to "du",
+        "ファ" to "fa", "フィ" to "fi", "フェ" to "fe", "フォ" to "fo", "フュ" to "fyu",
+        "ウィ" to "wi", "ウェ" to "we", "ウォ" to "wo",
+        "ヴァ" to "va", "ヴィ" to "vi", "ヴェ" to "ve", "ヴォ" to "vo", "ヴ" to "vu",
+        "ツァ" to "tsa", "ツィ" to "tsi", "ツェ" to "tse", "ツォ" to "tso",
+        "クァ" to "kwa", "クィ" to "kwi", "クェ" to "kwe", "クォ" to "kwo", "グァ" to "gwa",
+
+        // Small characters on their own, such as a drawn-out vowel
+        "ァ" to "a", "ィ" to "i", "ゥ" to "u", "ェ" to "e", "ォ" to "o",
+        "ャ" to "ya", "ュ" to "yu", "ョ" to "yo", "ヮ" to "wa",
+
         // Basic Katakana Characters
         "ア" to "a", "イ" to "i", "ウ" to "u", "エ" to "e", "オ" to "o",
         "カ" to "ka", "キ" to "ki", "ク" to "ku", "ケ" to "ke", "コ" to "ko",
