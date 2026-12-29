@@ -868,7 +868,7 @@ fun OnlinePlaylistScreen(
                             item = song.item.second,
                             viewCountText =
                                 viewCounts[song.item.second.id]?.let { count ->
-                                    formatCompactCount(count.toLong())
+                                    formatCompactCount(count)
                                 },
                             isActive = mediaMetadata?.id == song.item.second.id,
                             isPlaying = isPlaying,
