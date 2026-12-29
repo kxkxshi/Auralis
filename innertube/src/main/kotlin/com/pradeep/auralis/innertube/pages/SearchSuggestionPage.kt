@@ -28,6 +28,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
 object SearchSuggestionPage {
+    private val SUGGESTION_KINDS =
+        listOf("searchSuggestionRenderer", "historySuggestionRenderer", "musicResponsiveListItemRenderer")
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -35,15 +38,12 @@ object SearchSuggestionPage {
         }
 
     /**
-     * Reads every section, whatever their order, and skips a suggestion it can't read instead of
-     * losing all of them.
+     * YouTube Music sends the same suggestions in different layouts, even for the same letters: in
+     * sections of their own, or all in one shelf. So this looks for them wherever they are, and skips
+     * one it can't read instead of losing all of them.
      */
     fun fromResponse(response: JsonObject): SearchSuggestions {
-        val suggestions =
-            (response["contents"] as? JsonArray)
-                .orEmpty()
-                .mapNotNull { it.child("searchSuggestionsSectionRenderer").child("contents") as? JsonArray }
-                .flatten()
+        val suggestions = response["contents"]?.let(::findSuggestions).orEmpty()
         return SearchSuggestions(
             queries =
                 suggestions
@@ -61,6 +61,14 @@ object SearchSuggestionPage {
                     },
         )
     }
+
+    private fun findSuggestions(element: JsonElement): List<JsonObject> =
+        when (element) {
+            is JsonArray -> element.flatMap(::findSuggestions)
+            is JsonObject ->
+                if (SUGGESTION_KINDS.any { it in element }) listOf(element) else element.values.flatMap(::findSuggestions)
+            else -> emptyList()
+        }
 
     private fun JsonElement?.child(name: String): JsonElement? = (this as? JsonObject)?.get(name)
 

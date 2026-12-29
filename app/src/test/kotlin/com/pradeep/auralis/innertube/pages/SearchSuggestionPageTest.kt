@@ -45,6 +45,18 @@ class SearchSuggestionPageTest {
     }
 
     @Test
+    fun suggestionsInOneShelf_areRead() {
+        // The layout YouTube Music sometimes sends, seen for "kall" in December 2026
+        val shelf = listOf(suggestion("kallo"), suggestion("kalli"), song("Kallo")).joinToString(",")
+        val answer = """{"contents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[$shelf]}}]}}}"""
+
+        val result = SearchSuggestionPage.fromResponse(Json.parseToJsonElement(answer).jsonObject)
+
+        assertEquals(listOf("kallo", "kalli"), result.queries)
+        assertEquals(listOf("Kallo"), result.recommendedItems.map { it.title })
+    }
+
+    @Test
     fun answerWithoutSuggestions_isEmpty() {
         assertTrue(read().isEmpty)
         assertTrue(SearchSuggestionPage.fromResponse(Json.parseToJsonElement("{}").jsonObject).isEmpty)
