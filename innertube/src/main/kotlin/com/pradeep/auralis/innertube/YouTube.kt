@@ -41,7 +41,6 @@ import com.pradeep.auralis.innertube.models.response.AccountMenuResponse
 import com.pradeep.auralis.innertube.models.response.BrowseResponse
 import com.pradeep.auralis.innertube.models.response.CreatePlaylistResponse
 import com.pradeep.auralis.innertube.models.response.GetQueueResponse
-import com.pradeep.auralis.innertube.models.response.GetSearchSuggestionsResponse
 import com.pradeep.auralis.innertube.models.response.GetTranscriptResponse
 import com.pradeep.auralis.innertube.models.response.NextResponse
 import com.pradeep.auralis.innertube.models.response.PlayerResponse
@@ -73,6 +72,7 @@ import com.pradeep.auralis.innertube.utils.PoTokenGenerator
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
 
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -148,18 +148,18 @@ object YouTube {
         return "$url${separator}pot=$token"
     }
 
-    suspend fun searchSuggestions(query: String): Result<SearchSuggestions> = runCatching {
-        val response = innerTube.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>()
-        SearchSuggestions(
-            queries = response.contents?.getOrNull(0)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull { content ->
-                content.searchSuggestionRenderer?.suggestion?.runs?.joinToString(separator = "") { it.text }
-            }.orEmpty(),
-            recommendedItems = response.contents?.getOrNull(1)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull {
-                it.musicResponsiveListItemRenderer?.let { renderer ->
-                    SearchSuggestionPage.fromMusicResponsiveListItemRenderer(renderer)
-                }
-            }.orEmpty()
-        )
+    /** Asks again without the visitor id when YouTube Music has nothing to suggest with it. */
+    suspend fun searchSuggestions(query: String): Result<SearchSuggestions> {
+        suspend fun load(personalized: Boolean) = runCatching {
+            SearchSuggestionPage.fromResponse(
+                innerTube.getSearchSuggestions(WEB_REMIX, query, personalized).body<JsonObject>(),
+            )
+        }
+
+        val personal = load(personalized = true)
+        if (visitorData == null || personal.getOrNull()?.isEmpty == false) return personal
+        val general = load(personalized = false)
+        return if (general.isSuccess) general else personal
     }
 
     suspend fun searchSummary(query: String): Result<SearchSummaryPage> = runCatching {

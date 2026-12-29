@@ -296,12 +296,14 @@ class InnerTube {
     suspend fun getSearchSuggestions(
         client: YouTubeClient,
         input: String,
+        personalized: Boolean = true,
     ) = withRetry {
         httpClient.post("music/get_search_suggestions") {
             ytClient(client)
+            if (!personalized) headers.remove("X-Goog-Visitor-Id")
             setBody(
                 GetSearchSuggestionsBody(
-                    context = client.toContext(locale, visitorData, null),
+                    context = client.toContext(locale, visitorData.takeIf { personalized }, null),
                     input = input
                 )
             )
