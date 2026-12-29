@@ -38,7 +38,7 @@
     .brand img { width: 42px; height: 42px; border-radius: 50%; }
     .top nav { display: flex; align-items: center; gap: 24px; font-size: 14px; }
     .top nav a:hover { color: #FFDEA5; }
-    .license { display: none; color: var(--soft); }
+    .top .license { display: none; color: var(--soft); }
 
     .hero { display: grid; gap: 48px; padding-block: 48px 40px; }
     .hero > * { min-width: 0; }
@@ -97,12 +97,13 @@
     .feature img[src*="lyric-card"] { object-position: 50% 48%; }
 
     footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 22px 32px !important; color: var(--soft); font-size: 13px; }
+    footer a { color: inherit; }
 
     @media (max-width: 480px) {
       .actions .button { width: 100%; }
     }
     @media (min-width: 620px) {
-      .license { display: block; }
+      .top .license { display: block; }
       .art { aspect-ratio: 1.8; }
       .feature { grid-template-columns: 1fr 200px; min-height: 310px; }
       .feature > div { padding-bottom: 24px; }
@@ -150,7 +151,7 @@
   <header class="glass top">
     <a class="brand" href="/"><img src="/Auralis.png" width="42" height="42" alt="">Auralis</a>
     <nav>
-      <span class="license">GPL-3.0 • Open Source</span>
+      <a class="license" href="https://github.com/kxkxshi/Auralis">GPL-3.0 • Open Source</a>
       <a href="#features">Features</a>
     </nav>
   </header>
@@ -263,7 +264,7 @@
 
   <footer class="wrap">
     <span>Crafted by Pradeep</span>
-    <span>Auralis • GNU GPL v3.0</span>
+    <span>Auralis • <a href="https://github.com/kxkxshi/Auralis">Source code</a> under the GNU GPL v3.0</span>
   </footer>
 
   <script>
