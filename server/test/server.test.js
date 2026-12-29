@@ -387,3 +387,30 @@ test("chat is limited, and closed to people who wait to be let in or were remove
   assert.equal(host.chats().filter((message) => message.text === "Hey").length, 0);
   host.ws.close();
 });
+
+test("a room ends when its host's connection goes silent", async () => {
+  const quickService = createTogetherServer({ pingMs: 50 });
+  await new Promise((resolve) => quickService.httpServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const url = `http://127.0.0.1:${quickService.httpServer.address().port}`;
+    const created = await (await fetch(`${url}/v1/together/sessions`, {
+      method: "POST",
+      body: JSON.stringify({ hostDisplayName: "Host" }),
+    })).json();
+    const hello = { type: "client_hello", protocolVersion: 1, sessionId: created.sessionId };
+
+    const host = new WebSocket(created.wsUrl, { autoPong: false });
+    host.on("error", () => {});
+    await new Promise((resolve) => host.once("open", resolve));
+    const hostWelcome = waitForMessage(host, "server_welcome");
+    host.send(JSON.stringify({ ...hello, sessionKey: created.hostKey }));
+    await hostWelcome;
+
+    const guest = await openSocket(created.wsUrl);
+    const offline = waitForMessage(guest, "server_error");
+    guest.send(JSON.stringify({ ...hello, sessionKey: created.guestKey }));
+    assert.equal((await offline).code, "HOST_OFFLINE");
+  } finally {
+    await quickService.close();
+  }
+});
