@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,7 +58,7 @@ class LyricsPreloadManager @Inject constructor(
         preloadJob?.cancel()
         
         // Check if pre-load is enabled
-        scope.launch {
+        preloadJob = scope.launch {
             try {
                 val preferences = context.dataStore.data.first()
                 val isEnabled = preferences[PreloadQueueLyricsEnabledKey] ?: true
@@ -92,6 +93,8 @@ class LyricsPreloadManager @Inject constructor(
                 Log.d(TAG, "Starting pre-load for ${nextSongs.size} songs")
                 preloadLyrics(nextSongs)
                 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 reportException(e)
             }
@@ -117,42 +120,28 @@ class LyricsPreloadManager @Inject constructor(
     }
 
     /**
-     * Pre-load lyrics for the given songs.
-     * Uses parallel fetching with limited concurrency.
+     * Pre-load lyrics for the given songs, one after the other.
      */
-    private fun preloadLyrics(songs: List<MediaMetadata>) {
-        preloadJob = scope.launch {
-            try {
-                // Process songs with limited concurrency
-                songs.forEach { song ->
-                    // Check if lyrics already exist in database
-                    val existingLyrics = database.lyrics(song.id).first()
-                    if (existingLyrics != null && existingLyrics.lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
-                        Log.d(TAG, "Lyrics already cached for: ${song.title}")
-                        return@forEach
-                    }
-                    
-                    // Fetch lyrics for this song
-                    try {
-                        val lyrics = fetchLyricsForSong(song)
-                        if (lyrics != null && lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
-                            // Save to database using query block
-                            database.query {
-                                upsert(
-                                    LyricsEntity(
-                                        id = song.id,
-                                        lyrics = lyrics
-                                    )
-                                )
-                            }
-                            Log.d(TAG, "Pre-loaded lyrics for: ${song.title}")
-                        }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to pre-load lyrics for ${song.title}: ${e.message}")
-                    }
+    private suspend fun preloadLyrics(songs: List<MediaMetadata>) {
+        songs.forEach { song ->
+            // Check if lyrics already exist in database
+            val existingLyrics = database.lyrics(song.id).first()
+            if (existingLyrics != null && existingLyrics.lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
+                Log.d(TAG, "Lyrics already cached for: ${song.title}")
+                return@forEach
+            }
+
+            val lyrics = fetchLyricsForSong(song)
+            if (lyrics != null && lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
+                database.query {
+                    upsert(
+                        LyricsEntity(
+                            id = song.id,
+                            lyrics = lyrics
+                        )
+                    )
                 }
-            } catch (e: Exception) {
-                reportException(e)
+                Log.d(TAG, "Pre-loaded lyrics for: ${song.title}")
             }
         }
     }
@@ -166,6 +155,8 @@ class LyricsPreloadManager @Inject constructor(
         
         return try {
             lyricsHelper.getLyrics(song, preferredProviderOnly = true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Error fetching lyrics for ${song.title}: ${e.message}")
             null

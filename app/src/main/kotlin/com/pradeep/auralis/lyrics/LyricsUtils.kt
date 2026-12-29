@@ -18,8 +18,8 @@ import com.pradeep.auralis.betterlyrics.TTMLParser
 
 @Suppress("RegExpRedundantEscape")
 object LyricsUtils {
-    val LINE_REGEX = "((\\[\\d\\d:\\d\\d\\.\\d{2,3}\\] ?)+)(.+)".toRegex()
-    val TIME_REGEX = "\\[(\\d\\d):(\\d\\d)\\.(\\d{2,3})\\]".toRegex()
+    val LINE_REGEX = "((\\[\\d{1,3}:\\d\\d(?:[.:]\\d{1,3})?\\] ?)+)(.+)".toRegex()
+    val TIME_REGEX = "\\[(\\d{1,3}):(\\d\\d)(?:[.:](\\d{1,3}))?\\]".toRegex()
 
     private val KANA_ROMAJI_MAP: Map<String, String> = mapOf(
         // Digraphs (Yōon - combinations like kya, sho)
@@ -35,6 +35,19 @@ object LyricsUtils {
         "ヂャ" to "ja", "ヂュ" to "ju", "ヂョ" to "jo", // ヂ variants, also commonly 'ja', 'ju', 'jo'
         "ビャ" to "bya", "ビュ" to "byu", "ビョ" to "byo",
         "ピャ" to "pya", "ピュ" to "pyu", "ピョ" to "pyo",
+
+        // Sounds from other languages
+        "シェ" to "she", "ジェ" to "je", "チェ" to "che", "イェ" to "ye",
+        "ティ" to "ti", "ディ" to "di", "テュ" to "tyu", "デュ" to "dyu", "トゥ" to "tu", "ドゥ" to "du",
+        "ファ" to "fa", "フィ" to "fi", "フェ" to "fe", "フォ" to "fo", "フュ" to "fyu",
+        "ウィ" to "wi", "ウェ" to "we", "ウォ" to "wo",
+        "ヴァ" to "va", "ヴィ" to "vi", "ヴェ" to "ve", "ヴォ" to "vo", "ヴ" to "vu",
+        "ツァ" to "tsa", "ツィ" to "tsi", "ツェ" to "tse", "ツォ" to "tso",
+        "クァ" to "kwa", "クィ" to "kwi", "クェ" to "kwe", "クォ" to "kwo", "グァ" to "gwa",
+
+        // Small characters on their own, such as a drawn-out vowel
+        "ァ" to "a", "ィ" to "i", "ゥ" to "u", "ェ" to "e", "ォ" to "o",
+        "ャ" to "ya", "ュ" to "yu", "ョ" to "yo", "ヮ" to "wa",
 
         // Basic Katakana Characters
         "ア" to "a", "イ" to "i", "ウ" to "u", "エ" to "e", "オ" to "o",
@@ -147,6 +160,10 @@ object LyricsUtils {
         }.sorted()
     }
 
+    /** Whether [lyrics] have a time for at least one line. Plain lyrics can also start with "[", for example "[Verse 1]". */
+    fun isLrc(lyrics: String): Boolean =
+        lyrics.lineSequence().any { LINE_REGEX.matches(it.trim()) }
+
     fun parseLyrics(lyrics: String): List<LyricsEntry> {
         val lines = lyrics.lines()
         val result = mutableListOf<LyricsEntry>()
@@ -173,11 +190,8 @@ object LyricsUtils {
             .map { timeMatchResult ->
                 val min = timeMatchResult.groupValues[1].toLong()
                 val sec = timeMatchResult.groupValues[2].toLong()
-                val milString = timeMatchResult.groupValues[3]
-                var mil = milString.toLong()
-                if (milString.length == 2) {
-                    mil *= 10
-                }
+                // Tenths, hundredths or thousandths of a second. Some files leave them out.
+                val mil = timeMatchResult.groupValues[3].padEnd(3, '0').toLong()
                 val time = min * DateUtils.MINUTE_IN_MILLIS + sec * DateUtils.SECOND_IN_MILLIS + mil
                 LyricsEntry(time, text)
             }.toList()
@@ -206,47 +220,6 @@ object LyricsUtils {
         }
 
         return high.coerceIn(0, lines.lastIndex)
-    }
-
-    /**
-     * Converts a Katakana string to Romaji.
-     * This optimized version uses a pre-defined map and StringBuilder for better performance
-     * compared to chained regex replacements.
-     * Expected impact: Significant reduction in object creation (Regex, String) and faster execution.
-     */
-    fun katakanaToRomaji(katakana: String?): String {
-        if (katakana.isNullOrEmpty()) return ""
-
-        val romajiBuilder = StringBuilder(katakana.length) // Initial capacity
-        var i = 0
-        val n = katakana.length
-        while (i < n) {
-            var consumed = false
-            // Prioritize 2-character sequences from the map (e.g., "キャ" before "キ")
-            if (i + 1 < n) {
-                val twoCharCandidate = katakana.substring(i, i + 2)
-                val mappedTwoChar = KANA_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    romajiBuilder.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-
-            if (!consumed) {
-                // If no 2-character sequence matched, try 1-character
-                val oneCharCandidate = katakana[i].toString()
-                val mappedOneChar = KANA_ROMAJI_MAP[oneCharCandidate]
-                if (mappedOneChar != null) {
-                    romajiBuilder.append(mappedOneChar)
-                } else {
-                    // If the character is not in Katakana map, append it as is.
-                    romajiBuilder.append(oneCharCandidate)
-                }
-                i += 1
-            }
-        }
-        return romajiBuilder.toString().lowercase()
     }
 
     /**
@@ -306,14 +279,11 @@ object LyricsUtils {
 
             // Handle sokuon (ッ) - gemination
             if (!consumed && katakana[i] == 'ッ') {
-                val nextCharToDouble = nextKatakana?.getOrNull(0)
-                if (nextCharToDouble != null) {
-                    val nextCharRomaji = KANA_ROMAJI_MAP[nextCharToDouble.toString()]?.getOrNull(0)?.toString()
-                        ?: nextCharToDouble.toString()
-                    romajiBuilder.append(nextCharRomaji.lowercase().trim())
-                }
-                // Sokuon itself doesn't have a direct romaji representation other than geminating the next consonant.
-                // We just consume 'ッ' and let the next character (if any within the current token) be processed normally.
+                // The consonant to double can be in this token, as in ガッコウ, or start the next one.
+                val following = if (i + 1 < n) katakana.substring(i + 1) else nextKatakana.orEmpty()
+                val romaji = KANA_ROMAJI_MAP[following.take(2)] ?: KANA_ROMAJI_MAP[following.take(1)]
+                val consonant = romaji?.firstOrNull()?.takeIf { it !in "aiueon" }
+                if (consonant != null) romajiBuilder.append(if (consonant == 'c') 't' else consonant)
                 i += 1 // Consume the 'ッ'
                 consumed = true
             }

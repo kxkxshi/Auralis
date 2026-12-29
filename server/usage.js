@@ -98,13 +98,15 @@ function createUsage({ redis, now = Date.now }) {
         // Each phone counts once per hour, also when the server restarts within that hour.
         ...hours.flatMap(({ day, hour, ids }) => [
           ["SADD", `hour:${day}:${hour}`, ...ids],
-          ["EXPIRE", `hour:${day}:${hour}`, 2 * HOUR_SECONDS],
+          ["EXPIRE", `hour:${day}:${hour}`, 24 * HOUR_SECONDS],
+          // Not what SADD added, because that would be 0 in the next try after the second step failed.
+          ["SCARD", `hour:${day}:${hour}`],
           ["SADD", activeKey(day), ...ids],
           ["EXPIRE", activeKey(day), KEEP_SECONDS],
         ]),
       ]);
       await redis(hours.flatMap(({ day, hour }, i) => [
-        ["HINCRBY", hoursKey(day), hour, results[2 + 4 * i]],
+        ["HSET", hoursKey(day), hour, results[4 + 5 * i]],
         ["EXPIRE", hoursKey(day), KEEP_SECONDS],
       ]));
     } catch (error) {

@@ -57,6 +57,7 @@ import com.pradeep.auralis.db.entities.SongWithStats
 import com.pradeep.auralis.db.entities.TagEntity
 import com.pradeep.auralis.db.entities.PlaylistTagMap
 import com.pradeep.auralis.db.entities.PlaylistWithTags
+import com.pradeep.auralis.db.entities.songCountOf
 import com.pradeep.auralis.extensions.reversed
 import com.pradeep.auralis.extensions.toSQLiteQuery
 import com.pradeep.auralis.models.MediaMetadata
@@ -1502,7 +1503,7 @@ interface DatabaseDao {
                 browseId = playlistItem.id,
                 thumbnailUrl = playlistItem.thumbnail,
                 isEditable = playlistItem.isEditable,
-                remoteSongCount = playlistItem.songCountText?.let { Regex("""\d+""").find(it)?.value?.toIntOrNull() },
+                remoteSongCount = songCountOf(playlistItem.songCountText),
                 playEndpointParams = playlistItem.playEndpoint?.params,
                 shuffleEndpointParams = playlistItem.shuffleEndpoint?.params,
                 radioEndpointParams = playlistItem.radioEndpoint?.params

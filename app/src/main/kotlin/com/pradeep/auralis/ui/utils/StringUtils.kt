@@ -39,7 +39,7 @@ fun formatFileSize(sizeBytes: Long): String {
     }
 }
 
-fun numberFormatter(n: Int) =
+fun numberFormatter(n: Long) =
     DecimalFormat("#,###")
         .format(n)
         .replace(",", ".")

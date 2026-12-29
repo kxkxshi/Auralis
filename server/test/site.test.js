@@ -24,6 +24,17 @@ test("the download page is served at the home address and the old GitHub Pages p
   }
 });
 
+test("the download button works without scripts", async () => {
+  assert.match(await (await fetch(baseUrl)).text(), /<a id="download-apk-btn" class="button" href="https:\/\/github\.com\/[^"]+\/releases\/latest">/);
+});
+
+test("links to the website have a description and a picture when they are shared", async () => {
+  const html = await (await fetch(baseUrl)).text();
+  for (const tag of ['name="description"', 'property="og:title"', 'property="og:description"', 'property="og:image"']) {
+    assert.match(html, new RegExp(`<meta ${tag} content="[^"]+">`));
+  }
+});
+
 test("the page that opens a song is served at both paths", async () => {
   for (const path of ["/song/?v=dQw4w9WgXcQ", "/Auralis-Play/song/?v=dQw4w9WgXcQ"]) {
     const response = await fetch(baseUrl + path);
@@ -39,6 +50,12 @@ test("a join link serves the page that opens the session", async () => {
   for (const path of ["/join/", "/join/short", "/join/%3Cscript%3E"]) {
     assert.equal((await fetch(baseUrl + path)).status, 404, path);
   }
+});
+
+test("search engines are kept out of the admin page and the app's addresses", async () => {
+  const response = await fetch(`${baseUrl}/robots.txt`);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Disallow: \/admin/);
 });
 
 test("the logo is served as a picture", async () => {
@@ -69,4 +86,21 @@ test("other paths and methods are still not found", async () => {
     assert.equal((await fetch(baseUrl + path)).status, 404, path);
   }
   assert.equal((await fetch(baseUrl, { method: "POST" })).status, 404);
+});
+
+test("a browser gets a page for an address that doesn't exist, and the app gets JSON", async () => {
+  const headers = { accept: "text/html,application/xhtml+xml" };
+  const page = await fetch(`${baseUrl}/join/short`, { headers });
+  assert.equal(page.status, 404);
+  assert.match(await page.text(), /This page doesn't exist/);
+  assert.deepEqual(await (await fetch(`${baseUrl}/join/short`)).json(), { ok: false, error: "Not found" });
+  assert.match((await fetch(`${baseUrl}/v1/nothing`, { headers })).headers.get("content-type"), /json/);
+});
+
+test("a browser doesn't download a file again that hasn't changed", async () => {
+  const etag = (await fetch(`${baseUrl}/Auralis.png`)).headers.get("etag");
+  const again = (tag) => fetch(`${baseUrl}/Auralis.png`, { headers: { "if-none-match": tag } });
+  assert.equal((await again(etag)).status, 304);
+  assert.equal((await again(`"other", W/${etag}`)).status, 304);
+  assert.equal((await again('"other"')).status, 200);
 });
