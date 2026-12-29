@@ -10,7 +10,7 @@ let answer = { status: 200, body: {} };
 let url;
 
 const youtube = http.createServer((request, response) => {
-  response.writeHead(answer.status).end(JSON.stringify(answer.body));
+  response.writeHead(answer.status).end(answer.text ?? JSON.stringify(answer.body));
 });
 
 before(async () => {
@@ -46,4 +46,9 @@ test("a song is found with its title and artist", async () => {
   answer = { status: 404, body: {} };
   assert.equal(await findSong(`https://youtu.be/${ID}`), null);
   assert.equal(await findSong("https://example.com"), null);
+});
+
+test("a song is kept without its title when YouTube answers with a page", async () => {
+  answer = { status: 200, text: "<!DOCTYPE html><title>Before you continue</title>" };
+  assert.deepEqual(await createSongLookup({ url })(`https://youtu.be/${ID}`), { id: ID, title: "", artist: "" });
 });
