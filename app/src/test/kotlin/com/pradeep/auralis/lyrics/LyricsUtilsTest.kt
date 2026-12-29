@@ -18,4 +18,23 @@ class LyricsUtilsTest {
         assertFalse(LyricsUtils.isLrc("First line"))
         assertFalse(LyricsUtils.isLrc(""))
     }
+
+    @Test
+    fun `times are read with and without fractions of a second`() {
+        fun timeOf(line: String) = LyricsUtils.parseLyrics(line).single().time
+
+        assertEquals(72_340, timeOf("[01:12.34]Line"))
+        assertEquals(72_345, timeOf("[01:12.345]Line"))
+        assertEquals(72_300, timeOf("[01:12.3]Line"))
+        assertEquals(72_340, timeOf("[01:12:34]Line"))
+        assertEquals(72_000, timeOf("[01:12]Line"))
+        assertEquals(6_012_000, timeOf("[100:12.00]Line"))
+    }
+
+    @Test
+    fun `a line that is sung twice has two times`() {
+        val lines = LyricsUtils.parseLyrics("[00:10.00] [00:30.00]Chorus\n[00:20.00]Verse")
+
+        assertEquals(listOf(10_000L to "Chorus", 20_000L to "Verse", 30_000L to "Chorus"), lines.map { it.time to it.text })
+    }
 }

@@ -18,8 +18,8 @@ import com.pradeep.auralis.betterlyrics.TTMLParser
 
 @Suppress("RegExpRedundantEscape")
 object LyricsUtils {
-    val LINE_REGEX = "((\\[\\d\\d:\\d\\d\\.\\d{2,3}\\] ?)+)(.+)".toRegex()
-    val TIME_REGEX = "\\[(\\d\\d):(\\d\\d)\\.(\\d{2,3})\\]".toRegex()
+    val LINE_REGEX = "((\\[\\d{1,3}:\\d\\d(?:[.:]\\d{1,3})?\\] ?)+)(.+)".toRegex()
+    val TIME_REGEX = "\\[(\\d{1,3}):(\\d\\d)(?:[.:](\\d{1,3}))?\\]".toRegex()
 
     private val KANA_ROMAJI_MAP: Map<String, String> = mapOf(
         // Digraphs (Yōon - combinations like kya, sho)
@@ -177,11 +177,8 @@ object LyricsUtils {
             .map { timeMatchResult ->
                 val min = timeMatchResult.groupValues[1].toLong()
                 val sec = timeMatchResult.groupValues[2].toLong()
-                val milString = timeMatchResult.groupValues[3]
-                var mil = milString.toLong()
-                if (milString.length == 2) {
-                    mil *= 10
-                }
+                // Tenths, hundredths or thousandths of a second. Some files leave them out.
+                val mil = timeMatchResult.groupValues[3].padEnd(3, '0').toLong()
                 val time = min * DateUtils.MINUTE_IN_MILLIS + sec * DateUtils.SECOND_IN_MILLIS + mil
                 LyricsEntry(time, text)
             }.toList()
