@@ -90,6 +90,8 @@ object UsageStats {
 
     /** Call this every minute while the app is open or playing. It only checks in when it is time to. */
     fun checkIn(context: Context, isEarly: Boolean = false) {
+        // Test builds would show up as new users on the admin page.
+        if (BuildConfig.DEBUG) return
         scope.launch {
             // Another check-in is still waiting for its answer.
             if (!checkInMutex.tryLock()) return@launch
