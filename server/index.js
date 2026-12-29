@@ -401,7 +401,8 @@ function createTogetherServer({ publicUrl, admin = createAdmin(), pingMs = PING_
       if (message.type === "kick" || message.type === "ban") {
         const guest = session.guests.get(message.participantId);
         if (!guest) return;
-        if (message.type === "ban") session.bannedClientIds.add(guest.clientId);
+        // A guest without an id can only be removed. Banning "" would keep out everyone else without one.
+        if (message.type === "ban" && guest.clientId) session.bannedClientIds.add(guest.clientId);
         send(guest.ws, {
           type: message.type,
           sessionId: session.sessionId,

@@ -414,3 +414,16 @@ test("a room ends when its host's connection goes silent", async () => {
     await quickService.close();
   }
 });
+
+test("banning a guest without a client id doesn't ban the others without one", async () => {
+  const session = await createSession();
+  const host = await joinRoom(session, session.hostKey, "Host", {});
+  const guest = await joinRoom(session, session.guestKey, "Ravi", { clientId: undefined });
+  const { participantId } = guest.welcome;
+  const closed = waitForClose(guest.ws);
+  host.ws.send(JSON.stringify({ type: "ban", sessionId: session.sessionId, participantId }));
+  await closed;
+  const other = await joinRoom(session, session.guestKey, "Meera", { clientId: undefined });
+  assert.equal(other.welcome.role, "GUEST");
+  for (const member of [host, other]) member.ws.close();
+});
