@@ -69,9 +69,10 @@ function baseUrlOf(request, publicUrl) {
   const configuredUrl = publicUrl || process.env.PUBLIC_URL;
   const forwardedProto = request.headers["x-forwarded-proto"]?.split(",")[0]?.trim();
   const protocol = forwardedProto || (request.socket.encrypted ? "https" : "http");
+  // Anyone can send any Host header, also one that isn't a host name.
   return configuredUrl
     ? new URL(configuredUrl)
-    : new URL(`${protocol}://${request.headers.host || "localhost"}`);
+    : URL.parse(`${protocol}://${request.headers.host}`) ?? new URL("http://localhost");
 }
 
 function makeWsUrl(request, publicUrl) {

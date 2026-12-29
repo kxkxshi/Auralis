@@ -90,6 +90,12 @@ test("invalid request URLs are rejected without crashing", async () => {
   await assertHealthy();
 });
 
+test("a Host header that isn't a host name doesn't end the server", async () => {
+  const response = await sendRaw("GET / HTTP/1.1\r\nHost: not a host\r\nConnection: close\r\n\r\n");
+  assert.match(response, /^HTTP\/1\.1 200 /);
+  await assertHealthy();
+});
+
 test("malformed websocket messages close only that connection", async () => {
   const created = await createSession();
   const hello = { type: "client_hello", protocolVersion: 1, sessionId: created.sessionId };
