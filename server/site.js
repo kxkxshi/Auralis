@@ -1,5 +1,6 @@
 "use strict";
 
+const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
@@ -7,7 +8,9 @@ const { join } = require("node:path");
 const OLD_PREFIX = /^\/Auralis-Play(?=\/|$)/i;
 
 function load(file, type, maxAge) {
-  return { data: readFileSync(join(__dirname, "site", file)), type, maxAge };
+  const data = readFileSync(join(__dirname, "site", file));
+  const etag = `"${createHash("sha256").update(data).digest("base64url").slice(0, 16)}"`;
+  return { data, type, maxAge, etag };
 }
 
 const home = load("index.html", "text/html; charset=utf-8", 300);
@@ -48,11 +51,19 @@ function serveSite(request, path, response) {
 }
 
 function send(request, response, status, file) {
+  const headers = { "cache-control": `public, max-age=${file.maxAge}`, etag: file.etag };
+  // A browser that already has this version doesn't need to download it again. Proxies may mark the tag as weak.
+  const known = request.headers["if-none-match"]?.split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+  if (status === 200 && known?.includes(file.etag)) {
+    response.writeHead(304, headers);
+    response.end();
+    return;
+  }
   response.writeHead(status, {
+    ...headers,
     "content-type": file.type,
     "content-length": file.data.length,
     "x-content-type-options": "nosniff",
-    "cache-control": `public, max-age=${file.maxAge}`,
   });
   response.end(request.method === "HEAD" ? undefined : file.data);
 }

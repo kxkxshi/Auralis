@@ -96,3 +96,11 @@ test("a browser gets a page for an address that doesn't exist, and the app gets 
   assert.deepEqual(await (await fetch(`${baseUrl}/join/short`)).json(), { ok: false, error: "Not found" });
   assert.match((await fetch(`${baseUrl}/v1/nothing`, { headers })).headers.get("content-type"), /json/);
 });
+
+test("a browser doesn't download a file again that hasn't changed", async () => {
+  const etag = (await fetch(`${baseUrl}/Auralis.png`)).headers.get("etag");
+  const again = (tag) => fetch(`${baseUrl}/Auralis.png`, { headers: { "if-none-match": tag } });
+  assert.equal((await again(etag)).status, 304);
+  assert.equal((await again(`"other", W/${etag}`)).status, 304);
+  assert.equal((await again('"other"')).status, 200);
+});
