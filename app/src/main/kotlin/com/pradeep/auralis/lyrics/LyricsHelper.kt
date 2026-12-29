@@ -80,6 +80,7 @@ constructor(
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val deferred = scope.async {
             for (provider in providers) {
+                ensureActive()
                 val enabled = provider.isEnabled(context)
                 
                 if (enabled) {
@@ -106,9 +107,12 @@ constructor(
             return@async LYRICS_NOT_FOUND
         }
 
-        val lyrics = deferred.await()
-        scope.cancel()
-        return lyrics
+        try {
+            return deferred.await()
+        } finally {
+            // Also when the caller stops waiting, for example because the song changed.
+            scope.cancel()
+        }
     }
 
     suspend fun getAllLyrics(
