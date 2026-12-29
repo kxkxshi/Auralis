@@ -34,8 +34,8 @@ class SleepTimer(
         get() = triggerTime != -1L || pauseWhenSongEnd
 
     fun start(minute: Int) {
-        sleepTimerJob?.cancel()
-        sleepTimerJob = null
+        // A new timer replaces the old one, also when one of them waits for the end of the song.
+        clear()
         if (minute == -1) {
             pauseWhenSongEnd = true
         } else {
