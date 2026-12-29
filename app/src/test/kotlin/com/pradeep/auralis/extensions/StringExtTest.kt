@@ -15,6 +15,13 @@ class StringExtTest {
     }
 
     @Test
+    fun `codecs are read from a MIME type that has them`() {
+        assertEquals("opus", "audio/webm; codecs=\"opus\"".codecsOfMimeType())
+        assertEquals("mp4a.40.2", "audio/mp4; codecs=\"mp4a.40.2\"".codecsOfMimeType())
+        assertEquals("", "audio/mp4".codecsOfMimeType())
+    }
+
+    @Test
     fun `a proxy address without a port is refused`() {
         assertThrows(IllegalArgumentException::class.java) { "proxy.example".toInetSocketAddress() }
     }
