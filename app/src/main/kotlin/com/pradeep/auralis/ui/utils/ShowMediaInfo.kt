@@ -229,7 +229,7 @@ fun ShowMediaInfo(videoId: String) {
                             .padding(top = 16.dp)
                     ) {
                         Text(
-                            text = "" + info?.title,
+                            text = info?.title ?: stringResource(R.string.unknown),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Start
@@ -252,7 +252,7 @@ fun ShowMediaInfo(videoId: String) {
                         textAlign = TextAlign.Start
                     )
                     BasicText(
-                        text = "" + info?.author,
+                        text = info?.author ?: stringResource(R.string.unknown),
                         style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onBackground),
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
@@ -307,7 +307,7 @@ fun ShowMediaInfo(videoId: String) {
                                 style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onBackground),
                             )
                             BasicText(
-                                text = info?.subscribers ?: "",
+                                text = info?.subscribers ?: stringResource(R.string.unknown),
                                 style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -319,8 +319,7 @@ fun ShowMediaInfo(videoId: String) {
                                 modifier = Modifier
                             )
                             BasicText(
-                                text = "" + info?.viewCount
-                                    ?.let { numberFormatter(it) },
+                                text = info?.viewCount?.let { numberFormatter(it) } ?: stringResource(R.string.unknown),
                                 style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -332,7 +331,7 @@ fun ShowMediaInfo(videoId: String) {
                                 modifier = Modifier
                             )
                             BasicText(
-                                text = "" + info?.like?.toLong()?.let { numberFormatter(it) },
+                                text = info?.like?.let { numberFormatter(it.toLong()) } ?: stringResource(R.string.unknown),
                                 style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -344,7 +343,7 @@ fun ShowMediaInfo(videoId: String) {
                                 modifier = Modifier
                             )
                             BasicText(
-                                text = "" + info?.dislike?.toLong()?.let { numberFormatter(it) },
+                                text = info?.dislike?.let { numberFormatter(it.toLong()) } ?: stringResource(R.string.unknown),
                                 style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onBackground),
                                 modifier = Modifier.padding(top = 8.dp)
                             )
