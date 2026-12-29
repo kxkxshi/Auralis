@@ -25,6 +25,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
+import com.pradeep.auralis.extensions.codecsOfMimeType
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.constants.AudioQuality
 import com.pradeep.auralis.constants.AudioQualityKey
@@ -160,7 +161,7 @@ constructor(
                         id = mediaId,
                         itag = format.itag,
                         mimeType = format.mimeType.split(";")[0],
-                        codecs = format.mimeType.split("codecs=")[1].removeSurrounding("\""),
+                        codecs = format.mimeType.codecsOfMimeType(),
                         bitrate = format.bitrate,
                         sampleRate = format.audioSampleRate,
                         contentLength = format.contentLength ?: C.LENGTH_UNSET.toLong(),

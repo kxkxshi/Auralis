@@ -27,6 +27,9 @@ inline fun <reified T : Enum<T>> String?.toEnum(defaultValue: T): T =
 
 fun String.toSQLiteQuery(): SimpleSQLiteQuery = SimpleSQLiteQuery(this)
 
+/** The codecs in a MIME type such as `audio/webm; codecs="opus"`, or an empty text when it names none. */
+fun String.codecsOfMimeType(): String = substringAfter("codecs=", "").trim().removeSurrounding("\"")
+
 /** Reads "host:port", also with a scheme in front or a slash at the end, as in "http://host:port/". */
 fun String.toInetSocketAddress(): InetSocketAddress {
     val address = trim().substringAfter("://").trimEnd('/')
