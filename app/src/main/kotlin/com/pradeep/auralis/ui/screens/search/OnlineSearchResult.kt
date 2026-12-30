@@ -10,35 +10,26 @@
 
 package com.pradeep.auralis.ui.screens.search
 
+import androidx.compose.foundation.layout.Spacer
+import com.pradeep.auralis.ui.component.topBarScrim
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,18 +38,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.pradeep.auralis.LocalPlayerAwareWindowInsets
+import com.pradeep.auralis.LocalPlayerConnection
+import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.AppBarHeight
+import com.pradeep.auralis.constants.SearchFilterHeight
+import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.innertube.YouTube.SearchFilter.Companion.FILTER_ALBUM
 import com.pradeep.auralis.innertube.YouTube.SearchFilter.Companion.FILTER_ARTIST
 import com.pradeep.auralis.innertube.YouTube.SearchFilter.Companion.FILTER_COMMUNITY_PLAYLIST
@@ -71,18 +64,14 @@ import com.pradeep.auralis.innertube.models.PlaylistItem
 import com.pradeep.auralis.innertube.models.SongItem
 import com.pradeep.auralis.innertube.models.WatchEndpoint
 import com.pradeep.auralis.innertube.models.YTItem
-import com.pradeep.auralis.LocalPlayerAwareWindowInsets
-import com.pradeep.auralis.LocalPlayerConnection
-import com.pradeep.auralis.R
-import com.pradeep.auralis.constants.AppBarHeight
-import com.pradeep.auralis.constants.SearchFilterHeight
-import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.ChipsRow
 import com.pradeep.auralis.ui.component.EmptyPlaceholder
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.PanelTitle
 import com.pradeep.auralis.ui.component.YouTubeListItem
+import com.pradeep.auralis.ui.component.panelRow
 import com.pradeep.auralis.ui.component.shimmer.ListItemPlaceHolder
 import com.pradeep.auralis.ui.component.shimmer.ShimmerHost
 import com.pradeep.auralis.ui.menu.YouTubeAlbumMenu
@@ -126,7 +115,7 @@ fun OnlineSearchResult(
         }
     }
 
-    val ytItemContent: @Composable LazyItemScope.(YTItem) -> Unit = { item: YTItem ->
+    val ytItemContent: @Composable LazyItemScope.(YTItem, Boolean, Boolean) -> Unit = { item, isFirst, isLast ->
         val longClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             menuState.show {
@@ -181,6 +170,8 @@ fun OnlineSearchResult(
             },
             modifier =
             Modifier
+                .animateItem()
+                .panelRow(isFirst, isLast)
                 .combinedClickable(
                     onClick = {
                         when (item) {
@@ -203,8 +194,7 @@ fun OnlineSearchResult(
                         }
                     },
                     onLongClick = longClick,
-                )
-                .animateItem(),
+                ),
         )
     }
 
@@ -217,47 +207,12 @@ fun OnlineSearchResult(
     ) {
         if (searchFilter == null) {
             searchSummary?.summaries?.forEachIndexed { index, summary ->
-                if (index > 0) {
-                    item(key = "divider_$index") {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                        )
-                    }
-                }
+                item(key = "title_$index") { PanelTitle(summary.title) }
 
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(3.dp)
-                                .height(18.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = summary.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-
-                items(
+                itemsIndexed(
                     items = summary.items,
-                    key = { "$index/${summary.title}/${it.id}/${summary.items.indexOf(it)}" },
-                    itemContent = ytItemContent,
-                )
-
-                item {
-                    Spacer(Modifier.height(4.dp))
-                }
+                    key = { row, it -> "$index/${summary.title}/${it.id}/$row" },
+                ) { row, item -> ytItemContent(item, row == 0, row == summary.items.lastIndex) }
             }
 
             if (searchSummary?.summaries?.isEmpty() == true) {
@@ -269,11 +224,11 @@ fun OnlineSearchResult(
                 }
             }
         } else {
-            items(
-                items = itemsPage?.items.orEmpty().distinctBy { it.id },
-                key = { "filtered_${it.id}" },
-                itemContent = ytItemContent,
-            )
+            val found = itemsPage?.items.orEmpty().distinctBy { it.id }
+            itemsIndexed(
+                items = found,
+                key = { _, it -> "filtered_${it.id}" },
+            ) { row, item -> ytItemContent(item, row == 0, row == found.lastIndex) }
 
             if (itemsPage?.continuation != null) {
                 item(key = "loading") {
@@ -306,15 +261,12 @@ fun OnlineSearchResult(
         }
     }
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 4.dp,
-        modifier = Modifier
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top).add(WindowInsets(top = AppBarHeight)))
-            .fillMaxWidth()
-    ) {
+    Box {
+        Spacer(Modifier.matchParentSize().topBarScrim())
         ChipsRow(
+            modifier = Modifier.windowInsetsPadding(
+                WindowInsets.systemBars.only(WindowInsetsSides.Top).add(WindowInsets(top = AppBarHeight))
+            ),
             chips =
             listOf(
                 null to stringResource(R.string.filter_all),

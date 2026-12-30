@@ -10,48 +10,45 @@
 
 package com.pradeep.auralis.ui.screens.search
 
+import com.pradeep.auralis.ui.component.panelRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.pradeep.auralis.ui.component.PanelTitle
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.innertube.models.*
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
 import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.innertube.models.*
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.YouTubeListItem
 import com.pradeep.auralis.ui.menu.*
 import com.pradeep.auralis.viewmodels.OnlineSearchSuggestionViewModel
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.flow.filter
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -61,7 +58,6 @@ fun OnlineSearchScreen(
     navController: NavController,
     onSearch: (String) -> Unit,
     onDismiss: () -> Unit,
-    pureBlack: Boolean,
     viewModel: OnlineSearchSuggestionViewModel = hiltViewModel(),
 ) {
     val database = LocalDatabase.current
@@ -110,9 +106,9 @@ fun OnlineSearchScreen(
         ),
         modifier = Modifier
             .fillMaxSize()
-            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.background)
     ) {
-        items(viewState.history, key = { "history_${it.query}" }) { history ->
+        val rows = viewState.history.size + viewState.suggestions.size
+        itemsIndexed(viewState.history, key = { _, it -> "history_${it.query}" }) { index, history ->
             SuggestionItem(
                 query = history.query,
                 online = false,
@@ -128,12 +124,11 @@ fun OnlineSearchScreen(
                 onFillTextField = {
                     onQueryChange(TextFieldValue(history.query, TextRange(history.query.length)))
                 },
-                modifier = Modifier.animateItem(),
-                pureBlack = pureBlack
+                modifier = Modifier.animateItem().panelRow(index == 0, index == rows - 1)
             )
         }
 
-        items(viewState.suggestions, key = { "suggestion_$it" }) { query ->
+        itemsIndexed(viewState.suggestions, key = { _, it -> "suggestion_$it" }) { index, query ->
             SuggestionItem(
                 query = query,
                 online = true,
@@ -144,8 +139,7 @@ fun OnlineSearchScreen(
                 onFillTextField = {
                     onQueryChange(TextFieldValue(query, TextRange(query.length)))
                 },
-                modifier = Modifier.animateItem(),
-                pureBlack = pureBlack
+                modifier = Modifier.animateItem().panelRow(viewState.history.size + index == 0, viewState.history.size + index == rows - 1)
             )
         }
 
@@ -164,31 +158,13 @@ fun OnlineSearchScreen(
         }
 
         if (viewState.items.isNotEmpty() && viewState.history.size + viewState.suggestions.size > 0) {
-            item {
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(3.dp)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.top_results),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (pureBlack) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            item(key = "top_results") {
+                PanelTitle(stringResource(R.string.top_results), Modifier.animateItem())
             }
         }
 
-        items(viewState.items.distinctBy { it.id }, key = { "item_${it.id}" }) { item ->
+        val found = viewState.items.distinctBy { it.id }
+        itemsIndexed(found, key = { _, it -> "item_${it.id}" }) { index, item ->
             YouTubeListItem(
                 item = item,
                 isActive = when (item) {
@@ -244,6 +220,8 @@ fun OnlineSearchScreen(
                     }
                 },
                 modifier = Modifier
+                    .animateItem()
+                    .panelRow(index == 0, index == found.lastIndex)
                     .combinedClickable(
                         onClick = {
                             when (item) {
@@ -310,7 +288,6 @@ fun OnlineSearchScreen(
                             }
                         }
                     )
-                    .animateItem()
             )
         }
     }
@@ -324,50 +301,27 @@ fun SuggestionItem(
     onClick: () -> Unit,
     onDelete: () -> Unit = {},
     onFillTextField: () -> Unit,
-    pureBlack: Boolean
 ) {
-    val iconContainerColor = if (pureBlack) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-    }
-
-    val iconTint = if (pureBlack) {
-        Color.White.copy(alpha = 0.7f)
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(start = 16.dp, end = 4.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
-                .background(
-                    color = iconContainerColor,
-                    shape = RoundedCornerShape(12.dp)
-                )
-        ) {
-            Icon(
-                painterResource(if (online) R.drawable.search else R.drawable.history),
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        Icon(
+            painterResource(if (online) R.drawable.search else R.drawable.history),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
 
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
 
         Text(
             text = query,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (pureBlack) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -378,7 +332,7 @@ fun SuggestionItem(
                 Icon(
                     painter = painterResource(R.drawable.close),
                     contentDescription = stringResource(R.string.remove_from_search_history),
-                    tint = if (pureBlack) Color.White.copy(alpha = 0.4f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -388,7 +342,7 @@ fun SuggestionItem(
             Icon(
                 painter = painterResource(R.drawable.arrow_top_left),
                 contentDescription = stringResource(R.string.edit_this_search),
-                tint = if (pureBlack) Color.White.copy(alpha = 0.4f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }
