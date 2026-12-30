@@ -940,7 +940,8 @@ interface DatabaseDao {
 
     @Transaction
     fun addSongToPlaylist(playlist: Playlist, songIds: List<String>) {
-        var position = playlist.songCount
+        // Not the song count, because the playlist may have changed since it was loaded.
+        var position = (maxPlaylistSongPosition(playlist.id) ?: -1) + 1
         songIds.forEach { id ->
             insert(
                 PlaylistSongMap(
