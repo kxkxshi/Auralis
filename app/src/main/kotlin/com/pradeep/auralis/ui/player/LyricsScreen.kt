@@ -113,6 +113,9 @@ import com.pradeep.auralis.extensions.toggleRepeatMode
 import com.pradeep.auralis.lyrics.LyricsHelper
 import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.Lyrics
+import com.pradeep.auralis.ui.component.glassPanel
+import com.pradeep.auralis.ui.component.rememberBlurredArtwork
+import com.pradeep.auralis.ui.theme.atTone
 import com.pradeep.auralis.ui.component.LyricsV2
 import com.pradeep.auralis.constants.UseLyricsV2Key
 import com.pradeep.auralis.ui.component.LocalMenuState
@@ -143,7 +146,9 @@ fun LyricsScreen(
     mediaMetadata: MediaMetadata,
     onBackClick: () -> Unit,
     navController: NavController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Set by the cover player, whose lyrics lie on the blurred cover. */
+    coverBase: Color? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
@@ -159,7 +164,7 @@ fun LyricsScreen(
     val playerVolume = playerConnection.service.playerVolume.collectAsState()
     
     // slider style preference
-    val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.Standard)
+    val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.Circular)
     val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
     val (useLyricsV2) = rememberPreference(UseLyricsV2Key, defaultValue = false)
 
@@ -263,7 +268,7 @@ fun LyricsScreen(
         }
     }
 
-    val textBackgroundColor = when (playerBackground) {
+    val textBackgroundColor = if (coverBase != null) Color.White else when (playerBackground) {
         PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
         PlayerBackgroundStyle.BLUR -> Color.White
         PlayerBackgroundStyle.GRADIENT -> Color.White
@@ -274,7 +279,7 @@ fun LyricsScreen(
         PlayerBackgroundStyle.CUSTOM -> Color.White
     }
 
-    val icBackgroundColor = when (playerBackground) {
+    val icBackgroundColor = if (coverBase != null) coverBase.atTone(12.0, 20.0) else when (playerBackground) {
         PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
         PlayerBackgroundStyle.BLUR -> Color.Black
         PlayerBackgroundStyle.GRADIENT -> Color.Black
@@ -299,16 +304,34 @@ fun LyricsScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
-            PlayerBackground(
-                playerBackground = playerBackground,
-                mediaMetadata = mediaMetadata,
-                gradientColors = gradientColors,
-                disableBlur = disableBlur,
-                playerCustomImageUri = playerCustomImageUri,
-                playerCustomBlur = playerCustomBlur,
-                playerCustomContrast = playerCustomContrast,
-                playerCustomBrightness = playerCustomBrightness
-            )
+            if (coverBase != null) {
+                AsyncImage(
+                    model = rememberBlurredArtwork(mediaMetadata.thumbnailUrl, radius = 0.14f),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().coverBackdrop(coverBase),
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to coverBase.atTone(14.0, 20.0).copy(alpha = 0.55f),
+                            0.6f to coverBase.atTone(9.0, 16.0).copy(alpha = 0.78f),
+                            1f to coverBase.atTone(5.0, 12.0).copy(alpha = 0.96f),
+                        ),
+                    ),
+                )
+            } else {
+                PlayerBackground(
+                    playerBackground = playerBackground,
+                    mediaMetadata = mediaMetadata,
+                    gradientColors = gradientColors,
+                    disableBlur = disableBlur,
+                    playerCustomImageUri = playerCustomImageUri,
+                    playerCustomBlur = playerCustomBlur,
+                    playerCustomContrast = playerCustomContrast,
+                    playerCustomBrightness = playerCustomBrightness
+                )
+            }
         }
 
         // Check orientation and layout accordingly
@@ -356,7 +379,7 @@ fun LyricsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = stringResource(R.string.now_playing),
+                                text = stringResource(R.string.lyrics),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = textBackgroundColor
                             )
@@ -520,7 +543,7 @@ fun LyricsScreen(
                                 // Previous button
                                 IconButton(
                                     onClick = { player.seekToPrevious() },
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(52.dp).glassPanel(CircleShape, base = textBackgroundColor)
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.skip_previous),
@@ -533,7 +556,7 @@ fun LyricsScreen(
                                 // Play/Pause button
                                 IconButton(
                                     onClick = { player.togglePlayPause() },
-                                    modifier = Modifier.size(56.dp)
+                                    modifier = Modifier.size(66.dp).background(textBackgroundColor, CircleShape)
                                 ) {
                                     if (isLoading) {
                                         AuralisLoader(size = 36.dp)
@@ -543,7 +566,7 @@ fun LyricsScreen(
                                                 if (isPlaying) R.drawable.pause else R.drawable.play
                                             ),
                                             contentDescription = if (isPlaying) "Pause" else stringResource(R.string.play),
-                                            tint = textBackgroundColor,
+                                            tint = icBackgroundColor,
                                             modifier = Modifier.size(36.dp)
                                         )
                                     }
@@ -552,7 +575,7 @@ fun LyricsScreen(
                                 // Next button
                                 IconButton(
                                     onClick = { player.seekToNext() },
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(52.dp).glassPanel(CircleShape, base = textBackgroundColor)
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.skip_next),
@@ -660,7 +683,7 @@ fun LyricsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = stringResource(R.string.now_playing),
+                                text = stringResource(R.string.lyrics),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = textBackgroundColor
                             )
@@ -808,7 +831,7 @@ fun LyricsScreen(
                             // Previous button
                             IconButton(
                                 onClick = { player.seekToPrevious() },
-                                modifier = Modifier.size(40.dp) // Slightly smaller
+                                modifier = Modifier.size(52.dp).glassPanel(CircleShape, base = textBackgroundColor)
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_previous),
@@ -821,7 +844,7 @@ fun LyricsScreen(
                             // Play/Pause button (largest)
                             IconButton(
                                 onClick = { player.togglePlayPause() },
-                                modifier = Modifier.size(56.dp) // Slightly smaller but still prominent
+                                modifier = Modifier.size(66.dp).background(textBackgroundColor, CircleShape)
                             ) {
                                 if (isLoading) {
                                     AuralisLoader(size = 36.dp)
@@ -831,7 +854,7 @@ fun LyricsScreen(
                                             if (isPlaying) R.drawable.pause else R.drawable.play
                                         ),
                                         contentDescription = if (isPlaying) "Pause" else stringResource(R.string.play),
-                                        tint = textBackgroundColor,
+                                        tint = icBackgroundColor,
                                         modifier = Modifier.size(36.dp)
                                     )
                                 }
@@ -840,7 +863,7 @@ fun LyricsScreen(
                             // Next button
                             IconButton(
                                 onClick = { player.seekToNext() },
-                                modifier = Modifier.size(40.dp) // Slightly smaller
+                                modifier = Modifier.size(52.dp).glassPanel(CircleShape, base = textBackgroundColor)
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_next),

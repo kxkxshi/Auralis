@@ -143,7 +143,7 @@ fun CurrentSongHeader(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             )
             
@@ -227,10 +227,10 @@ fun CurrentSongHeader(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(CircleShape)
                     .background(
-                        if (shuffleModeEnabled) onBackgroundColor.copy(alpha = 0.2f)
-                        else onBackgroundColor.copy(alpha = 0.15f)
+                        if (shuffleModeEnabled) MaterialTheme.colorScheme.primary
+                        else onBackgroundColor.copy(alpha = 0.12f)
                     )
                     .clickable { onShuffleClick() },
                 contentAlignment = Alignment.Center
@@ -238,7 +238,7 @@ fun CurrentSongHeader(
                 Icon(
                     painter = painterResource(R.drawable.shuffle),
                     contentDescription = shuffleLabel(isShuffleOn = shuffleModeEnabled),
-                    tint = onBackgroundColor,
+                    tint = if (shuffleModeEnabled) MaterialTheme.colorScheme.onPrimary else onBackgroundColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -248,10 +248,10 @@ fun CurrentSongHeader(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(CircleShape)
                     .background(
-                        if (repeatMode != Player.REPEAT_MODE_OFF) onBackgroundColor.copy(alpha = 0.2f)
-                        else onBackgroundColor.copy(alpha = 0.15f)
+                        if (repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary
+                        else onBackgroundColor.copy(alpha = 0.12f)
                     )
                     .clickable { onRepeatClick() },
                 contentAlignment = Alignment.Center
@@ -259,13 +259,12 @@ fun CurrentSongHeader(
                 Icon(
                     painter = painterResource(
                         when (repeatMode) {
-                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one_on
-                            Player.REPEAT_MODE_ALL -> R.drawable.repeat_on
+                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
                             else -> R.drawable.repeat
                         }
                     ),
                     contentDescription = repeatModeLabel(repeatMode),
-                    tint = onBackgroundColor,
+                    tint = if (repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.onPrimary else onBackgroundColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -275,10 +274,10 @@ fun CurrentSongHeader(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(CircleShape)
                     .background(
                         if (infiniteQueueEnabled) MaterialTheme.colorScheme.primary
-                        else onBackgroundColor.copy(alpha = 0.15f)
+                        else onBackgroundColor.copy(alpha = 0.12f)
                     )
                     .clickable { onInfiniteQueueClick() },
                 contentAlignment = Alignment.Center

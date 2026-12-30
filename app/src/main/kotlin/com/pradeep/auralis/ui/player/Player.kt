@@ -79,6 +79,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.media3.common.C
 import androidx.media3.common.Player.STATE_BUFFERING
+import androidx.media3.common.Player.STATE_ENDED
 import androidx.media3.common.Player.STATE_READY
 import androidx.navigation.NavController
 import androidx.palette.graphics.Palette
@@ -104,11 +105,21 @@ import com.pradeep.auralis.constants.PlayerDesignStyleKey
 import com.pradeep.auralis.constants.QueuePeekHeight
 import com.pradeep.auralis.constants.SliderStyle
 import com.pradeep.auralis.constants.SliderStyleKey
+import com.pradeep.auralis.constants.AuralisCanvasKey
+import com.pradeep.auralis.constants.HidePlayerThumbnailKey
+import com.pradeep.auralis.constants.SeekExtraSeconds
+import com.pradeep.auralis.constants.SongBarStyle
+import com.pradeep.auralis.constants.SongBarStyleKey
+import com.pradeep.auralis.constants.SwipeThumbnailKey
+import com.pradeep.auralis.extensions.toggleRepeatMode
 import com.pradeep.auralis.extensions.metadata
 import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.innertube.toHighResThumbnail
 import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.BottomSheet
+import com.pradeep.auralis.ui.component.SheetCard
+import com.pradeep.auralis.constants.DockMargin
+import com.pradeep.auralis.constants.MiniPlayerHeight
 import com.pradeep.auralis.ui.component.BottomSheetState
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.menu.showShareSong
@@ -126,6 +137,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+
+/** Where the full player grows out of. */
+private val MiniPlayerCard = SheetCard(margin = DockMargin, height = MiniPlayerHeight)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -145,7 +159,7 @@ fun BottomSheetPlayer(
 
     val playerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V3
+        defaultValue = PlayerDesignStyle.COVER
     )
 
     val playerBackground by rememberEnumPreference(
@@ -441,13 +455,18 @@ fun BottomSheetPlayer(
             QueuePeekHeight
         }
 
+    val isCoverDesign = playerDesignStyle == PlayerDesignStyle.COVER
+    val songBar by rememberEnumPreference(SongBarStyleKey, SongBarStyle.COVER)
+    val coverColors = if (isCoverDesign) rememberCoverColors(mediaMetadata?.thumbnailUrl) else null
+
+    // The cover design opens the queue from its own panel, so nothing of it shows while closed.
     val dismissedBound =
-        dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+        if (isCoverDesign) 0.dp else dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
     val queueSheetState = rememberBottomSheetState(
         dismissedBound = dismissedBound,
         expandedBound = state.expandedBound,
-        collapsedBound = dismissedBound + 1.dp,
+        collapsedBound = if (isCoverDesign) 0.dp else dismissedBound + 1.dp,
         initialAnchor = 1
     )
 
@@ -480,6 +499,7 @@ fun BottomSheetPlayer(
         state = state,
         modifier = modifier,
         keepContent = keepPlayer,
+        growsFrom = MiniPlayerCard,
         backgroundColor =
             if (useBlackBackground &&
                 playerBackground != PlayerBackgroundStyle.BLUR &&
@@ -567,6 +587,121 @@ fun BottomSheetPlayer(
             )
         }
 
+        if (isCoverDesign) {
+            val songMetadata = enrichedMetadata ?: return@BottomSheet
+            val shuffleOn by playerConnection.shuffleModeEnabled.collectAsState()
+            val queueTitle by playerConnection.queueTitle.collectAsState()
+            val playbackError by playerConnection.error.collectAsState()
+            val format by playerConnection.currentFormat.collectAsState(initial = null)
+            val canSwipeSongs by rememberPreference(SwipeThumbnailKey, true)
+            val isCoverHidden by rememberPreference(HidePlayerThumbnailKey, false)
+            val movingCover by rememberPreference(AuralisCanvasKey, false)
+            val growingSeek by rememberPreference(SeekExtraSeconds, false)
+            // The dial and the liquid slide, so they need the exact place on every frame.
+            val exactPosition =
+                rememberSmoothPosition(
+                    isRunning = isPlaying && state.isContentVisible && songBar != SongBarStyle.CLASSIC && songBar != SongBarStyle.COVER,
+                    coarse = visiblePosition,
+                    exact = { playerConnection.player.currentPosition },
+                )
+            val progress =
+                remember(duration, exactPosition) {
+                    SongProgress(
+                        position = exactPosition,
+                        dragged = currentSliderPosition,
+                        duration = if (duration == C.TIME_UNSET) 0L else duration,
+                        onDrag = { sliderPosition = it },
+                        onDragEnd = {
+                            sliderPosition?.let {
+                                playerConnection.player.seekTo(it)
+                                position = it
+                            }
+                            sliderPosition = null
+                        },
+                    )
+                }
+            val showMenu = {
+                menuState.show {
+                    PlayerMenu(
+                        mediaMetadata = songMetadata,
+                        navController = navController,
+                        playerBottomSheetState = state,
+                        onShowDetailsDialog = { bottomSheetPageState.show { ShowMediaInfo(songMetadata.id) } },
+                        onDismiss = menuState::dismiss,
+                    )
+                }
+            }
+            CoverPlayer(
+                state =
+                    CoverPlayerState(
+                        song = songMetadata,
+                        playingFrom = queueTitle ?: songMetadata.album?.title,
+                        isPlaying = isPlaying,
+                        isLoading = playbackState == STATE_BUFFERING,
+                        hasEnded = playbackState == STATE_ENDED,
+                        isLiked = currentSongLiked,
+                        isShuffleOn = shuffleOn,
+                        repeatMode = repeatMode,
+                        canSkipPrevious = canSkipPrevious,
+                        canSkipNext = canSkipNext,
+                        sleepTimerLeftMs = sleepTimerTimeLeft.takeIf { sleepTimerEnabled },
+                        soundQuality = format?.takeIf { showCodecOnPlayer }?.let {
+                            "${it.mimeType.substringAfter("/").uppercase()} ${it.bitrate / 1000} kbps"
+                        },
+                        error = playbackError,
+                    ),
+                actions =
+                    CoverPlayerActions(
+                        close = state::collapseSoft,
+                        share = { menuState.showShareSong(songMetadata) },
+                        openAlbum = {
+                            songMetadata.album?.let {
+                                navController.navigate("album/${it.id}")
+                                state.collapseSoft()
+                            }
+                        },
+                        openArtist = {
+                            songMetadata.artists.firstNotNullOfOrNull { artist -> artist.id?.takeIf { it.isNotBlank() } }?.let {
+                                navController.navigate("artist/$it")
+                                state.collapseSoft()
+                            }
+                        },
+                        toggleLike = playerConnection::toggleLike,
+                        toggleShuffle = { playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled },
+                        toggleRepeat = { playerConnection.player.toggleRepeatMode() },
+                        previous = playerConnection::seekToPrevious,
+                        next = playerConnection::seekToNext,
+                        playPause = {
+                            if (playbackState == STATE_ENDED) {
+                                playerConnection.player.seekTo(0, 0)
+                                playerConnection.player.playWhenReady = true
+                            } else {
+                                playerConnection.player.togglePlayPause()
+                            }
+                        },
+                        seekBy = { ms ->
+                            val target = (playerConnection.player.currentPosition + ms).coerceAtLeast(0)
+                            playerConnection.player.seekTo(if (duration > 0) target.coerceAtMost(duration) else target)
+                        },
+                        openQueue = queueSheetState::expandSoft,
+                        openSleepTimer = {
+                            if (sleepTimerEnabled) playerConnection.service.sleepTimer.clear() else showSleepTimerDialog = true
+                        },
+                        openLyrics = lyricsSheetState::expandSoft,
+                        openMenu = showMenu,
+                        retry = playerConnection.service::retryCurrentFromFreshStream,
+                    ),
+                progress = progress,
+                base = coverColors?.base ?: MaterialTheme.colorScheme.primaryContainer,
+                songBar = songBar,
+                sliderStyle = sliderStyle,
+                isVisible = state.isContentVisible,
+                canSwipeSongs = canSwipeSongs,
+                isCoverHidden = isCoverHidden,
+                movingCover = movingCover,
+                growingSeek = growingSeek,
+            )
+        } else {
         // The animated background never rests, so it only exists while it can be seen.
         if (playerBackground != PlayerBackgroundStyle.GLOW_ANIMATED || state.isContentVisible) {
             PlayerBackground(
@@ -723,8 +858,12 @@ fun BottomSheetPlayer(
             }
         }
 
+        }
+
+        // The queue and the lyrics take the colours of the cover too.
+        MaterialTheme(colorScheme = coverColors?.scheme ?: MaterialTheme.colorScheme) {
         val queueOnBackgroundColor =
-            if (useBlackBackground) Color.White else MaterialTheme.colorScheme.onSurface
+            if (useBlackBackground || isCoverDesign) Color.White else MaterialTheme.colorScheme.onSurface
         val queueSurfaceColor =
             if (useBlackBackground) Color.Black else MaterialTheme.colorScheme.surface
 
@@ -750,6 +889,7 @@ fun BottomSheetPlayer(
             TextBackgroundColor = TextBackgroundColor,
             textButtonColor = textButtonColor,
             iconButtonColor = iconButtonColor,
+            backdrop = coverColors?.let { Modifier.coverBackdrop(it.base) },
             onShowLyrics = { lyricsSheetState.expandSoft() },
             pureBlack = pureBlack,
         )
@@ -770,11 +910,13 @@ fun BottomSheetPlayer(
                 ) {
                     LyricsScreen(
                         mediaMetadata = metadata,
+                        coverBase = coverColors?.base,
                         onBackClick = { lyricsSheetState.collapseSoft() },
                         navController = navController
                     )
                 }
             }
+        }
         }
     }
 }

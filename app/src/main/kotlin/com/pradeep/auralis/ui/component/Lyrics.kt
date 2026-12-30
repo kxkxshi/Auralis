@@ -170,6 +170,7 @@ import com.pradeep.auralis.ui.screens.settings.LyricsPosition
 import com.pradeep.auralis.ui.utils.fadingEdge
 import com.pradeep.auralis.ui.utils.smoothFadingEdge
 import com.pradeep.auralis.utils.rememberEnumPreference
+import com.pradeep.auralis.ui.theme.AppFontFamily
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -431,7 +432,7 @@ fun Lyrics(
     val lyricsLineSpacing by rememberPreference(LyricsLineSpacingKey, 1.3f)
     val useSystemFont by rememberPreference(UseSystemFontKey, false)
     val lyricsFontFamily = remember(useSystemFont) {
-        if (useSystemFont) null else FontFamily(Font(R.font.sfprodisplaybold))
+        if (useSystemFont) null else AppFontFamily
     }
 
     val verticalLineSpacing = with(LocalDensity.current) {
@@ -452,11 +453,8 @@ fun Lyrics(
         defaultValue = PlayerBackgroundStyle.DEFAULT
     )
 
-    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
-    val isSystemInDarkTheme = isSystemInDarkTheme()
-    val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
-        if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
-    }
+    // The cover player is dark in every theme.
+    val isOnDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     val lines = remember(lyrics, scope, mediaMetadata?.id, mediaMetadata?.duration) {
         if (lyrics == null || lyrics == LYRICS_NOT_FOUND) {
@@ -555,8 +553,8 @@ fun Lyrics(
             !lyrics.isNullOrEmpty() && (isLrc(lyrics) || isTtml(lyrics))
         }
 
-    val lyricsBaseColor = if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
-    val lyricsGlowColor = if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
+    val lyricsBaseColor = if (isOnDark || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
+    val lyricsGlowColor = if (isOnDark || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
     val textColor = lyricsBaseColor
 
     val wordSyncLeadMs = remember(lyrics) {

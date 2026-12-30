@@ -102,6 +102,7 @@ import com.pradeep.auralis.ui.component.shimmer.TextPlaceholder
 import com.pradeep.auralis.ui.screens.settings.LyricsPosition
 import com.pradeep.auralis.ui.utils.smoothFadingEdge
 import com.pradeep.auralis.utils.rememberEnumPreference
+import com.pradeep.auralis.ui.theme.AppFontFamily
 import com.pradeep.auralis.utils.rememberPreference
 import kotlin.math.abs
 
@@ -155,7 +156,7 @@ fun LyricsV2(
     val (romanizeKorean) = rememberPreference(LyricsRomanizeKoreanKey, defaultValue = true)
     val (useSystemFont) = rememberPreference(UseSystemFontKey, defaultValue = false)
     val lyricsFontFamily = remember(useSystemFont) {
-        if (useSystemFont) null else FontFamily(Font(R.font.sfprodisplaybold))
+        if (useSystemFont) null else AppFontFamily
     }
     val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
 

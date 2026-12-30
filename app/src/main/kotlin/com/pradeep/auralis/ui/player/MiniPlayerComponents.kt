@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.DockMargin
 import com.pradeep.auralis.constants.MiniPlayerHeight
 
 import com.pradeep.auralis.playback.PlayerConnection
@@ -89,7 +90,7 @@ fun SwipeableMiniPlayerBox(
                         else MaterialTheme.colorScheme.surfaceContainer
                     )
                 } else {
-                    baseModifier.padding(horizontal = 12.dp)
+                    baseModifier.padding(horizontal = DockMargin)
                 }
             }
             .let { baseModifier ->

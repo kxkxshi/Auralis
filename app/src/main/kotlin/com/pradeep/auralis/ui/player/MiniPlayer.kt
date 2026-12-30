@@ -85,10 +85,8 @@ import com.pradeep.auralis.constants.CropThumbnailToSquareKey
 import com.pradeep.auralis.db.entities.ArtistEntity
 import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.models.MediaMetadata
-import com.pradeep.auralis.ui.component.glassPanel
 import com.pradeep.auralis.ui.component.liquidGlass
 import com.pradeep.auralis.ui.component.snowPile
-import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -485,8 +483,6 @@ private fun FloatingMiniPlayerContent(
     val playbackState by playerConnection.playbackState.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val isLoading = playbackState == androidx.media3.common.Player.STATE_BUFFERING
-    val currentSong by playerConnection.currentSong.collectAsState(initial = null)
-    val isLiked = currentSong?.song?.liked == true
     val database = LocalDatabase.current
     val firstArtist = mediaMetadata?.artists?.firstOrNull()
     val libraryArtist by remember(firstArtist?.id) {
@@ -497,11 +493,11 @@ private fun FloatingMiniPlayerContent(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 8.dp),
+            .padding(start = 5.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(54.dp),
             contentAlignment = Alignment.Center
         ) {
             androidx.compose.material3.CircularProgressIndicator(
@@ -514,32 +510,19 @@ private fun FloatingMiniPlayerContent(
 
             coil3.compose.AsyncImage(
                 model = mediaMetadata?.thumbnailUrl,
-                contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .clickable { playerConnection.player.togglePlayPause() }
             )
 
-            if (!isPlaying || isLoading) {
+            if (isLoading) {
                 Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                        .clickable { playerConnection.player.togglePlayPause() },
-                    contentAlignment = Alignment.Center
+                    modifier = Modifier.size(44.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (isLoading) {
-                        com.pradeep.auralis.ui.component.AuralisLoader(size = 20.dp)
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.play),
-                            contentDescription = "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    AuralisLoader(size = 20.dp)
                 }
             }
         }
@@ -551,8 +534,7 @@ private fun FloatingMiniPlayerContent(
         ) {
             Text(
                 text = mediaMetadata?.title ?: "Unknown Song",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -560,7 +542,7 @@ private fun FloatingMiniPlayerContent(
             )
             Text(
                 text = mediaMetadata?.artists?.joinToString { it.name } ?: "Unknown Artist",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -568,13 +550,13 @@ private fun FloatingMiniPlayerContent(
             )
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(end = 4.dp)
         ) {
             val buttonModifier = Modifier
-                .size(36.dp)
-                .glassPanel(CircleShape)
+                .size(40.dp)
+                .clip(CircleShape)
 
             Box(
                 modifier = buttonModifier.clickable {
@@ -604,18 +586,32 @@ private fun FloatingMiniPlayerContent(
                     painter = painterResource(if (isSubscribed) R.drawable.subscribed else R.drawable.person),
                     contentDescription = stringResource(if (isSubscribed) R.string.unsubscribe else R.string.subscribe),
                     tint = if (isSubscribed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
+            val hasEnded = playbackState == Player.STATE_ENDED
             Box(
-                modifier = buttonModifier.clickable { playerConnection.toggleLike() },
+                modifier = buttonModifier.clickable {
+                    if (hasEnded) {
+                        playerConnection.player.seekTo(0, 0)
+                        playerConnection.player.playWhenReady = true
+                    } else {
+                        playerConnection.player.togglePlayPause()
+                    }
+                },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
-                    contentDescription = likeLabel(isLiked = isLiked),
-                    tint = if (isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    painter = painterResource(
+                        when {
+                            hasEnded -> R.drawable.replay
+                            isPlaying -> R.drawable.pause
+                            else -> R.drawable.play
+                        },
+                    ),
+                    contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }

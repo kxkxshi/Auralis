@@ -165,6 +165,7 @@ fun Queue(
     TextBackgroundColor: Color,
     textButtonColor: Color,
     iconButtonColor: Color,
+    backdrop: Modifier? = null,
     onShowLyrics: () -> Unit = {},
     pureBlack: Boolean,
 ) {
@@ -206,7 +207,7 @@ fun Queue(
 
     val playerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V3
+        defaultValue = PlayerDesignStyle.COVER
     )
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -521,7 +522,7 @@ fun Queue(
             modifier =
             Modifier
                 .fillMaxSize()
-                .background(backgroundColor),
+                .then(backdrop ?: Modifier.background(backgroundColor)),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 CurrentSongHeader(
@@ -535,7 +536,7 @@ fun Queue(
                     queueDuration = queueLength,
                     infiniteQueueEnabled = infiniteQueueEnabled,
                     automixLoading = automixLoading,
-                    backgroundColor = backgroundColor,
+                    backgroundColor = if (backdrop == null) backgroundColor else Color.Transparent,
                     onBackgroundColor = onBackgroundColor,
                     onToggleLike = {
                         playerConnection.service.toggleLike()
@@ -612,7 +613,7 @@ fun Queue(
                     ReorderableItem(
                         state = reorderableState,
                         key = window.uid.hashCode(),
-                    ) {
+                    ) { isDragging ->
                         val currentItem by rememberUpdatedState(window)
                         val isActive = window.uid == currentPlayingUid
                         val dismissBoxState =
@@ -717,7 +718,7 @@ fun Queue(
                                     modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .background(backgroundColor)
+                                        .background(if (backdrop == null || isDragging) backgroundColor else Color.Transparent)
                                         .combinedClickable(
                                             onClick = {
                                                 if (selection) {

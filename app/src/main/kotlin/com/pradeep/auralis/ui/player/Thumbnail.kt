@@ -480,85 +480,20 @@ fun Thumbnail(
                             var skipMultiplier by remember { mutableStateOf(1) }
                             var lastTapTime by remember { mutableLongStateOf(0L) }
                             val itemMetadata = remember(item) { item.metadata }
-                            val storefront =
-                                remember {
-                                    val country = Locale.getDefault().country
-                                    if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
-                                }
                             val shouldAnimateCanvas =
                                 auralisCanvasEnabled &&
                                     isPlayerVisible() &&
                                     item.mediaId.isNotBlank() &&
                                     item.mediaId == currentMediaItem?.mediaId
-                            var canvasArtwork by remember(item.mediaId) { mutableStateOf<CanvasArtwork?>(null) }
-                            var canvasFetchedAtMs by remember(item.mediaId) { mutableLongStateOf(0L) }
-                            var canvasFetchInFlight by remember(item.mediaId) { mutableStateOf(false) }
-
-                            LaunchedEffect(shouldAnimateCanvas) {
-                                if (!shouldAnimateCanvas) {
-                                    canvasArtwork = null
-                                    canvasFetchedAtMs = 0L
-                                    canvasFetchInFlight = false
-                                }
-                            }
-
-                            LaunchedEffect(shouldAnimateCanvas, item.mediaId) {
-                                if (!shouldAnimateCanvas) return@LaunchedEffect
-
-                                CanvasArtworkPlaybackCache.get(item.mediaId)?.let { cached ->
-                                    canvasArtwork = cached
-                                    canvasFetchedAtMs = System.currentTimeMillis()
-                                    canvasFetchInFlight = false
-                                    return@LaunchedEffect
-                                }
-
-                                val songTitleRaw =
-                                    itemMetadata?.title
-                                        ?.takeIf { it.isNotBlank() }
-                                        ?: item.mediaMetadata.title?.toString()
-                                        ?: return@LaunchedEffect
-
-                                val artistNameRaw =
-                                    itemMetadata?.artists?.firstOrNull()?.name
-                                        ?.takeIf { it.isNotBlank() }
+                            val canvasArtwork =
+                                rememberCanvasArtwork(
+                                    mediaId = item.mediaId,
+                                    title = itemMetadata?.title?.takeIf { it.isNotBlank() } ?: item.mediaMetadata.title?.toString(),
+                                    artist = itemMetadata?.artists?.firstOrNull()?.name?.takeIf { it.isNotBlank() }
                                         ?: item.mediaMetadata.artist?.toString()
-                                        ?: item.mediaMetadata.subtitle?.toString()
-                                        ?: ""
-
-                                val now = System.currentTimeMillis()
-                                if (canvasFetchInFlight) return@LaunchedEffect
-                                canvasFetchInFlight = true
-
-                                val fetched =
-                                    withContext(Dispatchers.IO) {
-                                        val songTitle = normalizeCanvasSongTitle(songTitleRaw)
-                                        val artistName = normalizeCanvasArtistName(artistNameRaw)
-                                        val candidates =
-                                            linkedSetOf(
-                                                songTitle to artistName,
-                                                songTitleRaw to artistName,
-                                                songTitle to artistNameRaw,
-                                                songTitleRaw to artistNameRaw,
-                                            ).filter { (song, artist) ->
-                                                song.isNotBlank() && artist.isNotBlank()
-                                            }
-
-                                        candidates.firstNotNullOfOrNull { (song, artist) ->
-                                            AuralisCanvas
-                                                .getBySongArtist(
-                                                    song = song,
-                                                    artist = artist,
-                                                    storefront = storefront,
-                                                )?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
-                                        }
-                                    }
-                                canvasArtwork = fetched
-                                canvasFetchedAtMs = now
-                                if (fetched != null) {
-                                    CanvasArtworkPlaybackCache.put(item.mediaId, fetched)
-                                }
-                                canvasFetchInFlight = false
-                            }
+                                        ?: item.mediaMetadata.subtitle?.toString(),
+                                    isWanted = shouldAnimateCanvas,
+                                )
 
                             Box(
                                 modifier = Modifier
@@ -690,12 +625,63 @@ fun Thumbnail(
     }
 }
 
+/** The moving picture for a song, or null while there is none. Only looks for it when [isWanted]. */
 @Composable
-private fun CanvasArtworkPlayer(
+internal fun rememberCanvasArtwork(
+    mediaId: String,
+    title: String?,
+    artist: String?,
+    isWanted: Boolean,
+): CanvasArtwork? {
+    var canvasArtwork by remember(mediaId) { mutableStateOf<CanvasArtwork?>(null) }
+    val storefront =
+        remember {
+            val country = Locale.getDefault().country
+            if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
+        }
+
+    LaunchedEffect(isWanted, mediaId) {
+        if (!isWanted) {
+            canvasArtwork = null
+            return@LaunchedEffect
+        }
+        CanvasArtworkPlaybackCache.get(mediaId)?.let { cached ->
+            canvasArtwork = cached
+            return@LaunchedEffect
+        }
+
+        val songTitleRaw = title ?: return@LaunchedEffect
+        val artistNameRaw = artist.orEmpty()
+        val fetched =
+            withContext(Dispatchers.IO) {
+                val songTitle = normalizeCanvasSongTitle(songTitleRaw)
+                val artistName = normalizeCanvasArtistName(artistNameRaw)
+                linkedSetOf(
+                    songTitle to artistName,
+                    songTitleRaw to artistName,
+                    songTitle to artistNameRaw,
+                    songTitleRaw to artistNameRaw,
+                ).filter { (song, name) ->
+                    song.isNotBlank() && name.isNotBlank()
+                }.firstNotNullOfOrNull { (song, name) ->
+                    AuralisCanvas
+                        .getBySongArtist(song = song, artist = name, storefront = storefront)
+                        ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
+                }
+            }
+        canvasArtwork = fetched
+        if (fetched != null) CanvasArtworkPlaybackCache.put(mediaId, fetched)
+    }
+    return canvasArtwork
+}
+
+@Composable
+internal fun CanvasArtworkPlayer(
     primaryUrl: String?,
     fallbackUrl: String?,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
 ) {
     val context = LocalContext.current
     val primary = primaryUrl?.takeIf { it.isNotBlank() }
@@ -850,7 +836,7 @@ private fun CanvasArtworkPlayer(
                 layoutParams = android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
                 player = exoPlayer
                 useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                this.resizeMode = resizeMode
                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
             }
         },
