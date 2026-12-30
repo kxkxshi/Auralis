@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.extensions.filterExplicit
+import com.pradeep.auralis.extensions.filterExplicitAlbums
 import com.pradeep.auralis.models.HomeHighlights
 import com.pradeep.auralis.utils.RemoteSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,10 +112,11 @@ class HomeViewModel @Inject constructor(
         return chips?.filterNot { it.title.contains("podcasts", ignoreCase = true) }
     }
 
-    private suspend fun getQuickPicks(){
+    private suspend fun getQuickPicks() {
+        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
         when (quickPicksEnum.first()) {
-            QuickPicks.QUICK_PICKS -> quickPicks.value = database.quickPicks().first().shuffled().take(20)
-            QuickPicks.LAST_LISTEN -> songLoad()
+            QuickPicks.QUICK_PICKS -> quickPicks.value = database.quickPicks().first().filterExplicit(hideExplicit).shuffled().take(20)
+            QuickPicks.LAST_LISTEN -> songLoad(hideExplicit)
         }
     }
 
@@ -128,7 +131,7 @@ class HomeViewModel @Inject constructor(
                 val fromTimeStamp = System.currentTimeMillis() - 86400000 * 7 * 2
 
                 launch { getQuickPicks() }
-                launch { forgottenFavorites.value = database.forgottenFavorites().first().shuffled().take(20) }
+                launch { forgottenFavorites.value = database.forgottenFavorites().first().filterExplicit(hideExplicit).shuffled().take(20) }
                 launch {
                     try {
                         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
@@ -139,9 +142,9 @@ class HomeViewModel @Inject constructor(
                 
                 launch {
                     val keepListeningSongs = database.mostPlayedSongs(fromTimeStamp, limit = 15, offset = 5)
-                        .first().shuffled().take(10)
+                        .first().filterExplicit(hideExplicit).shuffled().take(10)
                     val keepListeningAlbums = database.mostPlayedAlbums(fromTimeStamp, limit = 8, offset = 2)
-                        .first().filter { it.album.thumbnailUrl != null }.shuffled().take(5)
+                        .first().filterExplicitAlbums(hideExplicit).filter { it.album.thumbnailUrl != null }.shuffled().take(5)
                     val keepListeningArtists = database.mostPlayedArtists(fromTimeStamp)
                         .first().filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }
                         .shuffled().take(5)
@@ -254,11 +257,11 @@ class HomeViewModel @Inject constructor(
                 homePage.value?.sections?.flatMap { it.items }.orEmpty()
     }
 
-    private suspend fun songLoad() {
+    private suspend fun songLoad(hideExplicit: Boolean) {
         val song = database.events().first().firstOrNull()?.song
         if (song != null) {
             if (database.hasRelatedSongs(song.id)) {
-                val relatedSongs = database.getRelatedSongs(song.id).first().shuffled().take(20)
+                val relatedSongs = database.getRelatedSongs(song.id).first().filterExplicit(hideExplicit).shuffled().take(20)
                 quickPicks.value = relatedSongs
             }
         }
