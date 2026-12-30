@@ -362,10 +362,8 @@ interface DatabaseDao {
     @Query(
         """
         SELECT song.*
-        FROM (SELECT *, COUNT(1) AS referredCount
-              FROM related_song_map
-              GROUP BY relatedSongId) map
-                 JOIN song ON song.id = map.relatedSongId
+        FROM related_song_map
+                 JOIN song ON song.id = related_song_map.relatedSongId
         WHERE songId IN (SELECT songId
                          FROM (SELECT songId
                                FROM event
@@ -385,7 +383,8 @@ interface DatabaseDao {
                                FROM song
                                ORDER BY totalPlayTime DESC
                                LIMIT 10))
-        ORDER BY referredCount DESC
+        GROUP BY song.id
+        ORDER BY COUNT(1) DESC
         LIMIT 100
     """,
     )
