@@ -10,25 +10,18 @@
 
 package com.pradeep.auralis
 
-import com.pradeep.auralis.ui.screens.navigateToTab
-import androidx.compose.ui.layout.layout
-import com.pradeep.auralis.ui.screens.MainTabScreen
-import com.pradeep.auralis.ui.component.rememberMainTabsState
-import com.pradeep.auralis.ui.component.MainTabsHost
-import com.pradeep.auralis.utils.UiQuiet
-import android.view.MotionEvent
-import android.annotation.SuppressLint
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -38,12 +31,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -68,20 +62,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.core.content.ContextCompat
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -108,6 +99,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
@@ -124,19 +116,19 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -146,28 +138,20 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.valentinilk.shimmer.LocalShimmerTheme
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import com.pradeep.auralis.utils.PreferenceStore
-import kotlinx.coroutines.withContext
 import com.pradeep.auralis.constants.AppBarHeight
 import com.pradeep.auralis.constants.AppLanguageKey
+import com.pradeep.auralis.constants.AuroraMovesKey
 import com.pradeep.auralis.constants.CustomThemeColorKey
 import com.pradeep.auralis.constants.DarkModeKey
 import com.pradeep.auralis.constants.DefaultOpenTabKey
 import com.pradeep.auralis.constants.DisableScreenshotKey
+import com.pradeep.auralis.constants.DockMargin
 import com.pradeep.auralis.constants.DynamicThemeKey
+import com.pradeep.auralis.constants.IsUserNameAskedKey
+import com.pradeep.auralis.constants.LiquidGlassKey
 import com.pradeep.auralis.constants.MiniPlayerBottomSpacing
 import com.pradeep.auralis.constants.MiniPlayerHeight
 import com.pradeep.auralis.constants.NavigationBarAnimationSpec
-import com.pradeep.auralis.constants.LiquidGlassKey
 import com.pradeep.auralis.constants.NavigationBarHeight
 import com.pradeep.auralis.constants.PauseSearchHistoryKey
 import com.pradeep.auralis.constants.PureBlackKey
@@ -175,75 +159,82 @@ import com.pradeep.auralis.constants.SYSTEM_DEFAULT
 import com.pradeep.auralis.constants.SearchSource
 import com.pradeep.auralis.constants.SlimNavBarHeight
 import com.pradeep.auralis.constants.SlimNavBarKey
-
-
 import com.pradeep.auralis.constants.StopMusicOnTaskClearKey
 import com.pradeep.auralis.constants.UseNewMiniPlayerDesignKey
 import com.pradeep.auralis.constants.UseSystemFontKey
+import com.pradeep.auralis.constants.UserNameKey
 import com.pradeep.auralis.db.MusicDatabase
 import com.pradeep.auralis.db.entities.SearchHistory
+import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.innertube.models.SongItem
-import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.playback.DownloadUtil
 import com.pradeep.auralis.playback.MusicService
 import com.pradeep.auralis.playback.MusicService.MusicBinder
 import com.pradeep.auralis.playback.PlayerConnection
 import com.pradeep.auralis.playback.queues.ListQueue
-
+import com.pradeep.auralis.together.TogetherOnlineLink
+import com.pradeep.auralis.ui.component.AnnouncementDialog
+import com.pradeep.auralis.ui.component.AuroraLights
 import com.pradeep.auralis.ui.component.BottomSheetMenu
 import com.pradeep.auralis.ui.component.BottomSheetPage
 import com.pradeep.auralis.ui.component.COLLAPSED_ANCHOR
 import com.pradeep.auralis.ui.component.DISMISSED_ANCHOR
 import com.pradeep.auralis.ui.component.EXPANDED_ANCHOR
-import com.pradeep.auralis.ui.component.IconButton
-
-import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
-import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.FrostedWhileCovered
+import com.pradeep.auralis.ui.component.IconButton
+import com.pradeep.auralis.ui.component.LastTouch
 import com.pradeep.auralis.ui.component.LiquidNavigationBar
-import com.pradeep.auralis.ui.component.TabBadge
+import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.component.LocalGlassBackdrop
-import com.pradeep.auralis.ui.component.recordBackdrop
-import com.pradeep.auralis.ui.component.rememberGlassBackdrop
 import com.pradeep.auralis.ui.component.LocalLiquidGlassEnabled
+import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.LocalSnowCover
+import com.pradeep.auralis.ui.component.MainTabsHost
+import com.pradeep.auralis.ui.component.SeasonalEffect
+import com.pradeep.auralis.ui.component.SeasonalEffectType
+import com.pradeep.auralis.ui.component.SnowCover
+import com.pradeep.auralis.ui.component.TabBadge
 import com.pradeep.auralis.ui.component.TopSearch
+import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.component.ambientBackground
 import com.pradeep.auralis.ui.component.liquidGlass
-import com.pradeep.auralis.ui.component.supportsGlassBlur
+import com.pradeep.auralis.ui.component.recordBackdrop
 import com.pradeep.auralis.ui.component.rememberBottomSheetState
+import com.pradeep.auralis.ui.component.rememberGlassBackdrop
+import com.pradeep.auralis.ui.component.rememberMainTabsState
+import com.pradeep.auralis.ui.component.rememberSeasonalEffect
+import com.pradeep.auralis.ui.component.rememberSeasonalTheme
 import com.pradeep.auralis.ui.component.shimmer.ShimmerTheme
+import com.pradeep.auralis.ui.component.snowPile
+import com.pradeep.auralis.ui.component.supportsGlassBlur
 import com.pradeep.auralis.ui.menu.YouTubeSongMenu
 import com.pradeep.auralis.ui.player.BottomSheetPlayer
+import com.pradeep.auralis.ui.screens.MainTabScreen
+import com.pradeep.auralis.ui.screens.NameQuestionScreen
 import com.pradeep.auralis.ui.screens.NavTransitions
 import com.pradeep.auralis.ui.screens.Screens
+import com.pradeep.auralis.ui.screens.navigateToTab
 import com.pradeep.auralis.ui.screens.navigationBuilder
 import com.pradeep.auralis.ui.screens.search.LocalSearchScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchScreen
 import com.pradeep.auralis.ui.screens.settings.DarkMode
 import com.pradeep.auralis.ui.screens.settings.NavigationTab
+import com.pradeep.auralis.ui.theme.AuralisLook
 import com.pradeep.auralis.ui.theme.AuralisTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.DefaultThemeColor
 import com.pradeep.auralis.ui.theme.extractThemeColor
-import com.pradeep.auralis.together.TogetherOnlineLink
-import com.pradeep.auralis.ui.component.AnnouncementDialog
-import com.pradeep.auralis.ui.component.SeasonalEffect
-import com.pradeep.auralis.ui.component.SeasonalEffectType
-import com.pradeep.auralis.ui.component.LocalSnowCover
-import com.pradeep.auralis.ui.component.SnowCover
-import com.pradeep.auralis.ui.component.rememberSeasonalEffect
-import com.pradeep.auralis.ui.component.rememberSeasonalTheme
-import com.pradeep.auralis.ui.component.snowPile
 import com.pradeep.auralis.ui.theme.palette
-import com.pradeep.auralis.ui.component.UpdateDialog
 import com.pradeep.auralis.ui.utils.appBarScrollBehavior
 import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.resetHeightOffset
-import com.pradeep.auralis.utils.RemoteFeature
 import com.pradeep.auralis.utils.CrashReports
+import com.pradeep.auralis.utils.PreferenceStore
+import com.pradeep.auralis.utils.RemoteFeature
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.SyncUtils
+import com.pradeep.auralis.utils.UiQuiet
 import com.pradeep.auralis.utils.UsageStats
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.get
@@ -251,11 +242,22 @@ import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.utils.reportException
 import com.pradeep.auralis.utils.setAppLocale
+import com.pradeep.auralis.utils.togetherDisplayName
 import com.pradeep.auralis.viewmodels.HomeViewModel
+import com.valentinilk.shimmer.LocalShimmerTheme
+import dagger.hilt.android.AndroidEntryPoint
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
 @AndroidEntryPoint
@@ -316,11 +318,7 @@ class MainActivity : ComponentActivity() {
         pendingTogetherJoinLink = null
         lifecycleScope.launch(Dispatchers.IO) {
             val displayName =
-                runCatching { dataStore.data.first()[com.pradeep.auralis.constants.TogetherDisplayNameKey] }
-                    .getOrNull()
-                    ?.trim()
-                    .orEmpty()
-                    .ifBlank { Build.MODEL ?: getString(R.string.app_name) }
+                runCatching { dataStore.data.first() }.getOrNull().togetherDisplayName(this@MainActivity)
             withContext(Dispatchers.Main) {
                 val code = TogetherOnlineLink.decode(pending)
                 if (code != null) {
@@ -533,8 +531,11 @@ class MainActivity : ComponentActivity() {
             val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
             val pureBlack = pureBlackEnabled && useDarkTheme
 
+            val customLook = remember(customThemeColorValue) { AuralisLook.find(customThemeColorValue) }
+            val isAurora = customLook == AuralisLook.Aurora && !enableDynamicTheme && useDarkTheme
+            val auroraMoves by rememberPreference(AuroraMovesKey, defaultValue = true)
             val customThemeSeedPalette = remember(customThemeColorValue) {
-                if (customThemeColorValue.startsWith("#")) {
+                if (customLook != null || customThemeColorValue.startsWith("#")) {
                     null
                 } else if (customThemeColorValue.startsWith("seedPalette:")) {
                     com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec.decodeFromPreference(customThemeColorValue)
@@ -561,7 +562,7 @@ class MainActivity : ComponentActivity() {
                         DefaultThemeColor
                     }
                 } else {
-                    customThemeSeedPalette?.primary ?: DefaultThemeColor
+                    customLook?.base ?: customThemeSeedPalette?.primary ?: DefaultThemeColor
                 }
             }
 
@@ -612,11 +613,13 @@ class MainActivity : ComponentActivity() {
                 if (seasonalEffect == SeasonalEffectType.Snow) SnowCover() else null
             }
             val seasonalPalette = remember(seasonalTheme) { seasonalTheme?.palette() }
+            val showsAurora = isAurora && seasonalPalette == null
 
             AuralisTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack,
                 themeColor = themeColor,
+                look = customLook.takeIf { !enableDynamicTheme },
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
                 seasonalPalette = seasonalPalette,
                 useSystemFont = useSystemFont,
@@ -651,6 +654,8 @@ class MainActivity : ComponentActivity() {
                     val remoteConfig by RemoteSettings.config.collectAsState()
                     val glassEnabled = prefersGlass && remoteConfig.isOn(RemoteFeature.LiquidGlass)
                     val glassBackdrop = rememberGlassBackdrop()
+                    var isNameAsked by rememberPreference(IsUserNameAskedKey, defaultValue = false)
+                    var userName by rememberPreference(UserNameKey, defaultValue = "")
                     // Web pages draw through their own surface, so they aren't recorded for the glass.
                     val isWebScreen = currentRoute == "login"
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
@@ -1008,8 +1013,10 @@ class MainActivity : ComponentActivity() {
                         LocalLiquidGlassEnabled provides glassEnabled,
                         LocalSnowCover provides snowCover,
                     ) {
-                        AnnouncementDialog()
-                        UpdateDialog()
+                        if (isNameAsked) {
+                            AnnouncementDialog()
+                            UpdateDialog()
+                        }
 
                         FrostedWhileCovered(
                             overlayVisible = { menuState.isVisible || bottomSheetPageState.isVisible }
@@ -1285,25 +1292,7 @@ class MainActivity : ComponentActivity() {
                                                             .focusRequester(searchBarFocusRequester)
                                                             .let { with(this@BoxWithConstraints) { it.align(Alignment.TopCenter) } },
                                                     focusRequester = searchBarFocusRequester,
-                                                    colors = if (pureBlack && active) {
-                                                        SearchBarDefaults.colors(
-                                                            containerColor = Color.Black,
-                                                            dividerColor = Color.DarkGray,
-                                                            inputFieldColors = TextFieldDefaults.colors(
-                                                                focusedTextColor = Color.White,
-                                                                unfocusedTextColor = Color.Gray,
-                                                                focusedContainerColor = Color.Transparent,
-                                                                unfocusedContainerColor = Color.Transparent,
-                                                                cursorColor = Color.White,
-                                                                focusedIndicatorColor = Color.Transparent,
-                                                                unfocusedIndicatorColor = Color.Transparent,
-                                                            )
-                                                        )
-                                                    } else {
-                                                        SearchBarDefaults.colors(
-                                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                                        )
-                                                    }
+                                                    pureBlack = pureBlack,
                                                 ) {
                                                     Crossfade(
                                                         targetState = searchSource,
@@ -1320,7 +1309,6 @@ class MainActivity : ComponentActivity() {
                                                                     query = query.text,
                                                                     navController = navController,
                                                                     onDismiss = { onActiveChange(false) },
-                                                                    pureBlack = pureBlack,
                                                                 )
 
                                                             SearchSource.ONLINE ->
@@ -1344,7 +1332,6 @@ class MainActivity : ComponentActivity() {
                                                                         }
                                                                     },
                                                                     onDismiss = { onActiveChange(false) },
-                                                                    pureBlack = pureBlack
                                                                 )
                                                         }
                                                     }
@@ -1389,8 +1376,8 @@ class MainActivity : ComponentActivity() {
                                                         modifier = Modifier
                                                             .align(Alignment.BottomCenter)
                                                             .padding(
-                                                                start = 16.dp,
-                                                                end = 16.dp,
+                                                                start = DockMargin,
+                                                                end = DockMargin,
                                                                 bottom = bottomInset + floatingBarsBottomPadding,
                                                             )
                                                             .fillMaxWidth()
@@ -1438,8 +1425,18 @@ class MainActivity : ComponentActivity() {
                                                     Modifier
                                                 }
                                             )
-                                            .ambientBackground(pureBlack)
+                                            .then(
+                                                if (showsAurora) Modifier.background(MaterialTheme.colorScheme.background) else Modifier.ambientBackground(pureBlack)
+                                            )
                                     ) {
+                                        if (showsAurora) {
+                                            AuroraLights(
+                                                isMoving = auroraMoves && !playerBottomSheetState.isExpanded,
+                                                isOnBlack = pureBlack,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+
                                         MainTabsHost(
                                             state = mainTabs,
                                             modifier =
@@ -1541,6 +1538,19 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    AnimatedVisibility(
+                        visible = !isNameAsked,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(280)) + scaleOut(tween(320), targetScale = 1.04f),
+                    ) {
+                        NameQuestionScreen(
+                            onDone = { name ->
+                                if (name.isNotEmpty()) userName = name
+                                isNameAsked = true
+                            },
+                        )
+                    }
+
                     // Last, so that it is drawn over every screen, the player and the menus.
                     seasonalEffect?.let { SeasonalEffect(it, snowCover) }
                 }
@@ -1550,6 +1560,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         UiQuiet.onTouch(event)
+        LastTouch.onTouch(event)
         return super.dispatchTouchEvent(event)
     }
 
