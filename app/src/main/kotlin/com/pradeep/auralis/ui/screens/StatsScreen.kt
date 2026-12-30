@@ -135,6 +135,7 @@ fun StatsScreen(
     val mostPlayedSongsStats by viewModel.mostPlayedSongsStats.collectAsState()
     val mostPlayedArtists by viewModel.mostPlayedArtists.collectAsState()
     val mostPlayedAlbums by viewModel.mostPlayedAlbums.collectAsState()
+    val totalListeningTime by viewModel.totalListeningTime.collectAsState()
     val firstEvent by viewModel.firstEvent.collectAsState()
     val currentDate = LocalDateTime.now()
 
@@ -396,9 +397,10 @@ fun StatsScreen(
             }
 
             item(key = "artistPieChart") {
-                if (mostPlayedArtists.isNotEmpty()) {
+                if (totalListeningTime > 0) {
                     Spacer(modifier = Modifier.size(16.dp))
                     ArtistPieChart(
+                        totalTime = totalListeningTime,
                         artists = mostPlayedArtists.take(5), // Top 5 artists for the chart
                         modifier = Modifier
                             .fillMaxWidth()
@@ -604,11 +606,11 @@ fun StatsScreen(
 
 @Composable
 fun ArtistPieChart(
+    totalTime: Long,
     artists: List<Artist>,
     modifier: Modifier = Modifier
 ) {
-    val totalTime = artists.sumOf { it.timeListened ?: 0L }
-    if (totalTime == 0L) return
+    val artistsTime = artists.sumOf { it.timeListened ?: 0L }.coerceAtLeast(1)
 
     Row(
         modifier = modifier,
@@ -624,7 +626,7 @@ fun ArtistPieChart(
 
             artists.forEach { artist ->
                 val time = artist.timeListened ?: 0L
-                val sweepAngle = (time.toFloat() / totalTime) * 360f
+                val sweepAngle = (time.toFloat() / artistsTime) * 360f
                 
                 // Only draw significant slices
                 if (sweepAngle > 1f) {

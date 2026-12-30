@@ -971,27 +971,31 @@ fun LocalPlaylistScreen(
                                                 showEditDialog = true
                                             } else if (playlist.playlist.browseId != null) {
                                                 coroutineScope.launch(Dispatchers.IO) {
-                                                    val playlistPage = YouTube.playlist(playlist.playlist.browseId)
-                                                        .completed()
-                                                        .getOrNull() ?: return@launch
-                                                    database.transaction {
-                                                        clearPlaylist(playlist.id)
-                                                        playlistPage.songs
-                                                            .map(SongItem::toMediaMetadata)
-                                                            .onEach(::insert)
-                                                            .mapIndexed { position, song ->
-                                                                PlaylistSongMap(
-                                                                    songId = song.id,
-                                                                    playlistId = playlist.id,
-                                                                    position = position,
-                                                                    setVideoId = song.setVideoId
-                                                                )
-                                                            }
-                                                            .forEach(::insert)
+                                                    // With only a part of the songs, the rest would be lost here.
+                                                    val songs = YouTube.playlist(playlist.playlist.browseId)
+                                                        .completed(requireAll = true)
+                                                        .getOrNull()?.songs.orEmpty()
+                                                    if (songs.isNotEmpty()) {
+                                                        database.withTransaction {
+                                                            clearPlaylist(playlist.id)
+                                                            songs
+                                                                .map(SongItem::toMediaMetadata)
+                                                                .onEach(::insert)
+                                                                .mapIndexed { position, song ->
+                                                                    PlaylistSongMap(
+                                                                        songId = song.id,
+                                                                        playlistId = playlist.id,
+                                                                        position = position,
+                                                                        setVideoId = song.setVideoId
+                                                                    )
+                                                                }
+                                                                .forEach(::insert)
+                                                        }
                                                     }
-                                                }
-                                                coroutineScope.launch(Dispatchers.Main) {
-                                                    snackbarHostState.showSnackbar(context.getString(R.string.playlist_synced))
+                                                    val message = if (songs.isEmpty()) R.string.playlist_sync_failed else R.string.playlist_synced
+                                                    withContext(Dispatchers.Main) {
+                                                        snackbarHostState.showSnackbar(context.getString(message))
+                                                    }
                                                 }
                                             }
                                         },
