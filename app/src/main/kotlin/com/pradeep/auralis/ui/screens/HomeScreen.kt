@@ -10,21 +10,18 @@
 
 package com.pradeep.auralis.ui.screens
 
-import com.pradeep.auralis.ui.component.ScrollToTopEffect
-import com.pradeep.auralis.ui.component.TabBackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
+import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,55 +32,51 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import androidx.compose.material3.MaterialTheme
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.innertube.models.AlbumItem
-import com.pradeep.auralis.innertube.models.ArtistItem
-import com.pradeep.auralis.innertube.models.PlaylistItem
-import com.pradeep.auralis.innertube.models.SongItem
-import com.pradeep.auralis.innertube.utils.parseCookieString
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
-import com.pradeep.auralis.utils.RemoteSettings
-import com.pradeep.auralis.ui.menu.YouTubeSongMenu
-import com.pradeep.auralis.playback.queues.ListQueue
-import com.pradeep.auralis.extensions.togglePlayPause
-import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.constants.InnerTubeCookieKey
-import com.pradeep.auralis.constants.DisableBlurKey
 import com.pradeep.auralis.constants.ShowHomeCategoryChipsKey
 import com.pradeep.auralis.db.entities.Album
 import com.pradeep.auralis.db.entities.Artist
 import com.pradeep.auralis.db.entities.Playlist
 import com.pradeep.auralis.db.entities.Song
+import com.pradeep.auralis.extensions.toMediaItem
+import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.innertube.models.AlbumItem
+import com.pradeep.auralis.innertube.models.ArtistItem
+import com.pradeep.auralis.innertube.models.PlaylistItem
+import com.pradeep.auralis.innertube.models.SongItem
+import com.pradeep.auralis.innertube.utils.parseCookieString
 import com.pradeep.auralis.models.toMediaMetadata
+import com.pradeep.auralis.playback.queues.ListQueue
 import com.pradeep.auralis.playback.queues.LocalAlbumRadio
 import com.pradeep.auralis.playback.queues.YouTubeAlbumRadio
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.ChipsRow
+import com.pradeep.auralis.ui.component.GlassIconButton
 import com.pradeep.auralis.ui.component.HideOnScrollFAB
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.NavigationTitle
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
+import com.pradeep.auralis.ui.component.TabBackHandler
+import com.pradeep.auralis.ui.menu.YouTubeSongMenu
 import com.pradeep.auralis.ui.utils.SnapLayoutInfoProvider
+import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.HomeViewModel
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -132,7 +125,6 @@ fun HomeScreen(
     val accountName by viewModel.accountName.collectAsState()
     val accountImageUrl by viewModel.accountImageUrl.collectAsState()
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
-    val (disableBlur) = rememberPreference(DisableBlurKey, true)
     val (showHomeCategoryChips) = rememberPreference(ShowHomeCategoryChipsKey, true)
     val isLoggedIn = remember(innerTubeCookie) {
         "SAPISID" in parseCookieString(innerTubeCookie)
@@ -172,119 +164,10 @@ fun HomeScreen(
         forgottenFavoritesLazyGridState.scrollToItem(0)
     }
 
-
-    val color1 = MaterialTheme.colorScheme.primary
-    val color2 = MaterialTheme.colorScheme.secondary
-    val color3 = MaterialTheme.colorScheme.tertiary
-    val color4 = MaterialTheme.colorScheme.primaryContainer
-    val color5 = MaterialTheme.colorScheme.secondaryContainer
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
 
-        if (!disableBlur) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxSize(0.7f)
-                    .align(Alignment.TopCenter)
-                    .zIndex(-1f) // Place behind all content
-                    .drawWithCache {
-                        val width = this.size.width
-                        val height = this.size.height
-
-
-                        val brush1 = Brush.radialGradient(
-                            colors = listOf(
-                                color1.copy(alpha = 0.38f),
-                                color1.copy(alpha = 0.24f),
-                                color1.copy(alpha = 0.14f),
-                                color1.copy(alpha = 0.06f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.15f, height * 0.1f),
-                            radius = width * 0.55f
-                        )
-
-
-                        val brush2 = Brush.radialGradient(
-                            colors = listOf(
-                                color2.copy(alpha = 0.34f),
-                                color2.copy(alpha = 0.2f),
-                                color2.copy(alpha = 0.11f),
-                                color2.copy(alpha = 0.05f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.85f, height * 0.2f),
-                            radius = width * 0.65f
-                        )
-
-
-                        val brush3 = Brush.radialGradient(
-                            colors = listOf(
-                                color3.copy(alpha = 0.3f),
-                                color3.copy(alpha = 0.17f),
-                                color3.copy(alpha = 0.09f),
-                                color3.copy(alpha = 0.04f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.3f, height * 0.45f),
-                            radius = width * 0.6f
-                        )
-
-
-                        val brush4 = Brush.radialGradient(
-                            colors = listOf(
-                                color4.copy(alpha = 0.26f),
-                                color4.copy(alpha = 0.14f),
-                                color4.copy(alpha = 0.08f),
-                                color4.copy(alpha = 0.03f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.7f, height * 0.5f),
-                            radius = width * 0.7f
-                        )
-
-
-                        val brush5 = Brush.radialGradient(
-                            colors = listOf(
-                                color5.copy(alpha = 0.22f),
-                                color5.copy(alpha = 0.12f),
-                                color5.copy(alpha = 0.06f),
-                                color5.copy(alpha = 0.02f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.5f, height * 0.75f),
-                            radius = width * 0.8f
-                        )
-
-
-                        val overlayBrush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Transparent,
-                                surfaceColor.copy(alpha = 0.22f),
-                                surfaceColor.copy(alpha = 0.55f),
-                                surfaceColor
-                            ),
-                            startY = height * 0.4f,
-                            endY = height
-                        )
-
-                        onDrawBehind {
-                            drawRect(brush = brush1)
-                            drawRect(brush = brush2)
-                            drawRect(brush = brush3)
-                            drawRect(brush = brush4)
-                            drawRect(brush = brush5)
-                            drawRect(brush = overlayBrush)
-                        }
-                    }
-            ) {}
-        }
-        
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -309,6 +192,8 @@ fun HomeScreen(
                 state = lazylistState,
                 contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
             ) {
+                item(key = "greeting") { HomeGreeting() }
+
                 if (showHomeCategoryChips) {
                     item {
                         ChipsRow(
@@ -347,9 +232,24 @@ fun HomeScreen(
                         }
                     }
                     highlights.picks.takeIf { it.isNotEmpty() }?.let { picks ->
-                        item(key = "picks_title") { NavigationTitle(title = picksTitle) }
+                        item(key = "picks_title") { 
+                            NavigationTitle(
+                                title = picksTitle,
+                                trailing = {
+                                    GlassIconButton(
+                                        icon = R.drawable.shuffle,
+                                        contentDescription = stringResource(R.string.shuffle),
+                                        onClick = {
+                                            playerConnection.playQueue(
+                                                ListQueue(picksTitle, picks.shuffled().map { it.toMediaItem() }),
+                                            )
+                                        },
+                                    )
+                                },
+                            )
+                        }
                         item(key = "picks") {
-                            PicksRow(
+                            PicksGrid(
                                 picks = picks,
                                 activeId = mediaMetadata?.id,
                                 isPlaying = isPlaying,
