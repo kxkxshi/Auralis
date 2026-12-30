@@ -51,16 +51,7 @@ constructor(
                     .mostPlayedSongsStats(
                         fromTimeStamp = statToPeriod(selection, t),
                         limit = -1,
-                        toTimeStamp =
-                        if (selection == OptionStats.CONTINUOUS || t == 0) {
-                            LocalDateTime
-                                .now()
-                                .toInstant(
-                                    ZoneOffset.UTC,
-                                ).toEpochMilli()
-                        } else {
-                            statToPeriod(selection, t - 1)
-                        },
+                        toTimeStamp = endOfPeriod(selection, t),
                     )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -74,16 +65,7 @@ constructor(
                     .mostPlayedSongs(
                         fromTimeStamp = statToPeriod(selection, t),
                         limit = -1,
-                        toTimeStamp =
-                        if (selection == OptionStats.CONTINUOUS || t == 0) {
-                            LocalDateTime
-                                .now()
-                                .toInstant(
-                                    ZoneOffset.UTC,
-                                ).toEpochMilli()
-                        } else {
-                            statToPeriod(selection, t - 1)
-                        },
+                        toTimeStamp = endOfPeriod(selection, t),
                     )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -97,16 +79,7 @@ constructor(
                     .mostPlayedArtists(
                         statToPeriod(selection, t),
                         limit = -1,
-                        toTimeStamp =
-                        if (selection == OptionStats.CONTINUOUS || t == 0) {
-                            LocalDateTime
-                                .now()
-                                .toInstant(
-                                    ZoneOffset.UTC,
-                                ).toEpochMilli()
-                        } else {
-                            statToPeriod(selection, t - 1)
-                        },
+                        toTimeStamp = endOfPeriod(selection, t),
                     ).map { artists ->
                         artists.filter { it.artist.isYouTubeArtist }
                     }
@@ -121,16 +94,7 @@ constructor(
                 database.mostPlayedAlbums(
                     statToPeriod(selection, t),
                     limit = -1,
-                    toTimeStamp =
-                    if (selection == OptionStats.CONTINUOUS || t == 0) {
-                        LocalDateTime
-                            .now()
-                            .toInstant(
-                                ZoneOffset.UTC,
-                            ).toEpochMilli()
-                    } else {
-                        statToPeriod(selection, t - 1)
-                    },
+                    toTimeStamp = endOfPeriod(selection, t),
                 )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -176,3 +140,7 @@ constructor(
         }
     }
 }
+
+/** A period that is still running has no end, so that songs played while the page is open count too. */
+internal fun endOfPeriod(selection: OptionStats, index: Int): Long =
+    if (selection == OptionStats.CONTINUOUS || index == 0) Long.MAX_VALUE else statToPeriod(selection, index - 1)
