@@ -270,6 +270,7 @@
     <string name="theme_export_success">Theme exported</string>
     <string name="theme_export_failed">Export failed</string>
     <string name="theme_import_success">Theme imported</string>
+    <string name="playlist_sync_failed">Couldn\'t sync the playlist. Please try again.</string>
     <string name="theme_import_failed">Import failed</string>
     <string name="theme_import_failed_title">Can\'t import theme</string>
 

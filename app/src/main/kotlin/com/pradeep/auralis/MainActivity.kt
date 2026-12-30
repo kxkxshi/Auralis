@@ -236,6 +236,7 @@ import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.SyncUtils
 import com.pradeep.auralis.utils.UiQuiet
 import com.pradeep.auralis.utils.UsageStats
+import com.pradeep.auralis.utils.YouTubeLink
 import com.pradeep.auralis.utils.dataStore
 import com.pradeep.auralis.utils.get
 import com.pradeep.auralis.utils.rememberEnumPreference
@@ -1592,66 +1593,64 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        when (val path = uri.pathSegments.firstOrNull()) {
-            "playlist" -> uri.getQueryParameter("list")?.let { playlistId ->
-                if (playlistId.startsWith("OLAK5uy_")) {
+        val link =
+            if (isAppLink) {
+                if (authority != "song") return
+                YouTubeLink.Video(uri.getQueryParameter("v") ?: return, uri.getQueryParameter("list"))
+            } else if (uri.isHierarchical) {
+                YouTubeLink.parse(uri.host, uri.pathSegments, uri::getQueryParameter)
+            } else {
+                null
+            }
+
+        when (link) {
+            is YouTubeLink.Playlist ->
+                if (link.id.startsWith("OLAK5uy_")) {
                     coroutineScope.launch {
-                        YouTube.albumSongs(playlistId).onSuccess { songs ->
+                        YouTube.albumSongs(link.id).onSuccess { songs ->
                             songs.firstOrNull()?.album?.id?.let { browseId ->
                                 navController.navigate("album/$browseId")
                             }
                         }.onFailure { reportException(it) }
                     }
                 } else {
-                    navController.navigate("online_playlist/$playlistId")
-                }
-            }
-
-            "browse" -> uri.lastPathSegment?.let { browseId ->
-                navController.navigate("album/$browseId")
-            }
-
-            "channel", "c" -> uri.lastPathSegment?.let { artistId ->
-                navController.navigate("artist/$artistId")
-            }
-
-            else -> {
-                val videoId = when {
-                    path == "watch" || (isAppLink && authority == "song") -> uri.getQueryParameter("v")
-                    uri.host == "youtube" -> uri.pathSegments.firstOrNull()
-                    else -> null
+                    navController.navigate("online_playlist/${link.id}")
                 }
 
-                val playlistId = uri.getQueryParameter("list")
+            is YouTubeLink.Album -> navController.navigate("album/${link.id}")
 
-                videoId?.let { vid ->
-                    coroutineScope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            YouTube.queue(listOf(vid), playlistId)
-                        }
+            is YouTubeLink.Artist -> navController.navigate("artist/${link.id}")
 
-                        result.onSuccess { queued ->
-                            val mediaItem =
-                                queued.firstOrNull { it.id == vid }?.toMediaItem()
-                                    ?: queued.firstOrNull()?.toMediaItem()
-                                    ?: MediaItem
-                                        .Builder()
-                                        .setMediaId(vid)
-                                        .setUri(vid)
-                                        .setCustomCacheKey(vid)
-                                        .build()
-                            pendingDeepLinkSong =
-                                PendingDeepLinkSong(
-                                    mediaItem = mediaItem,
-                                )
-                            startMusicServiceSafely()
-                            playPendingDeepLinkSongIfReady()
-                        }.onFailure {
-                            reportException(it)
-                        }
+            is YouTubeLink.Search -> navController.navigate("search/${URLEncoder.encode(link.query, "UTF-8")}")
+
+            is YouTubeLink.Video ->
+                coroutineScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        YouTube.queue(listOf(link.id), link.playlistId)
+                    }
+
+                    result.onSuccess { queued ->
+                        val mediaItem =
+                            queued.firstOrNull { it.id == link.id }?.toMediaItem()
+                                ?: queued.firstOrNull()?.toMediaItem()
+                                ?: MediaItem
+                                    .Builder()
+                                    .setMediaId(link.id)
+                                    .setUri(link.id)
+                                    .setCustomCacheKey(link.id)
+                                    .build()
+                        pendingDeepLinkSong =
+                            PendingDeepLinkSong(
+                                mediaItem = mediaItem,
+                            )
+                        startMusicServiceSafely()
+                        playPendingDeepLinkSongIfReady()
+                    }.onFailure {
+                        reportException(it)
                     }
                 }
-            }
+
+            null -> Unit
         }
     }
 

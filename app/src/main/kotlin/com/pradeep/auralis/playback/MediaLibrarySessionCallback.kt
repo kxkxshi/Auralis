@@ -242,6 +242,36 @@ constructor(
         return items
     }
 
+    private suspend fun likedPlaylistItem(): MediaItem {
+        val likedSongCount = database.likedSongsCount().first()
+        return browsableMediaItem(
+            "${MusicService.PLAYLIST}/${PlaylistEntity.LIKED_PLAYLIST_ID}",
+            context.getString(R.string.liked_songs),
+            context.resources.getQuantityString(
+                R.plurals.n_song,
+                likedSongCount,
+                likedSongCount
+            ),
+            drawableUri(R.drawable.favorite),
+            MediaMetadata.MEDIA_TYPE_PLAYLIST,
+        )
+    }
+
+    private fun downloadedPlaylistItem(): MediaItem {
+        val downloadedSongCount = downloadUtil.downloads.value.values.count { it.state == Download.STATE_COMPLETED }
+        return browsableMediaItem(
+            "${MusicService.PLAYLIST}/${PlaylistEntity.DOWNLOADED_PLAYLIST_ID}",
+            context.getString(R.string.downloaded_songs),
+            context.resources.getQuantityString(
+                R.plurals.n_song,
+                downloadedSongCount,
+                downloadedSongCount
+            ),
+            drawableUri(R.drawable.download),
+            MediaMetadata.MEDIA_TYPE_PLAYLIST,
+        )
+    }
+
     override fun onGetChildren(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
@@ -317,32 +347,7 @@ constructor(
                         }
 
                     MusicService.PLAYLIST -> {
-                        val likedSongCount = database.likedSongsCount().first()
-                        val downloadedSongCount = downloadUtil.downloads.value.size
-                        listOf(
-                            browsableMediaItem(
-                                "${MusicService.PLAYLIST}/${PlaylistEntity.LIKED_PLAYLIST_ID}",
-                                context.getString(R.string.liked_songs),
-                                context.resources.getQuantityString(
-                                    R.plurals.n_song,
-                                    likedSongCount,
-                                    likedSongCount
-                                ),
-                                drawableUri(R.drawable.favorite),
-                                MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                            ),
-                            browsableMediaItem(
-                                "${MusicService.PLAYLIST}/${PlaylistEntity.DOWNLOADED_PLAYLIST_ID}",
-                                context.getString(R.string.downloaded_songs),
-                                context.resources.getQuantityString(
-                                    R.plurals.n_song,
-                                    downloadedSongCount,
-                                    downloadedSongCount
-                                ),
-                                drawableUri(R.drawable.download),
-                                MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                            ),
-                        ) +
+                        listOf(likedPlaylistItem(), downloadedPlaylistItem()) +
                                 database.playlistsByCreateDateAsc().first().map { playlist ->
                                     browsableMediaItem(
                                         "${MusicService.PLAYLIST}/${playlist.id}",
@@ -407,7 +412,7 @@ constructor(
 
                             else -> emptyList()
                         }
-                },
+                }.pageOf(page, pageSize),
                 params,
             )
         }
@@ -520,6 +525,12 @@ constructor(
                             null,
                         )
                     } ?: LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+
+                mediaId == "${MusicService.PLAYLIST}/${PlaylistEntity.LIKED_PLAYLIST_ID}" ->
+                    LibraryResult.ofItem(likedPlaylistItem(), null)
+
+                mediaId == "${MusicService.PLAYLIST}/${PlaylistEntity.DOWNLOADED_PLAYLIST_ID}" ->
+                    LibraryResult.ofItem(downloadedPlaylistItem(), null)
 
                 mediaId.startsWith("${MusicService.PLAYLIST}/") ->
                     database.playlist(mediaId.removePrefix("${MusicService.PLAYLIST}/")).first()?.let { playlist ->
@@ -635,7 +646,14 @@ constructor(
 
                 else -> {
                     val query = firstItem.requestMetadata.searchQuery?.trim().orEmpty()
-                    if (query.isBlank()) return@future defaultResult
+                    if (query.isBlank()) {
+                        // "Play music", without saying which.
+                        if (firstItem.requestMetadata.searchQuery == null) return@future defaultResult
+                        val songs =
+                            database.likedSongs(SongSortType.CREATE_DATE, descending = true).first()
+                                .ifEmpty { database.songsByCreateDateAsc().first().asReversed() }
+                        return@future MediaSession.MediaItemsWithStartPosition(songs.map { it.toMediaItem() }, 0, startPositionMs)
+                    }
 
                     val matchedSongs = database.searchSongs(query, previewSize = 50).first()
                     val songId = matchedSongs.firstOrNull()?.id ?: return@future defaultResult
@@ -712,4 +730,11 @@ constructor(
         private const val CONTENT_STYLE_LIST_ITEM = 1
         private const val CONTENT_STYLE_GRID_ITEM = 2
     }
+}
+
+/** The car may ask for a long list in parts, and an answer longer than [pageSize] fails. */
+internal fun <T> List<T>.pageOf(page: Int, pageSize: Int): List<T> {
+    if (page < 0 || pageSize <= 0) return emptyList()
+    val from = page.toLong() * pageSize
+    return if (from >= size) emptyList() else drop(from.toInt()).take(pageSize)
 }

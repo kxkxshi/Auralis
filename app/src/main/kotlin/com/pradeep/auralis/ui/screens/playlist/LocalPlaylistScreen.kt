@@ -10,17 +10,6 @@
 
 package com.pradeep.auralis.ui.screens.playlist
 
-import com.pradeep.auralis.ui.component.CoverHeader
-import com.pradeep.auralis.ui.component.GlassIconButton
-import com.pradeep.auralis.ui.component.onCover
-import com.pradeep.auralis.ui.component.PillButton
-import com.pradeep.auralis.ui.component.panelRow
-import com.pradeep.auralis.ui.component.coverPagePadding
-import com.pradeep.auralis.utils.joinByBullet
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.isPastCover
-import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.DownloadButton
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -119,14 +108,24 @@ import com.pradeep.auralis.playback.ExoDownloadService
 import com.pradeep.auralis.playback.queues.ListQueue
 import com.pradeep.auralis.playback.queues.LocalMixQueue
 import com.pradeep.auralis.ui.component.AssignTagsDialog
+import com.pradeep.auralis.ui.component.CoverHeader
 import com.pradeep.auralis.ui.component.DefaultDialog
+import com.pradeep.auralis.ui.component.DownloadButton
 import com.pradeep.auralis.ui.component.DraggableScrollbar
 import com.pradeep.auralis.ui.component.EditPlaylistDialog
 import com.pradeep.auralis.ui.component.EmptyPlaceholder
+import com.pradeep.auralis.ui.component.GlassIconButton
 import com.pradeep.auralis.ui.component.IconButton
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.PillButton
 import com.pradeep.auralis.ui.component.SongListItem
 import com.pradeep.auralis.ui.component.SortHeader
+import com.pradeep.auralis.ui.component.coverPagePadding
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.isPastCover
+import com.pradeep.auralis.ui.component.onCover
+import com.pradeep.auralis.ui.component.panelRow
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.menu.SelectionSongMenu
 import com.pradeep.auralis.ui.menu.SongMenu
 import com.pradeep.auralis.ui.screens.playlist.PlaylistSuggestionsSection
@@ -135,6 +134,7 @@ import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.ui.utils.formatCompactCount
 import com.pradeep.auralis.ui.utils.likeLabel
 import com.pradeep.auralis.ui.utils.selectAllLabel
+import com.pradeep.auralis.utils.joinByBullet
 import com.pradeep.auralis.utils.makeTimeString
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
@@ -142,6 +142,7 @@ import com.pradeep.auralis.viewmodels.LocalPlaylistViewModel
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -494,27 +495,31 @@ fun LocalPlaylistScreen(
                                                 showEditDialog = true
                                             } else if (playlist.playlist.browseId != null) {
                                                 coroutineScope.launch(Dispatchers.IO) {
-                                                    val playlistPage = YouTube.playlist(playlist.playlist.browseId)
-                                                        .completed()
-                                                        .getOrNull() ?: return@launch
-                                                    database.transaction {
-                                                        clearPlaylist(playlist.id)
-                                                        playlistPage.songs
-                                                            .map(SongItem::toMediaMetadata)
-                                                            .onEach(::insert)
-                                                            .mapIndexed { position, song ->
-                                                                PlaylistSongMap(
-                                                                    songId = song.id,
-                                                                    playlistId = playlist.id,
-                                                                    position = position,
-                                                                    setVideoId = song.setVideoId
-                                                                )
-                                                            }
-                                                            .forEach(::insert)
+                                                    // With only a part of the songs, the rest would be lost here.
+                                                    val songs = YouTube.playlist(playlist.playlist.browseId)
+                                                        .completed(requireAll = true)
+                                                        .getOrNull()?.songs.orEmpty()
+                                                    if (songs.isNotEmpty()) {
+                                                        database.withTransaction {
+                                                            clearPlaylist(playlist.id)
+                                                            songs
+                                                                .map(SongItem::toMediaMetadata)
+                                                                .onEach(::insert)
+                                                                .mapIndexed { position, song ->
+                                                                    PlaylistSongMap(
+                                                                        songId = song.id,
+                                                                        playlistId = playlist.id,
+                                                                        position = position,
+                                                                        setVideoId = song.setVideoId
+                                                                    )
+                                                                }
+                                                                .forEach(::insert)
+                                                        }
                                                     }
-                                                }
-                                                coroutineScope.launch(Dispatchers.Main) {
-                                                    snackbarHostState.showSnackbar(context.getString(R.string.playlist_synced))
+                                                    val message = if (songs.isEmpty()) R.string.playlist_sync_failed else R.string.playlist_synced
+                                                    withContext(Dispatchers.Main) {
+                                                        snackbarHostState.showSnackbar(context.getString(message))
+                                                    }
                                                 }
                                             }
                                         },
