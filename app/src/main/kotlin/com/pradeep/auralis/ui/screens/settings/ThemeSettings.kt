@@ -5,7 +5,6 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.rememberWhyAuroraRests
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -62,6 +61,7 @@ import com.pradeep.auralis.ui.component.SettingsLink
 import com.pradeep.auralis.ui.component.SettingsPage
 import com.pradeep.auralis.ui.component.SwitchRow
 import com.pradeep.auralis.ui.component.bouncyClickable
+import com.pradeep.auralis.ui.component.rememberWhyAuroraRests
 import com.pradeep.auralis.ui.theme.AuralisLook
 import com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec
 import com.pradeep.auralis.ui.theme.isDarkScheme
@@ -254,7 +254,7 @@ private fun AuroraCard(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Text(stringResource(R.string.look_aurora_desc), color = Color.White.copy(alpha = 0.86f), fontSize = 13.sp)
+                Text(stringResource(if (MaterialTheme.colorScheme.isDarkScheme) R.string.look_aurora_desc else R.string.look_aurora_needs_dark), color = Color.White.copy(alpha = 0.86f), fontSize = 13.sp)
             }
             if (isSelected) {
                 Icon(painterResource(R.drawable.check), null, tint = Color.White, modifier = Modifier.size(24.dp))

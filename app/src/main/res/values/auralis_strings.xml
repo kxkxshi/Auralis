@@ -487,4 +487,5 @@
     <string name="aurora_rests_battery_saver">Paused while battery saver is on</string>
     <string name="aurora_rests_animations_off">Paused because animations are off in the phone\'s settings</string>
     <string name="aurora_rests_old_android">Needs Android 13 or newer</string>
+    <string name="look_aurora_needs_dark">Northern lights. They show when dark mode is on</string>
 </resources>
