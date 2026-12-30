@@ -102,7 +102,7 @@ data class LibraryPage(
                         ?.map {
                             Artist(
                                 name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null
+                                id = it.navigationEndpoint?.browseEndpoint?.browseId
                             )
                         } ?: emptyList(),
                     album = renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
@@ -110,7 +110,7 @@ data class LibraryPage(
                             Album(
                                 name = it.text,
                                 id = it.navigationEndpoint?.browseEndpoint?.browseId
-                                    ?: return null
+                                    ?: return@let null
                             )
                         },
                     duration = renderer.fixedColumns?.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text?.parseTime(),
@@ -148,7 +148,7 @@ data class LibraryPage(
                     if (run.navigationEndpoint != null) {
                         artists.add(
                             Artist(
-                                id = run.navigationEndpoint.browseEndpoint?.browseId!!,
+                                id = run.navigationEndpoint.browseEndpoint?.browseId,
                                 name = run.text
                             )
                         )
