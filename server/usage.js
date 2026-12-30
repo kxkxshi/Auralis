@@ -1,5 +1,7 @@
 "use strict";
 
+const { createHash } = require("node:crypto");
+
 const PHONE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const VERSION = /^[\w.+-]{1,20}$/;
 
@@ -16,6 +18,8 @@ const MAX_LISTENED_SECONDS = 10 * 365 * 24 * 60 * 60;
 
 const FIRST_SEEN = "users:first-seen";
 const USERS = "users";
+const NAMES = "users:names";
+const MAX_USER_NAME_LENGTH = 30;
 
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
 const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" });
@@ -41,6 +45,9 @@ function parseReport(text) {
     return null;
   }
 }
+
+/** Stands for a phone on the admin page, because its id never leaves the server. */
+const keyOf = (id) => createHash("sha256").update(id).digest("base64url").slice(0, 22);
 
 /** Turns Redis's flat [key, value, key, value] answer into a Map. */
 function mapOf(flat) {
@@ -154,16 +161,29 @@ function createUsage({ redis, now = Date.now }) {
       return seconds;
     },
 
+    /** Changes the name that the owner sees for a user. An empty name brings the number back. Returns false when it can't. */
+    async rename(key, name) {
+      const trimmed = name.replace(/\s+/g, " ").trim();
+      if ([...trimmed].length > MAX_USER_NAME_LENGTH) return false;
+      const [ids] = await redis([["ZRANGE", FIRST_SEEN, 0, -1]]);
+      const id = ids.find((known) => keyOf(known) === key);
+      if (!id) return false;
+      await redis([trimmed ? ["HSET", NAMES, id, trimmed] : ["HDEL", NAMES, id]]);
+      return true;
+    },
+
     async load() {
       await flush();
       const days = lastDays(CHART_DAYS, now());
-      const [firstSeen, users, ...daily] = await redis([
+      const [firstSeen, users, names, ...daily] = await redis([
         ["ZRANGE", FIRST_SEEN, 0, -1],
         ["HGETALL", USERS],
+        ["HGETALL", NAMES],
         ...days.map((day) => ["SCARD", activeKey(day)]),
         ...days.map((day) => ["HGETALL", hoursKey(day)]),
       ]);
       const userById = mapOf(users || []);
+      const nameById = mapOf(names || []);
       return {
         online: countOnline(),
         days: days.map((day, i) => ({ day, users: daily[i] })),
@@ -172,7 +192,9 @@ function createUsage({ redis, now = Date.now }) {
         users: firstSeen.map((id, i) => {
           const [seconds, version, at] = (userById.get(id) || "0|?|0").split("|");
           return {
+            key: keyOf(id),
             number: i + 1,
+            name: nameById.get(id) || "",
             listenedSeconds: Number(seconds),
             lastDay: dayFormat.format(Number(at)),
             version,
@@ -183,4 +205,4 @@ function createUsage({ redis, now = Date.now }) {
   };
 }
 
-module.exports = { PHONE_ID, VERSION, createUsage, dayFormat, parseReport };
+module.exports = { MAX_USER_NAME_LENGTH, PHONE_ID, VERSION, createUsage, dayFormat, parseReport };

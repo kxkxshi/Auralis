@@ -128,7 +128,7 @@ const post = (baseUrl, path, form, headers) =>
 
 const tilesOf = (html) => [...html.matchAll(/<strong>([^<]+)<\/strong>/g)].map((match) => match[1]);
 const usersOf = (html) =>
-  [...html.matchAll(/>(User \d+)<\/th><td>([^<]+)<\/td><td>([^<]+)</g)].map((match) => match.slice(1));
+  [...html.matchAll(/<summary>([^<]+)<\/summary>(?:(?!<\/th>).)*<\/th><td>([^<]+)<\/td><td>([^<]+)</gs)].map((match) => match.slice(1));
 
 before(async () => {
   await new Promise((resolve) => database.listen(0, "127.0.0.1", resolve));
@@ -170,6 +170,33 @@ test("the page adds up downloads, users and listening time", async () => {
     ["User 1", "0 min", "3 Dec"],
   ]);
   assert.ok(![first, second, third].some((id) => html.includes(id)));
+});
+
+test("a user can be renamed, and keeps the name after more check-ins", async () => {
+  const baseUrl = await startReady();
+  const [first, second] = [randomUUID(), randomUUID()];
+  await report(baseUrl, first, 60);
+  clock += 1000;
+  await report(baseUrl, second, 120);
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const names = async () => usersOf(await readPage(baseUrl)).map(([name]) => name);
+  const keyOfUser = (html, number) => html.match(new RegExp(`name="user" value="([^"]+)">\\s*<input name="name" value="[^"]*" placeholder="User ${number}"`))[1];
+  const user = keyOfUser(await readPage(baseUrl), 1);
+  const rename = (name, key = user) => post(baseUrl, "/admin/user", { user: key, name }, headers);
+
+  assert.equal(await rename("  Asha   <3 "), 303);
+  assert.deepEqual(await names(), ["User 2", "Asha &#60;3"]);
+  clock += 5 * 60_000;
+  await report(baseUrl, first, 600);
+  const html = await readPage(baseUrl);
+  assert.deepEqual(await names(), ["Asha &#60;3", "User 2"]);
+  assert.ok(html.includes("<small>User 1</small>") && !html.includes(first));
+
+  assert.equal(await rename("x".repeat(31)), 400);
+  assert.equal(await rename("Ravi", "unknown"), 400);
+  assert.deepEqual(await names(), ["Asha &#60;3", "User 2"]);
+  assert.equal(await rename(" "), 303);
+  assert.deepEqual(await names(), ["User 1", "User 2"]);
 });
 
 test("the page works before anyone has reported", async () => {
@@ -292,6 +319,7 @@ test("changes need the password, a current sign-in and the page itself", async (
     ["/admin/announcement", { text: "Hi", days: "1" }],
     ["/admin/announcement/remove", {}],
     ["/admin/feature", { id: "lyrics", on: "0" }],
+    ["/admin/user", { user: "key", name: "Asha" }],
   ];
   for (const [path, form] of actions) {
     assert.equal(await post(baseUrl, path, form, {}), 401, path);

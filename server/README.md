@@ -31,7 +31,7 @@ While it is open or playing, the app checks in with `POST /v1/usage` every few m
 
 The answer tells the phone when to check in again: after 5 minutes, or later when many people are online. Who is online is kept in memory. Everything else is collected there and saved about every 5 minutes, in the same few commands however many phones there are, to stay within the free database's 500,000 commands a month.
 
-The password-protected page at `/admin` shows the downloads, who is online now, the active users, the busiest hours of the day, the versions in use, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Which phones were active on a day, and how many in each hour, is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
+The password-protected page at `/admin` shows the downloads, who is online now, the active users, the busiest hours of the day, the versions in use, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Tap one to give it another name, which is saved with the phone's id and only shows on this page. Which phones were active on a day, and how many in each hour, is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
 
 The downloads come from GitHub and add up all releases. The first 13, from before the app was shared, are left out of the main number and included in the total in brackets.
 
