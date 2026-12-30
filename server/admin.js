@@ -10,7 +10,7 @@ const { createDownloads } = require("./downloads");
 const { createFeedback, parseFeedback } = require("./feedback");
 const { createLatestVersion } = require("./latest-version");
 const { createSongLookup } = require("./songs");
-const { createUsage, parseReport } = require("./usage");
+const { MAX_USER_NAME_LENGTH, createUsage, parseReport } = require("./usage");
 const { createWishes, parseWish } = require("./wishes");
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -131,6 +131,12 @@ function createAdmin({
     if (!isSent) return "The announcement was not sent. It has to be 1 to 300 characters long.";
   }
 
+  async function renameUser(form) {
+    if (!(await usage.rename(form.get("user"), form.get("name") || ""))) {
+      return `The name was not changed. It can have up to ${MAX_USER_NAME_LENGTH} characters.`;
+    }
+  }
+
   async function setTheme(form) {
     if (!(await config.setTheme(Object.fromEntries(form)))) {
       return "The theme was not changed. Check the name, and pick a last day from today up to 59 days from now.";
@@ -199,6 +205,7 @@ function createAdmin({
     "/admin/update": setUpdate,
     "/admin/update/remove": () => config.removeUpdate(),
     "/admin/update/required": setRequired,
+    "/admin/user": renameUser,
     "/admin/feature": (form) => config.setFeature(form.get("id"), form.get("on") === "1"),
   };
 
