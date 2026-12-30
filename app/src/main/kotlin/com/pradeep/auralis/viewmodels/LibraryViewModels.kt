@@ -12,6 +12,7 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.utils.MissingDetails
 import com.pradeep.auralis.extensions.sortedByText
 import com.pradeep.auralis.extensions.sortedByArtist
 import android.content.Context
@@ -71,8 +72,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Duration
-import java.time.LocalDateTime
 import javax.inject.Inject
 
 @HiltViewModel
@@ -205,19 +204,13 @@ constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             allArtists.collect { artists ->
-                artists
-                    .map { it.artist }
-                    .filter {
-                        it.thumbnailUrl == null || Duration.between(
-                            it.lastUpdateTime,
-                            LocalDateTime.now()
-                        ) > Duration.ofDays(10)
-                    }.forEach { artist ->
-                        YouTube.artist(artist.id).onSuccess { artistPage ->
-                            database.query {
-                                update(artist, artistPage)
-                            }
+                missingDetails.artistsIn(artists).forEach { artist ->
+                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                        database.query {
+                            update(artist, artistPage)
+                }
                         }
                     }
             }
@@ -314,11 +307,10 @@ constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             allAlbums.collect { albums ->
-                albums
-                    .filter {
-                        it.album.songCount == 0
-                    }.forEach { album ->
+                missingDetails.albumsIn(albums)
+                    .forEach { album ->
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
@@ -447,11 +439,10 @@ constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             albums.collect { albums ->
-                albums
-                    .filter {
-                        it.album.songCount == 0
-                    }.forEach { album ->
+                missingDetails.albumsIn(albums)
+                    .forEach { album ->
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
@@ -470,20 +461,13 @@ constructor(
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             artists.collect { artists ->
-                artists
-                    .map { it.artist }
-                    .filter {
-                        it.thumbnailUrl == null ||
-                                Duration.between(
-                                    it.lastUpdateTime,
-                                    LocalDateTime.now(),
-                                ) > Duration.ofDays(10)
-                    }.forEach { artist ->
-                        YouTube.artist(artist.id).onSuccess { artistPage ->
-                            database.query {
-                                update(artist, artistPage)
-                            }
+                missingDetails.artistsIn(artists).forEach { artist ->
+                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                        database.query {
+                            update(artist, artistPage)
+                }
                         }
                     }
             }
