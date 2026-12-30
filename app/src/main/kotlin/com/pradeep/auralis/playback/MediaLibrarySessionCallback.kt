@@ -412,7 +412,7 @@ constructor(
 
                             else -> emptyList()
                         }
-                },
+                }.pageOf(page, pageSize),
                 params,
             )
         }
@@ -723,4 +723,11 @@ constructor(
         private const val CONTENT_STYLE_LIST_ITEM = 1
         private const val CONTENT_STYLE_GRID_ITEM = 2
     }
+}
+
+/** The car may ask for a long list in parts, and an answer longer than [pageSize] fails. */
+internal fun <T> List<T>.pageOf(page: Int, pageSize: Int): List<T> {
+    if (page < 0 || pageSize <= 0) return emptyList()
+    val from = page.toLong() * pageSize
+    return if (from >= size) emptyList() else drop(from.toInt()).take(pageSize)
 }
