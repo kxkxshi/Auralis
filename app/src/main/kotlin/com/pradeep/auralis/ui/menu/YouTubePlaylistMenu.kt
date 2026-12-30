@@ -275,7 +275,8 @@ fun YouTubePlaylistMenu(
                 }.map {
                     it.toMediaMetadata()
                 }
-            database.transaction {
+            // The songs have to be saved before the playlist can use them.
+            database.withTransaction {
                 allSongs.forEach(::insert)
             }
             allSongs.map { it.id }

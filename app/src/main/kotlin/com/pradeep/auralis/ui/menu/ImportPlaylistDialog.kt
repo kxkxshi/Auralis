@@ -35,12 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.R
 import com.pradeep.auralis.db.entities.PlaylistEntity
-import com.pradeep.auralis.db.entities.PlaylistSongMap
 import com.pradeep.auralis.ui.component.TextFieldDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
 import android.widget.Toast
 
 @Composable
@@ -131,8 +131,9 @@ fun ImportPlaylistDialog(
                         val newPlaylist = PlaylistEntity(
                             name = finalName,
                             browseId = browseId,
+                            bookmarkedAt = LocalDateTime.now(),
                         )
-                        database.query { insert(newPlaylist) }
+                        database.withTransaction { insert(newPlaylist) }
 
                         val playlist = database.playlist(newPlaylist.id).firstOrNull()
                         if (playlist != null) {
@@ -201,6 +202,10 @@ fun ImportPlaylistDialog(
 
                                 val playlist = database.playlist(existingPlaylistId!!).firstOrNull()
                                 if (playlist != null) {
+                                    // Earlier versions saved it without showing it in the library.
+                                    if (playlist.playlist.bookmarkedAt == null) {
+                                        database.withTransaction { update(playlist.playlist.copy(bookmarkedAt = LocalDateTime.now())) }
+                                    }
                                     val existingSongIds = database.playlistSongs(playlist.id).firstOrNull()
                                         ?.map { it.song.id }?.toSet() ?: emptySet()
                                     val newSongIds = ids.filterNot { it in existingSongIds }
@@ -208,18 +213,7 @@ fun ImportPlaylistDialog(
                                     if (newSongIds.isEmpty()) {
                                         showMessage(context.getString(R.string.playlist_synced))
                                     } else {
-                                        database.transaction {
-                                            var position = playlist.songCount
-                                            newSongIds.forEach { songId ->
-                                                insert(
-                                                    PlaylistSongMap(
-                                                        songId = songId,
-                                                        playlistId = playlist.id,
-                                                        position = position++
-                                                    )
-                                                )
-                                            }
-                                        }
+                                        database.addSongToPlaylist(playlist, newSongIds)
                                         showMessage(context.getString(R.string.playlist_synced))
                                     }
                                 } else {
@@ -260,9 +254,10 @@ fun ImportPlaylistDialog(
 
                                 val newPlaylist = PlaylistEntity(
                                     name = currentPlaylistName,
-                                    browseId = null
+                                    browseId = null,
+                                    bookmarkedAt = LocalDateTime.now(),
                                 )
-                                database.query { insert(newPlaylist) }
+                                database.withTransaction { insert(newPlaylist) }
 
                                 val playlist = database.playlist(newPlaylist.id).firstOrNull()
                                 if (playlist != null) {
