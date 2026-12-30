@@ -10,14 +10,11 @@
 
 package com.pradeep.auralis.ui.player
 
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.snapshots.Snapshot
-import com.pradeep.auralis.ui.utils.likeLabel
-import com.pradeep.auralis.utils.UiQuiet
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -46,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Slider
@@ -53,6 +51,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,12 +60,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -76,6 +77,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.view.WindowCompat
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.media3.common.C
 import androidx.media3.common.Player.STATE_BUFFERING
@@ -87,11 +89,14 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.pradeep.auralis.LocalDownloadUtil
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.AuralisCanvasKey
 import com.pradeep.auralis.constants.DarkModeKey
 import com.pradeep.auralis.constants.DisableBlurKey
+import com.pradeep.auralis.constants.DockMargin
+import com.pradeep.auralis.constants.HidePlayerThumbnailKey
+import com.pradeep.auralis.constants.MiniPlayerHeight
 import com.pradeep.auralis.constants.PlayerBackgroundStyle
 import com.pradeep.auralis.constants.PlayerBackgroundStyleKey
 import com.pradeep.auralis.constants.PlayerButtonsStyle
@@ -103,40 +108,39 @@ import com.pradeep.auralis.constants.PlayerCustomImageUriKey
 import com.pradeep.auralis.constants.PlayerDesignStyle
 import com.pradeep.auralis.constants.PlayerDesignStyleKey
 import com.pradeep.auralis.constants.QueuePeekHeight
+import com.pradeep.auralis.constants.SeekExtraSeconds
 import com.pradeep.auralis.constants.SliderStyle
 import com.pradeep.auralis.constants.SliderStyleKey
-import com.pradeep.auralis.constants.AuralisCanvasKey
-import com.pradeep.auralis.constants.HidePlayerThumbnailKey
-import com.pradeep.auralis.constants.SeekExtraSeconds
 import com.pradeep.auralis.constants.SongBarStyle
 import com.pradeep.auralis.constants.SongBarStyleKey
 import com.pradeep.auralis.constants.SwipeThumbnailKey
-import com.pradeep.auralis.extensions.toggleRepeatMode
 import com.pradeep.auralis.extensions.metadata
 import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.extensions.toggleRepeatMode
 import com.pradeep.auralis.innertube.toHighResThumbnail
 import com.pradeep.auralis.models.MediaMetadata
 import com.pradeep.auralis.ui.component.BottomSheet
-import com.pradeep.auralis.ui.component.SheetCard
-import com.pradeep.auralis.constants.DockMargin
-import com.pradeep.auralis.constants.MiniPlayerHeight
 import com.pradeep.auralis.ui.component.BottomSheetState
 import com.pradeep.auralis.ui.component.LocalBottomSheetPageState
-import com.pradeep.auralis.ui.menu.showShareSong
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.SheetCard
 import com.pradeep.auralis.ui.component.glassBorder
 import com.pradeep.auralis.ui.component.rememberBottomSheetState
 import com.pradeep.auralis.ui.menu.PlayerMenu
+import com.pradeep.auralis.ui.menu.showShareSong
 import com.pradeep.auralis.ui.screens.settings.DarkMode
 import com.pradeep.auralis.ui.theme.PlayerColorExtractor
+import com.pradeep.auralis.ui.theme.isDarkScheme
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
+import com.pradeep.auralis.ui.utils.likeLabel
+import com.pradeep.auralis.utils.UiQuiet
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /** Where the full player grows out of. */
 private val MiniPlayerCard = SheetCard(margin = DockMargin, height = MiniPlayerHeight)
@@ -862,6 +866,8 @@ fun BottomSheetPlayer(
 
         // The queue and the lyrics take the colours of the cover too.
         MaterialTheme(colorScheme = coverColors?.scheme ?: MaterialTheme.colorScheme) {
+        // A light app has dark text, which can't be read on the colours of the cover.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         val queueOnBackgroundColor =
             if (useBlackBackground || isCoverDesign) Color.White else MaterialTheme.colorScheme.onSurface
         val queueSurfaceColor =
@@ -917,6 +923,24 @@ fun BottomSheetPlayer(
                 }
             }
         }
+        }
+        }
+        if (coverColors != null) LightStatusIcons(state)
+    }
+}
+
+/** White status bar icons while the dark player covers a light app. */
+@Composable
+private fun LightStatusIcons(state: BottomSheetState) {
+    val window = LocalActivity.current?.window ?: return
+    if (MaterialTheme.colorScheme.isDarkScheme || !state.isExpanded) return
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars.isAppearanceLightStatusBars = true
+            bars.isAppearanceLightNavigationBars = true
         }
     }
 }
