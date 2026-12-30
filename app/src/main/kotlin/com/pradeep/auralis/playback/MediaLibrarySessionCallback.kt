@@ -646,7 +646,14 @@ constructor(
 
                 else -> {
                     val query = firstItem.requestMetadata.searchQuery?.trim().orEmpty()
-                    if (query.isBlank()) return@future defaultResult
+                    if (query.isBlank()) {
+                        // "Play music", without saying which.
+                        if (firstItem.requestMetadata.searchQuery == null) return@future defaultResult
+                        val songs =
+                            database.likedSongs(SongSortType.CREATE_DATE, descending = true).first()
+                                .ifEmpty { database.songsByCreateDateAsc().first().asReversed() }
+                        return@future MediaSession.MediaItemsWithStartPosition(songs.map { it.toMediaItem() }, 0, startPositionMs)
+                    }
 
                     val matchedSongs = database.searchSongs(query, previewSize = 50).first()
                     val songId = matchedSongs.firstOrNull()?.id ?: return@future defaultResult
