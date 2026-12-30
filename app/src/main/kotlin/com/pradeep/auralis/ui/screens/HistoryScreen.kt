@@ -10,19 +10,20 @@
 
 package com.pradeep.auralis.ui.screens
 
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.TabBackHandler
+import com.pradeep.auralis.ui.component.GlassIconButton
+import androidx.compose.ui.unit.sp
+import java.time.format.FormatStyle
+import com.pradeep.auralis.ui.component.PageTitle
+import com.pradeep.auralis.ui.component.panelRow
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -46,8 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -59,18 +58,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.constants.DisableBlurKey
-import com.pradeep.auralis.innertube.models.WatchEndpoint
-import com.pradeep.auralis.innertube.utils.parseCookieString
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
@@ -81,16 +70,19 @@ import com.pradeep.auralis.db.entities.EventWithSong
 import com.pradeep.auralis.extensions.metadata
 import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.innertube.utils.parseCookieString
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.ListQueue
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.ChipsRow
-import com.pradeep.auralis.ui.component.HideOnScrollFAB
 import com.pradeep.auralis.ui.component.IconButton
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.NavigationTitle
 import com.pradeep.auralis.ui.component.SongListItem
+import com.pradeep.auralis.ui.component.TabBackHandler
 import com.pradeep.auralis.ui.component.YouTubeListItem
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.menu.SelectionMediaMetadataMenu
 import com.pradeep.auralis.ui.menu.SongMenu
 import com.pradeep.auralis.ui.menu.YouTubeSongMenu
@@ -143,7 +135,6 @@ fun HistoryScreen(
     val events by viewModel.events.collectAsState()
     val historyPage by viewModel.historyPage
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, true)
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val isLoggedIn = remember(innerTubeCookie) {
         "SAPISID" in parseCookieString(innerTubeCookie)
@@ -158,6 +149,9 @@ fun HistoryScreen(
             is DateAgo.Other -> dateAgo.date.format(DateTimeFormatter.ofPattern("yyyy/MM"))
         }
     }
+
+    val timeFormat = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
+    val dayFormat = remember { DateTimeFormatter.ofPattern("d MMM") }
 
     class WrappedHistoryItem(val item: EventWithSong) {
         var isSelected by mutableStateOf(false)
@@ -208,115 +202,52 @@ fun HistoryScreen(
 
     val lazyListState = rememberLazyListState()
 
-    val color1 = MaterialTheme.colorScheme.primary
-    val color2 = MaterialTheme.colorScheme.secondary
-    val color3 = MaterialTheme.colorScheme.tertiary
-    val color4 = MaterialTheme.colorScheme.primaryContainer
-    val color5 = MaterialTheme.colorScheme.secondaryContainer
-    val surfaceColor = MaterialTheme.colorScheme.surface
 
     Box(Modifier.fillMaxSize()) {
-        if (!disableBlur) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxSize(0.7f)
-                    .align(Alignment.TopCenter)
-                    .zIndex(-1f)
-                    .drawWithCache {
-                        val width = this.size.width
-                        val height = this.size.height
-
-                        val brush1 = Brush.radialGradient(
-                            colors = listOf(
-                                color1.copy(alpha = 0.38f),
-                                color1.copy(alpha = 0.24f),
-                                color1.copy(alpha = 0.14f),
-                                color1.copy(alpha = 0.06f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.15f, height * 0.1f),
-                            radius = width * 0.55f
-                        )
-
-                        val brush2 = Brush.radialGradient(
-                            colors = listOf(
-                                color2.copy(alpha = 0.34f),
-                                color2.copy(alpha = 0.2f),
-                                color2.copy(alpha = 0.11f),
-                                color2.copy(alpha = 0.05f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.85f, height * 0.2f),
-                            radius = width * 0.65f
-                        )
-
-                        val brush3 = Brush.radialGradient(
-                            colors = listOf(
-                                color3.copy(alpha = 0.3f),
-                                color3.copy(alpha = 0.17f),
-                                color3.copy(alpha = 0.09f),
-                                color3.copy(alpha = 0.04f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.3f, height * 0.45f),
-                            radius = width * 0.6f
-                        )
-
-                        val brush4 = Brush.radialGradient(
-                            colors = listOf(
-                                color4.copy(alpha = 0.26f),
-                                color4.copy(alpha = 0.14f),
-                                color4.copy(alpha = 0.08f),
-                                color4.copy(alpha = 0.03f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.7f, height * 0.5f),
-                            radius = width * 0.7f
-                        )
-
-                        val brush5 = Brush.radialGradient(
-                            colors = listOf(
-                                color5.copy(alpha = 0.22f),
-                                color5.copy(alpha = 0.12f),
-                                color5.copy(alpha = 0.06f),
-                                color5.copy(alpha = 0.02f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.5f, height * 0.75f),
-                            radius = width * 0.8f
-                        )
-
-                        val overlayBrush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Transparent,
-                                surfaceColor.copy(alpha = 0.22f),
-                                surfaceColor.copy(alpha = 0.55f),
-                                surfaceColor
-                            ),
-                            startY = height * 0.4f,
-                            endY = height
-                        )
-
-                        onDrawBehind {
-                            drawRect(brush = brush1)
-                            drawRect(brush = brush2)
-                            drawRect(brush = brush3)
-                            drawRect(brush = brush4)
-                            drawRect(brush = brush5)
-                            drawRect(brush = overlayBrush)
-                        }
-                    }
-            )
-        }
-
         LazyColumn(
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
             modifier = Modifier
         ) {
-            item {
+            item(key = "title") {
+                PageTitle(stringResource(R.string.history)) {
+                    GlassIconButton(
+                        icon = R.drawable.search,
+                        contentDescription = stringResource(R.string.search),
+                        onClick = { isSearching = true },
+                    )
+                    val canShuffle =
+                        if (historySource == HistorySource.REMOTE) {
+                            filteredRemoteContent?.any { it.songs.isNotEmpty() } == true
+                        } else {
+                            allWrappedItems.isNotEmpty()
+                        }
+                    if (canShuffle) {
+                        GlassIconButton(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = {
+                                val songs =
+                                    if (historySource == HistorySource.REMOTE) {
+                                        filteredRemoteContent?.flatMap { it.songs }.orEmpty().map { it.toMediaItem() }
+                                    } else {
+                                        allWrappedItems.map { it.item.song.toMediaItem() }
+                                    }
+                                if (songs.isNotEmpty()) {
+                                    playerConnection.playQueue(
+                                        ListQueue(
+                                            title = context.getString(R.string.history),
+                                            items = songs.shuffled(),
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "source") {
                 ChipsRow(
                     chips = if (isLoggedIn) listOf(
                         HistorySource.LOCAL to stringResource(R.string.local_history),
@@ -336,19 +267,15 @@ fun HistoryScreen(
 
             if (historySource == HistorySource.REMOTE && isLoggedIn) {
                 filteredRemoteContent?.forEach { section ->
-                    stickyHeader {
+                    item {
                         NavigationTitle(
-                            title = section.title,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color.Transparent)
-                        )
+                            title = section.title)
                     }
 
-                    items(
+                    itemsIndexed(
                         items = section.songs,
-                        key = { "${section.title}_${it.id}_${section.songs.indexOf(it)}" }
-                    ) { song ->
+                        key = { index, song -> "${section.title}_${song.id}_$index" }
+                    ) { index, song ->
                         YouTubeListItem(
                             item = song,
                             isActive = song.id == mediaMetadata?.id,
@@ -372,7 +299,8 @@ fun HistoryScreen(
                                 }
                             },
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .animateItem()
+                                .panelRow(isFirst = index == 0, isLast = index == section.songs.lastIndex)
                                 .combinedClickable(
                                     onClick = {
                                         if (song.id == mediaMetadata?.id) {
@@ -393,19 +321,14 @@ fun HistoryScreen(
                                         }
                                     }
                                 )
-                                .animateItem()
                         )
                     }
                 }
             } else {
                 filteredEvents.forEach { (dateAgo, events) ->
-                    stickyHeader {
+                    item {
                         NavigationTitle(
-                            title = dateAgoToString(dateAgo),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color.Transparent)
-                        )
+                            title = dateAgoToString(dateAgo))
                     }
 
                     val currentDateWrappedItems = wrappedItemsMap[dateAgo] ?: emptyList()
@@ -423,6 +346,16 @@ fun HistoryScreen(
                             isSelected = wrappedItem.isSelected && selection,
 
                             trailingContent = {
+                                Text(
+                                    text =
+                                        if (dateAgo == DateAgo.Today || dateAgo == DateAgo.Yesterday) {
+                                            timeFormat.format(event.event.timestamp)
+                                        } else {
+                                            dayFormat.format(event.event.timestamp)
+                                        },
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                                 IconButton(
                                     onClick = {
                                         if (!selection) {
@@ -444,7 +377,8 @@ fun HistoryScreen(
                                 }
                             },
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .animateItem()
+                                .panelRow(isFirst = index == 0, isLast = index == currentDateWrappedItems.lastIndex)
                                 .combinedClickable(
                                     onClick = {
                                         if (!selection) {
@@ -472,43 +406,11 @@ fun HistoryScreen(
                                         }
                                     }
                                 )
-                                .animateItem()
                         )
                     }
                 }
             }
         }
-
-        HideOnScrollFAB(
-            visible = if (historySource == HistorySource.REMOTE) {
-                filteredRemoteContent?.any { it.songs.isNotEmpty() } == true
-            } else {
-                allWrappedItems.isNotEmpty()
-            },
-            lazyListState = lazyListState,
-            icon = R.drawable.shuffle,
-            contentDescription = stringResource(R.string.shuffle),
-            onClick = {
-                if (historySource == HistorySource.REMOTE && historyPage != null) {
-                    val songs = filteredRemoteContent?.flatMap { it.songs } ?: emptyList()
-                    if (songs.isNotEmpty()) {
-                        playerConnection.playQueue(
-                            ListQueue(
-                                title = context.getString(R.string.history),
-                                items = songs.map { it.toMediaItem() }.shuffled()
-                            )
-                        )
-                    }
-                } else {
-                    playerConnection.playQueue(
-                        ListQueue(
-                            title = context.getString(R.string.history),
-                            items = allWrappedItems.map { it.item.song.toMediaItem() }.shuffled()
-                        )
-                    )
-                }
-            }
-        )
     }
 
     AnimatedVisibility(

@@ -10,112 +10,99 @@
 
 package com.pradeep.auralis.ui.screens
 
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.remember
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.innertube.models.WatchEndpoint
+import coil3.compose.AsyncImage
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.ListThumbnailSize
 import com.pradeep.auralis.constants.StatPeriod
-import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.db.entities.Artist
+import com.pradeep.auralis.db.entities.SongWithStats
 import com.pradeep.auralis.extensions.toMediaItem
+import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.innertube.models.WatchEndpoint
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.ListQueue
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.ChoiceChipsRow
-import com.pradeep.auralis.ui.component.HideOnScrollFAB
-import com.pradeep.auralis.ui.component.IconButton
+import com.pradeep.auralis.ui.component.GlassIconButton
+import com.pradeep.auralis.ui.component.ItemThumbnail
+import com.pradeep.auralis.ui.component.ListItem
 import com.pradeep.auralis.ui.component.LocalAlbumsGrid
 import com.pradeep.auralis.ui.component.LocalArtistsGrid
 import com.pradeep.auralis.ui.component.LocalMenuState
-import com.pradeep.auralis.ui.component.LocalSongsGrid
 import com.pradeep.auralis.ui.component.NavigationTitle
+import com.pradeep.auralis.ui.component.PageTitle
+import com.pradeep.auralis.ui.component.glassBorder
+import com.pradeep.auralis.ui.component.glassPanel
+import com.pradeep.auralis.ui.component.panelRow
 import com.pradeep.auralis.ui.menu.AlbumMenu
 import com.pradeep.auralis.ui.menu.ArtistMenu
 import com.pradeep.auralis.ui.menu.SongMenu
-import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.utils.joinByBullet
 import com.pradeep.auralis.utils.makeTimeString
-import com.pradeep.auralis.utils.rememberPreference
-import com.pradeep.auralis.constants.DisableBlurKey
-import com.pradeep.auralis.ui.component.SongListItem
-import com.pradeep.auralis.ui.component.ListItem
-import com.pradeep.auralis.ui.component.ItemThumbnail
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.times
-import kotlin.math.cos
-import kotlin.math.sin
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import coil3.compose.AsyncImage
-import com.pradeep.auralis.constants.AppBarHeight
-import com.pradeep.auralis.db.entities.Artist
-import com.pradeep.auralis.db.entities.Song
-import com.pradeep.auralis.db.entities.SongWithStats
 import com.pradeep.auralis.viewmodels.StatsViewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
+import kotlin.math.cos
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -130,6 +117,7 @@ fun StatsScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val context = LocalContext.current
 
+    val listeningTime by viewModel.listeningTime.collectAsState()
     val indexChips by viewModel.indexChips.collectAsState()
     val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsState()
     val mostPlayedSongsStats by viewModel.mostPlayedSongsStats.collectAsState()
@@ -218,119 +206,48 @@ fun StatsScreen(
             emptyList()
         }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, true)
-    val color1 = MaterialTheme.colorScheme.primary
-    val color2 = MaterialTheme.colorScheme.secondary
-    val color3 = MaterialTheme.colorScheme.tertiary
-    val color4 = MaterialTheme.colorScheme.primaryContainer
-    val color5 = MaterialTheme.colorScheme.secondaryContainer
 
-    val surfaceColor = MaterialTheme.colorScheme.surface
+    fun play(songId: String) {
+        if (songId == mediaMetadata?.id) {
+            playerConnection.player.togglePlayPause()
+        } else {
+            playerConnection.playQueue(
+                YouTubeQueue(
+                    endpoint = WatchEndpoint(songId),
+                    preloadItem = mostPlayedSongs.find { it.id == songId }?.toMediaMetadata(),
+                ),
+            )
+        }
+    }
+
     Box(modifier = Modifier
         .fillMaxSize()
     ) {
-        if (!disableBlur) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxSize(0.7f)
-                    .align(Alignment.TopCenter)
-                    .zIndex(-1f)
-                    .drawWithCache {
-                        val width = this.size.width
-                        val height = this.size.height
-
-                        val brush1 = Brush.radialGradient(
-                            colors = listOf(
-                                color1.copy(alpha = 0.38f),
-                                color1.copy(alpha = 0.24f),
-                                color1.copy(alpha = 0.14f),
-                                color1.copy(alpha = 0.06f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.15f, height * 0.1f),
-                            radius = width * 0.55f
-                        )
-
-                        val brush2 = Brush.radialGradient(
-                            colors = listOf(
-                                color2.copy(alpha = 0.34f),
-                                color2.copy(alpha = 0.2f),
-                                color2.copy(alpha = 0.11f),
-                                color2.copy(alpha = 0.05f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.85f, height * 0.2f),
-                            radius = width * 0.65f
-                        )
-
-                        val brush3 = Brush.radialGradient(
-                            colors = listOf(
-                                color3.copy(alpha = 0.3f),
-                                color3.copy(alpha = 0.17f),
-                                color3.copy(alpha = 0.09f),
-                                color3.copy(alpha = 0.04f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.3f, height * 0.45f),
-                            radius = width * 0.6f
-                        )
-
-                        val brush4 = Brush.radialGradient(
-                            colors = listOf(
-                                color4.copy(alpha = 0.26f),
-                                color4.copy(alpha = 0.14f),
-                                color4.copy(alpha = 0.08f),
-                                color4.copy(alpha = 0.03f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.7f, height * 0.5f),
-                            radius = width * 0.7f
-                        )
-
-                        val brush5 = Brush.radialGradient(
-                            colors = listOf(
-                                color5.copy(alpha = 0.22f),
-                                color5.copy(alpha = 0.12f),
-                                color5.copy(alpha = 0.06f),
-                                color5.copy(alpha = 0.02f),
-                                Color.Transparent
-                            ),
-                            center = Offset(width * 0.5f, height * 0.75f),
-                            radius = width * 0.8f
-                        )
-
-                        val overlayBrush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Transparent,
-                                surfaceColor.copy(alpha = 0.22f),
-                                surfaceColor.copy(alpha = 0.55f),
-                                surfaceColor
-                            ),
-                            startY = height * 0.4f,
-                            endY = height
-                        )
-
-                        onDrawBehind {
-                            drawRect(brush = brush1)
-                            drawRect(brush = brush2)
-                            drawRect(brush = brush3)
-                            drawRect(brush = brush4)
-                            drawRect(brush = brush5)
-                            drawRect(brush = overlayBrush)
-                        }
-                    }
-            )
-        }
-
         LazyColumn(
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
             modifier = Modifier
         ) {
-            item {
-                Spacer(modifier = Modifier.height(10.dp))
+            item(key = "title") {
+                PageTitle(stringResource(R.string.stats)) {
+                    if (mostPlayedSongs.isNotEmpty()) {
+                        GlassIconButton(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = {
+                                playerConnection.playQueue(
+                                    ListQueue(
+                                        title = context.getString(R.string.most_played_songs),
+                                        items = mostPlayedSongs.map { it.toMediaMetadata().toMediaItem() }.shuffled(),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "period") {
                 ChoiceChipsRow(
                     chips =
                     when (selectedOption) {
@@ -385,75 +302,76 @@ fun StatsScreen(
                 )
             }
 
-            // HighLights Section
-            item {
-                StatsHighlightsSection(
-                    topArtist = mostPlayedArtists.firstOrNull(),
-                    topSong = mostPlayedSongsStats.firstOrNull(),
-                    topSongEntity = mostPlayedSongs.firstOrNull(),
-                    navController = navController,
-                )
+            if (listeningTime > 0) {
+                item(key = "listeningTime") { ListeningTime(listeningTime) }
             }
 
-            item(key = "artistPieChart") {
-                if (mostPlayedArtists.isNotEmpty()) {
-                    Spacer(modifier = Modifier.size(16.dp))
-                    ArtistPieChart(
-                        artists = mostPlayedArtists.take(5), // Top 5 artists for the chart
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .animateItem()
+            // HighLights Section
+            item {
+                val topSong = mostPlayedSongsStats.firstOrNull()
+                if (topSong != null) {
+                    TopSongCard(
+                        song = topSong,
+                        artists = mostPlayedSongs.find { it.id == topSong.id }?.artists?.joinToString { it.name },
+                        onClick = { play(topSong.id) },
                     )
-                    Spacer(modifier = Modifier.size(16.dp))
                 }
             }
 
             item(key = "mostPlayedSongsHeader") {
-                NavigationTitle(
-                    title = "${mostPlayedSongsStats.size} ${stringResource(id = R.string.songs)}",
-                    modifier = Modifier.animateItem(),
-                )
+                if (mostPlayedSongsStats.isNotEmpty()) {
+                    NavigationTitle(
+                        title = stringResource(R.string.most_played_songs),
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
 
             itemsIndexed(
                 items = mostPlayedSongsStats,
                 key = { _, song -> song.id },
             ) { index, song ->
+                val isActive = song.id == mediaMetadata?.id
                 ListItem(
-                    title = "${index + 1}. ${song.title}",
+                    title = song.title,
                     subtitle = joinByBullet(
-                        pluralStringResource(
-                            R.plurals.n_time,
-                            song.songCountListened,
-                            song.songCountListened,
-                        ),
+                        mostPlayedSongs.find { it.id == song.id }?.artists?.joinToString { it.name },
                         makeTimeString(song.timeListened),
                     ),
+                    isActive = isActive,
                     thumbnailContent = {
-                        ItemThumbnail(
-                            thumbnailUrl = song.thumbnailUrl,
-                            isActive = song.id == mediaMetadata?.id,
-                            isPlaying = isPlaying,
-                            shape = RoundedCornerShape(8.dp), // Using a constant or the one from Items.kt
-                            modifier = Modifier.size(56.dp) // ListThumbnailSize
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "${index + 1}",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                modifier = Modifier.width(30.dp).padding(end = 4.dp),
+                            )
+                            ItemThumbnail(
+                                thumbnailUrl = song.thumbnailUrl,
+                                isActive = isActive,
+                                isPlaying = isPlaying,
+                                shape = CircleShape,
+                                modifier = Modifier.size(ListThumbnailSize),
+                            )
+                        }
+                    },
+                    trailingContent = {
+                        Text(
+                            text = pluralStringResource(R.plurals.n_play, song.songCountListened, song.songCountListened),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     },
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .animateItem()
+                        .panelRow(isFirst = index == 0, isLast = index == mostPlayedSongsStats.lastIndex)
                         .combinedClickable(
-                            onClick = {
-                                if (song.id == mediaMetadata?.id) {
-                                    playerConnection.player.togglePlayPause()
-                                } else {
-                                    playerConnection.playQueue(
-                                        YouTubeQueue(
-                                            endpoint = WatchEndpoint(song.id),
-                                            preloadItem = mostPlayedSongs.find { it.id == song.id }?.toMediaMetadata(),
-                                        ),
-                                    )
-                                }
-                            },
+                            onClick = { play(song.id) },
                             onLongClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 // This list loads on its own, so it can still be the one of another period.
@@ -467,16 +385,30 @@ fun StatsScreen(
                                     }
                                 }
                             },
-                        )
-                        .animateItem()
+                        ),
                 )
             }
 
             item(key = "mostPlayedArtists") {
-                NavigationTitle(
-                    title = "${mostPlayedArtists.size} ${stringResource(id = R.string.artists)}",
-                    modifier = Modifier.animateItem(),
-                )
+                if (mostPlayedArtists.isNotEmpty()) {
+                    NavigationTitle(
+                        title = stringResource(R.string.most_played_artists),
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+
+            item(key = "artistPieChart") {
+                if (mostPlayedArtists.isNotEmpty()) {
+                    ArtistPieChart(
+                        artists = mostPlayedArtists.take(5), // Top 5 artists for the chart
+                        onArtistClick = { navController.navigate("artist/$it") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .animateItem(),
+                    )
+                }
             }
 
             itemsIndexed(
@@ -527,12 +459,11 @@ fun StatsScreen(
             }
 
             item(key = "mostPlayedAlbums") {
-                NavigationTitle(
-                    title = "${mostPlayedAlbums.size} ${stringResource(id = R.string.albums)}",
-                    modifier = Modifier.animateItem(),
-                )
-
                 if (mostPlayedAlbums.isNotEmpty()) {
+                    NavigationTitle(
+                        title = stringResource(R.string.most_played_albums),
+                        modifier = Modifier.animateItem(),
+                    )
                     LazyRow(
                         modifier = Modifier,
                     ) {
@@ -541,7 +472,7 @@ fun StatsScreen(
                             key = { _, album -> album.id },
                         ) { index, album ->
                             LocalAlbumsGrid(
-                                title = "${index + 1}. ${album.album.title}",
+                                title = album.album.title,
                                 subtitle =
                                 joinByBullet(
                                     pluralStringResource(
@@ -581,81 +512,77 @@ fun StatsScreen(
 
 
         }
-
-        // FAB to shuffle most played songs
-        if (mostPlayedSongs.isNotEmpty()) {
-            HideOnScrollFAB(
-                visible = true,
-                lazyListState = lazyListState,
-                icon = R.drawable.shuffle,
-                contentDescription = stringResource(R.string.shuffle),
-                onClick = {
-                    playerConnection.playQueue(
-                        ListQueue(
-                            title = context.getString(R.string.most_played_songs),
-                            items = mostPlayedSongs.map { it.toMediaMetadata().toMediaItem() }.shuffled()
-                        )
-                    )
-                }
-            )
-        }
     }
 }
 
+/** How the listening time is shared between the artists, as slices of their pictures. */
 @Composable
-fun ArtistPieChart(
+private fun ArtistPieChart(
     artists: List<Artist>,
-    modifier: Modifier = Modifier
+    onArtistClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val totalTime = artists.sumOf { it.timeListened ?: 0L }
     if (totalTime == 0L) return
 
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .glassPanel(RoundedCornerShape(26.dp))
+            .clickable { onArtistClick(artists.first().id) }
+            .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp)
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // Pie Chart
         Box(
-            modifier = Modifier.size(160.dp),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(116.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
         ) {
+            // Shows only while the artists have no pictures.
+            Icon(
+                painter = painterResource(R.drawable.person),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(44.dp),
+            )
             var startAngle = -90f
-
             artists.forEach { artist ->
-                val time = artist.timeListened ?: 0L
-                val sweepAngle = (time.toFloat() / totalTime) * 360f
-                
+                val sweepAngle = ((artist.timeListened ?: 0L).toFloat() / totalTime) * 360f
                 // Only draw significant slices
                 if (sweepAngle > 1f) {
                     AsyncImage(
                         model = artist.artist.thumbnailUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(PieSliceShape(startAngle, sweepAngle))
+                        modifier = Modifier.fillMaxSize().clip(PieSliceShape(startAngle, sweepAngle)),
                     )
                     startAngle += sweepAngle
                 }
             }
-            
-            // Optional: Inner circle for donut effect or just overlay style
-            // For now, keeping it as a full pie chart of images as requested
         }
 
-        // Text Info
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = "Total Time Listened",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary
+                text = stringResource(R.string.your_top_artist),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = makeTimeString(totalTime),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                text = artists.first().artist.name,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = joinByBullet(
+                    pluralStringResource(R.plurals.n_play, artists.first().songCount, artists.first().songCount),
+                    makeTimeString(artists.first().timeListened),
+                ),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -693,97 +620,105 @@ fun PieSliceShape(startAngle: Float, sweepAngle: Float): GenericShape {
     }
 }
 
+/** The song of the period, with its cover rolling out of the card. */
 @Composable
-fun StatsHighlightsSection(
-    topArtist: Artist?,
-    topSong: SongWithStats?,
-    topSongEntity: Song?,
-    navController: NavController
+private fun TopSongCard(
+    song: SongWithStats,
+    artists: String?,
+    onClick: () -> Unit,
 ) {
-    if (topArtist == null && topSong == null) return
-
-    Column(
+    Box(
+        contentAlignment = Alignment.CenterStart,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .clipToBounds()
+            .padding(vertical = 10.dp)
+            .height(172.dp),
     ) {
-        if (topArtist != null) {
-            StatsHighlightCard(
-                title = "Your Favourite Artist",
-                mainText = topArtist.artist.name,
-                subText = "${topArtist.songCount} songs played • ${makeTimeString(topArtist.timeListened)}",
-                imageUrl = topArtist.artist.thumbnailUrl,
-                onClick = { navController.navigate("artist/${topArtist.id}") }
-            )
-        }
-
-        if (topSong != null && topSongEntity != null) {
-            StatsHighlightCard(
-                title = "Your Favourite Song",
-                mainText = topSong.title,
-                subText = "${topSong.songCountListened} plays • ${makeTimeString(topSong.timeListened)}",
-                imageUrl = topSong.thumbnailUrl,
-                onClick = { /* Navigate to player or something? For now just no-op or maybe play? */ }
-            )
-        }
-    }
-}
-
-@Composable
-fun StatsHighlightCard(
-    title: String,
-    mainText: String,
-    subText: String,
-    imageUrl: String?,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
-    ) {
-        Row(
+        Column(
+            verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .height(146.dp)
+                .glassPanel(RoundedCornerShape(26.dp))
+                .clickable(onClick = onClick)
+                .padding(start = 18.dp, end = 154.dp),
         ) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
+            Text(
+                text = stringResource(R.string.your_top_song),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.primary,
             )
-
-            Column {
+            Text(
+                text = song.title,
+                fontSize = 20.sp,
+                lineHeight = 25.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!artists.isNullOrEmpty()) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = mainText,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    text = artists,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Text(
+                text = joinByBullet(
+                    pluralStringResource(R.plurals.n_play, song.songCountListened, song.songCountListened),
+                    makeTimeString(song.timeListened),
+                ),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
+        AsyncImage(
+            model = song.thumbnailUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .offset(x = 14.dp)
+                .size(172.dp)
+                .border(glassBorder(), CircleShape)
+                .padding(5.dp)
+                .clip(CircleShape),
+        )
     }
 }
 
 enum class OptionStats { WEEKS, MONTHS, YEARS, CONTINUOUS }
+
+/** All the listening in the chosen period, not only that of the songs and artists shown below it. */
+@Composable
+private fun ListeningTime(millis: Long) {
+    val locale = LocalConfiguration.current.locales[0]
+    val text =
+        remember(millis, locale) {
+            val minutes = (millis / 60_000).coerceAtLeast(1)
+            val parts =
+                buildList {
+                    if (minutes >= 60) add(Measure(minutes / 60, MeasureUnit.HOUR))
+                    if (minutes % 60 > 0) add(Measure(minutes % 60, MeasureUnit.MINUTE))
+                }
+            MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT).formatMeasures(*parts.toTypedArray())
+        }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.padding(top = 12.dp).panelRow(isFirst = true, isLast = true).padding(horizontal = 18.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.total_listening_time),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+    }
+}

@@ -12,13 +12,14 @@ package com.pradeep.auralis.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pradeep.auralis.utils.MissingDetails
-import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.constants.statToPeriod
 import com.pradeep.auralis.db.MusicDatabase
+import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.ui.screens.OptionStats
+import com.pradeep.auralis.utils.MissingDetails
 import com.pradeep.auralis.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,9 +28,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
-import java.time.ZoneOffset
-import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -41,96 +39,62 @@ constructor(
     val selectedOption = MutableStateFlow(OptionStats.CONTINUOUS)
     val indexChips = MutableStateFlow(0)
 
+    /** The start and end of the chosen period, in milliseconds. */
+    private val period =
+        combine(selectedOption, indexChips) { selection, t ->
+            // A period that is still running has no end yet. With the moment the page first opened as
+            // its end, songs played after that would never be counted.
+            val isRunning = selection == OptionStats.CONTINUOUS || t == 0
+            statToPeriod(selection, t) to if (isRunning) Long.MAX_VALUE else statToPeriod(selection, t - 1)
+        }
+
+    val listeningTime =
+        period
+            .flatMapLatest { (from, to) -> database.listeningTime(from, to) }
+            .stateIn(viewModelScope, SharingStarted.Lazily, 0L)
+
     val mostPlayedSongsStats =
-        combine(
-            selectedOption,
-            indexChips,
-        ) { first, second -> Pair(first, second) }
-            .flatMapLatest { (selection, t) ->
+        period
+            .flatMapLatest { (from, to) ->
                 database
                     .mostPlayedSongsStats(
-                        fromTimeStamp = statToPeriod(selection, t),
+                        fromTimeStamp = from,
                         limit = -1,
-                        toTimeStamp =
-                        if (selection == OptionStats.CONTINUOUS || t == 0) {
-                            LocalDateTime
-                                .now()
-                                .toInstant(
-                                    ZoneOffset.UTC,
-                                ).toEpochMilli()
-                        } else {
-                            statToPeriod(selection, t - 1)
-                        },
+                        toTimeStamp = to,
                     )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val mostPlayedSongs =
-        combine(
-            selectedOption,
-            indexChips,
-        ) { first, second -> Pair(first, second) }
-            .flatMapLatest { (selection, t) ->
+        period
+            .flatMapLatest { (from, to) ->
                 database
                     .mostPlayedSongs(
-                        fromTimeStamp = statToPeriod(selection, t),
+                        fromTimeStamp = from,
                         limit = -1,
-                        toTimeStamp =
-                        if (selection == OptionStats.CONTINUOUS || t == 0) {
-                            LocalDateTime
-                                .now()
-                                .toInstant(
-                                    ZoneOffset.UTC,
-                                ).toEpochMilli()
-                        } else {
-                            statToPeriod(selection, t - 1)
-                        },
+                        toTimeStamp = to,
                     )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val mostPlayedArtists =
-        combine(
-            selectedOption,
-            indexChips,
-        ) { first, second -> Pair(first, second) }
-            .flatMapLatest { (selection, t) ->
+        period
+            .flatMapLatest { (from, to) ->
                 database
                     .mostPlayedArtists(
-                        statToPeriod(selection, t),
+                        from,
                         limit = -1,
-                        toTimeStamp =
-                        if (selection == OptionStats.CONTINUOUS || t == 0) {
-                            LocalDateTime
-                                .now()
-                                .toInstant(
-                                    ZoneOffset.UTC,
-                                ).toEpochMilli()
-                        } else {
-                            statToPeriod(selection, t - 1)
-                        },
+                        toTimeStamp = to,
                     ).map { artists ->
                         artists.filter { it.artist.isYouTubeArtist }
                     }
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val mostPlayedAlbums =
-        combine(
-            selectedOption,
-            indexChips,
-        ) { first, second -> Pair(first, second) }
-            .flatMapLatest { (selection, t) ->
+        period
+            .flatMapLatest { (from, to) ->
                 database.mostPlayedAlbums(
-                    statToPeriod(selection, t),
+                    from,
                     limit = -1,
-                    toTimeStamp =
-                    if (selection == OptionStats.CONTINUOUS || t == 0) {
-                        LocalDateTime
-                            .now()
-                            .toInstant(
-                                ZoneOffset.UTC,
-                            ).toEpochMilli()
-                    } else {
-                        statToPeriod(selection, t - 1)
-                    },
+                    toTimeStamp = to,
                 )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
