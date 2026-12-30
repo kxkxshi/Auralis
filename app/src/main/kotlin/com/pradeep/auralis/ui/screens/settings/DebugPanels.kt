@@ -10,27 +10,18 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
 import android.content.Intent
 import android.text.format.DateFormat
 import android.util.Log
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,10 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -60,13 +49,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -94,141 +77,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.media3.common.Player
-import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
-import com.pradeep.auralis.ui.component.IconButton
-import com.pradeep.auralis.ui.component.PreferenceGroupTitle
-import com.pradeep.auralis.ui.component.SwitchPreference
-import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.utils.GlobalLog
 import com.pradeep.auralis.utils.LogEntry
-import com.pradeep.auralis.utils.makeTimeString
-import com.pradeep.auralis.utils.rememberPreference
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebugSettings(
-    navController: NavController
-) {
-    val (showDevDebug, onShowDevDebugChange) = rememberPreference(
-        key = booleanPreferencesKey("dev_show_debug_logs"),
-        defaultValue = false
-    )
-
-    val (showNerdStats, onShowNerdStatsChange) = rememberPreference(
-        key = booleanPreferencesKey("dev_show_nerd_stats"),
-        defaultValue = false
-    )
-
-    val (showCodecOnPlayer, onShowCodecOnPlayerChange) = rememberPreference(
-        key = booleanPreferencesKey("show_codec_on_player"),
-        defaultValue = false
-    )
-
-    val playerConnection = LocalPlayerConnection.current
-
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                modifier = Modifier.topBarScrim(),
-                colors = glassTopAppBarColors(),
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.experiment_settings),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain
-                    ) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.back_button_desc))
-                    }
-                }
-            )
-        }
-    ) { innerPadding: PaddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PreferenceGroupTitle(
-                title = stringResource(R.string.experimental_features)
-            )
-
-            SwitchPreference(
-                title = { Text(stringResource(R.string.debug_logs)) },
-                icon = { Icon(painterResource(R.drawable.manage_search), null) },
-                checked = showDevDebug,
-                onCheckedChange = onShowDevDebugChange
-            )
-
-            SwitchPreference(
-                title = { Text(stringResource(R.string.show_nerd_stats)) },
-                description = stringResource(R.string.description_show_nerd_stats),
-                icon = { Icon(painterResource(R.drawable.stats), null) },
-                checked = showNerdStats,
-                onCheckedChange = onShowNerdStatsChange
-            )
-
-            SwitchPreference(
-                title = { Text(stringResource(R.string.display_codec_on_player)) },
-                description = stringResource(R.string.description_display_codec_on_player),
-                icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-                checked = showCodecOnPlayer,
-                onCheckedChange = onShowCodecOnPlayerChange
-            )
-
-            AnimatedVisibility(
-                visible = showDevDebug,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LogViewerPanel()
-                }
-            }
-
-            AnimatedVisibility(
-                visible = showNerdStats && playerConnection != null,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    NerdStatsSection(playerConnection = playerConnection)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LogViewerPanel() {
+internal fun LogViewerPanel() {
     val allLogs by GlobalLog.logs.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -636,7 +496,7 @@ private fun LogLevelBadge(level: Int, compact: Boolean = false) {
 }
 
 @Composable
-private fun NerdStatsSection(playerConnection: com.pradeep.auralis.playback.PlayerConnection?) {
+internal fun NerdStatsSection(playerConnection: com.pradeep.auralis.playback.PlayerConnection?) {
     if (playerConnection == null) return
 
     val currentFormat by playerConnection.currentFormat.collectAsState(initial = null)

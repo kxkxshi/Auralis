@@ -9,31 +9,7 @@ package com.pradeep.auralis.ui.screens.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,31 +21,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
 import com.pradeep.auralis.db.entities.Song
-import com.pradeep.auralis.ui.component.IconButton
+import com.pradeep.auralis.ui.component.ConfirmDialog
+import com.pradeep.auralis.ui.component.SettingsGroup
+import com.pradeep.auralis.ui.component.SettingsLink
+import com.pradeep.auralis.ui.component.SettingsPage
 import com.pradeep.auralis.ui.menu.AddToPlaylistDialogOnline
 import com.pradeep.auralis.ui.menu.LoadingScreen
-import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.viewmodels.BackupRestoreViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val CSV_MIME_TYPES =
     arrayOf(
@@ -89,7 +57,6 @@ private val CSV_MIME_TYPES =
 @Composable
 fun BackupAndRestore(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
     viewModel: BackupRestoreViewModel = hiltViewModel(),
 ) {
     var importedTitle by remember { mutableStateOf("") }
@@ -144,86 +111,51 @@ fun BackupAndRestore(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.backup_restore)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.arrow_back),
-                            contentDescription = stringResource(R.string.back_button_desc),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
-            )
-        },
-        containerColor = Color.Transparent
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .windowInsetsPadding(
-                    LocalPlayerAwareWindowInsets.current.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                    )
-                ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 8.dp),
-        ) {
-            item {
-                BackupSettingsItemStyle(
-                    icon = painterResource(R.drawable.backup),
-                    title = "Backup",
-                    onClick = {
-                        val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-                        backupLauncher.launch(
-                            "${context.getString(R.string.app_name)}_${
-                                LocalDateTime.now().format(formatter)
-                            }.backup"
-                        )
-                    }
-                )
-            }
-            
-            item {
-                BackupSettingsItemStyle(
-                    icon = painterResource(R.drawable.restore),
-                    title = "Restore",
-                    onClick = { restoreLauncher.launch(arrayOf("application/octet-stream")) }
-                )
-            }
-            
-            item {
-                BackupSettingsItemStyle(
-                    icon = painterResource(R.drawable.playlist_add),
-                    title = stringResource(R.string.spotify_import),
-                    onClick = { navController.navigate("settings/spotify_import") }
-                )
-            }
+    var isRestoring by rememberSaveable { mutableStateOf(false) }
+    if (isRestoring) {
+        ConfirmDialog(
+            title = stringResource(R.string.action_restore),
+            text = stringResource(R.string.restore_action_desc),
+            confirmText = stringResource(android.R.string.ok),
+            onConfirm = { restoreLauncher.launch(arrayOf("application/octet-stream")) },
+            onDismiss = { isRestoring = false },
+        )
+    }
 
-            item {
-                BackupSettingsItemStyle(
-                    icon = painterResource(R.drawable.playlist_add),
-                    title = "Import a \"m3u\" playlists",
-                    onClick = { importM3uLauncherOnline.launch(arrayOf("audio/*")) }
-                )
-            }
-            
-            item {
-                BackupSettingsItemStyle(
-                    icon = painterResource(R.drawable.playlist_add),
-                    title = "Import a \"csv\" playlist",
-                    onClick = { importPlaylistFromCsv.launch(CSV_MIME_TYPES) }
-                )
-            }
+    SettingsPage(title = stringResource(R.string.backup_restore), navController = navController) {
+        SettingsGroup(stringResource(R.string.app_name)) {
+            SettingsLink(
+                title = stringResource(R.string.action_backup),
+                description = stringResource(R.string.backup_action_desc),
+                icon = R.drawable.backup,
+                onClick = {
+                    val time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                    backupLauncher.launch("${context.getString(R.string.app_name)}_$time.backup")
+                },
+            )
+            SettingsLink(
+                title = stringResource(R.string.action_restore),
+                description = stringResource(R.string.restore_action_desc),
+                icon = R.drawable.restore,
+                onClick = { isRestoring = true },
+            )
+        }
+        SettingsGroup(stringResource(R.string.bring_in_playlists)) {
+            SettingsLink(
+                title = stringResource(R.string.spotify_import),
+                icon = R.drawable.playlist_import,
+                onClick = { navController.navigate("settings/spotify_import") },
+            )
+            SettingsLink(
+                title = stringResource(R.string.import_m3u),
+                icon = R.drawable.playlist_add,
+                onClick = { importM3uLauncherOnline.launch(arrayOf("audio/*")) },
+            )
+            SettingsLink(
+                title = stringResource(R.string.import_csv),
+                icon = R.drawable.playlist_add,
+                onClick = { importPlaylistFromCsv.launch(CSV_MIME_TYPES) },
+            )
         }
     }
 
@@ -255,33 +187,4 @@ fun BackupAndRestore(
         stepText = backupRestoreProgress?.step ?: progressStatus,
         indeterminate = backupRestoreProgress?.indeterminate ?: false,
     )
-}
-
-@Composable
-private fun BackupSettingsItemStyle(
-    icon: Painter,
-    title: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 20.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(20.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
 }

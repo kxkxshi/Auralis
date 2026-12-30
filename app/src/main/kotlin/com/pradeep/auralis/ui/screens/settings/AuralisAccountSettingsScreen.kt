@@ -7,7 +7,6 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,23 +20,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.pradeep.auralis.R
-import com.pradeep.auralis.viewmodels.HomeViewModel
 import com.pradeep.auralis.App.Companion.forgetAccount
-import com.pradeep.auralis.utils.rememberPreference
+import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.AccountChannelHandleKey
 import com.pradeep.auralis.constants.AccountEmailKey
 import com.pradeep.auralis.constants.AccountNameKey
@@ -49,10 +43,19 @@ import com.pradeep.auralis.constants.VisitorDataKey
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.innertube.utils.completed
 import com.pradeep.auralis.innertube.utils.parseCookieString
-import com.pradeep.auralis.ui.component.InfoLabel
-import com.pradeep.auralis.ui.component.TextFieldDialog
 import com.pradeep.auralis.ui.component.AuralisLoader
+import com.pradeep.auralis.ui.component.ConfirmDialog
+import com.pradeep.auralis.ui.component.InfoLabel
+import com.pradeep.auralis.ui.component.PreferenceEntry
+import com.pradeep.auralis.ui.component.SettingsArrow
+import com.pradeep.auralis.ui.component.SettingsGroup
+import com.pradeep.auralis.ui.component.SettingsIcon
+import com.pradeep.auralis.ui.component.SettingsLink
+import com.pradeep.auralis.ui.component.SettingsPage
+import com.pradeep.auralis.ui.component.TextFieldDialog
 import com.pradeep.auralis.utils.dataStore
+import com.pradeep.auralis.utils.rememberPreference
+import com.pradeep.auralis.viewmodels.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,198 +78,93 @@ fun AuralisAccountSettingsScreen(
     val (accountEmail, onAccountEmailChange) = rememberPreference(AccountEmailKey, "")
     val (accountChannelHandle, onAccountChannelHandleChange) = rememberPreference(AccountChannelHandleKey, "")
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Account", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = "Back",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
-            )
-        },
-        containerColor = Color.Transparent
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
-        ) {
-
-            // Settings Section
-            item {
-                AccountSectionHeader("Settings")
-            }
-
-
-            item {
-                AnimatedContent(
-                    targetState = isLoggedIn,
-                    label = "LoginLogoutAnimation"
-                ) { targetIsLoggedIn ->
-                    when (targetIsLoggedIn) {
-                        null -> {
-                            Box(modifier = Modifier.fillMaxWidth().height(64.dp))
-                        }
-                        true -> {
-                            AccountSettingsItem(
-                                icon = painterResource(R.drawable.logout),
-                                title = "Logout",
-                                onClick = { showLogoutDialog = true }
-                            )
-                        }
-                        false -> {
-                            AccountSettingsItem(
-                                icon = painterResource(R.drawable.login),
-                                title = "Login",
-                                onClick = { navController.navigate("login") }
-                            )
-                        }
-                    }
-                }
-            }
-
-
-
-            // Login with token Section
-            item {
-                AccountSectionHeader("Login with token")
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.token),
-                    title = "Login with token",
-                    onClick = { showTokenEditor = true }
-                )
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.security),
-                    title = "PO Token Generation",
-                    onClick = { navController.navigate("settings/po_token") }
-                )
-            }
-
-            // Integrations Section
-            item {
-                AccountSectionHeader("Integrations")
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.integration),
-                    title = "Integrations",
-                    onClick = { navController.navigate("settings/integration") }
-                )
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.sync),
-                    title = "Select playlist to sync",
-                    onClick = { showPlaylistDialog = true }
-                )
-            }
-
-            item { Spacer(Modifier.height(32.dp)) }
-        }
-
-        // Token Editor Dialog
-        if (showTokenEditor) {
-            TokenEditorDialog(
-                innerTubeCookie = innerTubeCookie,
-                visitorData = visitorData,
-                dataSyncId = dataSyncId,
-                accountNamePref = accountNamePref,
-                accountEmail = accountEmail,
-                accountChannelHandle = accountChannelHandle,
-                onInnerTubeCookieChange = onInnerTubeCookieChange,
-                onPoTokenChange = onPoTokenChange,
-                onVisitorDataChange = onVisitorDataChange,
-                onDataSyncIdChange = onDataSyncIdChange,
-                onAccountNameChange = onAccountNameChange,
-                onAccountEmailChange = onAccountEmailChange,
-                onAccountChannelHandleChange = onAccountChannelHandleChange,
-                onDismiss = { showTokenEditor = false }
-            )
-        }
-
-        // Playlist Selection Dialog
-        if (showPlaylistDialog) {
-            PlaylistSelectionDialog(
-                onDismiss = { showPlaylistDialog = false }
-            )
-        }
-
-        if (showLogoutDialog) {
-            AlertDialog(
-                onDismissRequest = { showLogoutDialog = false },
-                title = { Text("Sign Out") },
-                text = { Text("Are you sure you want to sign out of your YouTube Music account?") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showLogoutDialog = false
-                        onInnerTubeCookieChange("")
-                        forgetAccount(context)
-                    }) {
-                        Text("Sign Out")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showLogoutDialog = false }) {
-                        Text("Cancel")
-                    }
-                }
-            )
-        }
+    // Token Editor Dialog
+    if (showTokenEditor) {
+        TokenEditorDialog(
+            innerTubeCookie = innerTubeCookie,
+            visitorData = visitorData,
+            dataSyncId = dataSyncId,
+            accountNamePref = accountNamePref,
+            accountEmail = accountEmail,
+            accountChannelHandle = accountChannelHandle,
+            onInnerTubeCookieChange = onInnerTubeCookieChange,
+            onPoTokenChange = onPoTokenChange,
+            onVisitorDataChange = onVisitorDataChange,
+            onDataSyncIdChange = onDataSyncIdChange,
+            onAccountNameChange = onAccountNameChange,
+            onAccountEmailChange = onAccountEmailChange,
+            onAccountChannelHandleChange = onAccountChannelHandleChange,
+            onDismiss = { showTokenEditor = false }
+        )
     }
-}
 
-@Composable
-private fun AccountSectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelSmall,
-        color = Color(0xFFB0956E),
-        fontWeight = FontWeight.Normal,
-        letterSpacing = 0.5.sp,
-        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp, top = 24.dp)
-    )
-}
+    // Playlist Selection Dialog
+    if (showPlaylistDialog) {
+        PlaylistSelectionDialog(
+            onDismiss = { showPlaylistDialog = false }
+        )
+    }
 
-@Composable
-private fun AccountSettingsItem(
-    icon: Painter,
-    title: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 20.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+    if (showLogoutDialog) {
+        ConfirmDialog(
+            title = stringResource(R.string.log_out),
+            text = stringResource(R.string.log_out_question),
+            confirmText = stringResource(R.string.log_out),
+            onConfirm = {
+                onInnerTubeCookieChange("")
+                forgetAccount(context)
+            },
+            onDismiss = { showLogoutDialog = false },
         )
-        Spacer(modifier = Modifier.width(20.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+    }
+
+    SettingsPage(title = stringResource(R.string.account), navController = navController) {
+        SettingsGroup("YouTube Music") {
+            if (isLoggedIn == true) {
+                SettingsLink(
+                    title = stringResource(R.string.log_out),
+                    value = accountName,
+                    icon = R.drawable.logout,
+                    onClick = { showLogoutDialog = true },
+                )
+            } else {
+                // The name is not known for a moment, so the row waits instead of showing the wrong one.
+                PreferenceEntry(
+                    title = { Text(stringResource(R.string.log_in)) },
+                    description = stringResource(R.string.log_in_desc),
+                    icon = { SettingsIcon(R.drawable.login) },
+                    trailingContent = { SettingsArrow() },
+                    onClick = { navController.navigate("login") },
+                    isEnabled = isLoggedIn == false,
+                )
+            }
+            SettingsLink(
+                title = stringResource(R.string.select_playlist_to_sync),
+                icon = R.drawable.sync,
+                onClick = { showPlaylistDialog = true },
+            )
+        }
+        SettingsGroup(stringResource(R.string.another_way_to_log_in)) {
+            SettingsLink(
+                title = stringResource(R.string.login_with_token),
+                description = stringResource(R.string.login_with_token_desc),
+                icon = R.drawable.token,
+                onClick = { showTokenEditor = true },
+            )
+            SettingsLink(
+                title = stringResource(R.string.po_token_generation),
+                icon = R.drawable.security,
+                onClick = { navController.navigate("settings/po_token") },
+            )
+        }
+        SettingsGroup {
+            SettingsLink(
+                title = stringResource(R.string.integration),
+                description = stringResource(R.string.integration_desc),
+                icon = R.drawable.integration,
+                onClick = { navController.navigate("settings/integration") },
+            )
+        }
     }
 }
 

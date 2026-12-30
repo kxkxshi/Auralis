@@ -10,37 +10,22 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,41 +33,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.EnableLastFMScrobblingKey
 import com.pradeep.auralis.constants.LastFMSessionKey
-import com.pradeep.auralis.constants.LastFMUsernameKey
 import com.pradeep.auralis.constants.LastFMUseNowPlaying
+import com.pradeep.auralis.constants.LastFMUsernameKey
 import com.pradeep.auralis.constants.ScrobbleDelayPercentKey
-import com.pradeep.auralis.constants.ScrobbleMinSongDurationKey
 import com.pradeep.auralis.constants.ScrobbleDelaySecondsKey
-import com.pradeep.auralis.ui.component.IconButton
+import com.pradeep.auralis.constants.ScrobbleMinSongDurationKey
+import com.pradeep.auralis.lastfm.LastFM
+import com.pradeep.auralis.ui.component.AuralisLoader
 import com.pradeep.auralis.ui.component.PreferenceEntry
-import com.pradeep.auralis.ui.component.PreferenceGroupTitle
-import com.pradeep.auralis.ui.component.SwitchPreference
-import com.pradeep.auralis.ui.utils.backToMain
+import com.pradeep.auralis.ui.component.SettingsGroup
+import com.pradeep.auralis.ui.component.SettingsPage
+import com.pradeep.auralis.ui.component.SliderRow
+import com.pradeep.auralis.ui.component.SwitchRow
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.utils.reportException
-import com.pradeep.auralis.lastfm.LastFM
-import timber.log.Timber
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LastFMSettings(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -271,266 +253,66 @@ fun LastFMSettings(
         )
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .verticalScroll(rememberScrollState())
-    ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top
-                )
-            )
-        )
-
-        PreferenceGroupTitle(
-            title = stringResource(R.string.account),
-        )
-
-        PreferenceEntry(
-            title = {
-                Text(
-                    text = if (isLoggedIn) lastfmUsername else stringResource(R.string.not_logged_in),
-                    modifier = Modifier.alpha(if (isLoggedIn) 1f else 0.5f),
-                )
-            },
-            description = null,
-            icon = { Icon(painterResource(R.drawable.token), null) },
-            trailingContent = {
-                if (isLoggedIn) {
-                    OutlinedButton(onClick = {
-                        lastfmSession = ""
-                        lastfmUsername = ""
-                        LastFM.sessionKey = null
-                        Timber.d("Last.fm session cleared")
-                    }) {
-                        Text(stringResource(R.string.action_logout))
-                    }
-                } else {
-                    OutlinedButton(onClick = {
-                        showLoginDialog = true
-                    }) {
-                        Text(stringResource(R.string.action_login))
-                    }
-                }
-            },
-        )
-
-        PreferenceGroupTitle(
-            title = stringResource(R.string.options),
-        )
-
-        SwitchPreference(
-            title = { Text(stringResource(R.string.enable_scrobbling)) },
-            checked = lastfmScrobbling,
-            onCheckedChange = onlastfmScrobblingChange,
-            isEnabled = isLoggedIn,
-        )
-
-        SwitchPreference(
-            title = { Text(stringResource(R.string.lastfm_now_playing)) },
-            checked = useNowPlaying,
-            onCheckedChange = onUseNowPlayingChange,
-            isEnabled = isLoggedIn && lastfmScrobbling,
-        )
-
-        PreferenceGroupTitle(
-            title = stringResource(R.string.scrobbling_configuration)
-        )
-
-        var showMinTrackDurationDialog by rememberSaveable { mutableStateOf(false) }
-
-        if (showMinTrackDurationDialog) {
-            var tempMinTrackDuration by remember { mutableIntStateOf(minTrackDuration) }
-
-            AlertDialog(
-                onDismissRequest = {
-                    tempMinTrackDuration = minTrackDuration
-                    showMinTrackDurationDialog = false
-                },
-                title = { Text(stringResource(R.string.scrobble_min_track_duration)) },
-                text = {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = "${tempMinTrackDuration}s",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-
-                        Slider(
-                            value = tempMinTrackDuration.toFloat(),
-                            onValueChange = { tempMinTrackDuration = it.toInt() },
-                            valueRange = 10f..60f,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(
+    SettingsPage(title = stringResource(R.string.lastfm_integration), navController = navController) {
+        SettingsGroup(stringResource(R.string.account)) {
+            PreferenceEntry(
+                title = { Text(if (isLoggedIn) lastfmUsername else stringResource(R.string.not_logged_in)) },
+                trailingContent = {
+                    OutlinedButton(
                         onClick = {
-                            onMinTrackDurationChange(tempMinTrackDuration)
-                            showMinTrackDurationDialog = false
-                        }
+                            if (isLoggedIn) {
+                                lastfmSession = ""
+                                lastfmUsername = ""
+                                LastFM.sessionKey = null
+                                Timber.d("Last.fm session cleared")
+                            } else {
+                                showLoginDialog = true
+                            }
+                        },
                     ) {
-                        Text(stringResource(android.R.string.ok))
+                        Text(stringResource(if (isLoggedIn) R.string.action_logout else R.string.action_login))
                     }
                 },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            tempMinTrackDuration = minTrackDuration
-                            showMinTrackDurationDialog = false
-                        }
-                    ) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                }
             )
         }
 
-        PreferenceEntry(
-            title = { Text(stringResource(R.string.scrobble_min_track_duration)) },
-            description = "${minTrackDuration}s",
-            onClick = { showMinTrackDurationDialog = true }
-        )
-
-        var showScrobbleDelayPercentDialog by rememberSaveable { mutableStateOf(false) }
-
-        if (showScrobbleDelayPercentDialog) {
-            var tempScrobbleDelayPercent by remember { mutableFloatStateOf(scrobbleDelayPercent) }
-
-            AlertDialog(
-                onDismissRequest = {
-                    tempScrobbleDelayPercent = scrobbleDelayPercent
-                    showScrobbleDelayPercentDialog = false
-                },
-                title = { Text(stringResource(R.string.scrobble_delay_percent)) },
-                text = {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = "${(tempScrobbleDelayPercent * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-
-                        Slider(
-                            value = tempScrobbleDelayPercent,
-                            onValueChange = { tempScrobbleDelayPercent = it },
-                            valueRange = 0.3f..0.95f,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onScrobbleDelayPercentChange(tempScrobbleDelayPercent)
-                            showScrobbleDelayPercentDialog = false
-                        }
-                    ) {
-                        Text(stringResource(android.R.string.ok))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            tempScrobbleDelayPercent = scrobbleDelayPercent
-                            showScrobbleDelayPercentDialog = false
-                        }
-                    ) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                }
+        SettingsGroup(stringResource(R.string.options)) {
+            SwitchRow(
+                title = stringResource(R.string.enable_scrobbling),
+                checked = lastfmScrobbling,
+                onCheckedChange = onlastfmScrobblingChange,
+                enabled = isLoggedIn,
+            )
+            SwitchRow(
+                title = stringResource(R.string.lastfm_now_playing),
+                checked = useNowPlaying,
+                onCheckedChange = onUseNowPlayingChange,
+                enabled = isLoggedIn && lastfmScrobbling,
             )
         }
 
-        PreferenceEntry(
-            title = { Text(stringResource(R.string.scrobble_delay_percent)) },
-            description = "${(scrobbleDelayPercent * 100).roundToInt()}%",
-            onClick = { showScrobbleDelayPercentDialog = true }
-        )
-
-        var showScrobbleDelaySecondsDialog by rememberSaveable { mutableStateOf(false) }
-
-        if (showScrobbleDelaySecondsDialog) {
-            var tempScrobbleDelaySeconds by remember { mutableIntStateOf(scrobbleDelaySeconds) }
-
-            AlertDialog(
-                onDismissRequest = {
-                    tempScrobbleDelaySeconds = scrobbleDelaySeconds
-                    showScrobbleDelaySecondsDialog = false
-                },
-                title = { Text(stringResource(R.string.scrobble_delay_minutes)) },
-                text = {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = "${tempScrobbleDelaySeconds}s",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-
-                        Slider(
-                            value = tempScrobbleDelaySeconds.toFloat(),
-                            onValueChange = { tempScrobbleDelaySeconds = it.toInt() },
-                            valueRange = 30f..360f,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onScrobbleDelaySecondsChange(tempScrobbleDelaySeconds)
-                            showScrobbleDelaySecondsDialog = false
-                        }
-                    ) {
-                        Text(stringResource(android.R.string.ok))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            tempScrobbleDelaySeconds = scrobbleDelaySeconds
-                            showScrobbleDelaySecondsDialog = false
-                        }
-                    ) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                }
+        SettingsGroup(stringResource(R.string.scrobbling_configuration)) {
+            SliderRow(
+                title = stringResource(R.string.scrobble_min_track_duration),
+                value = minTrackDuration.toFloat(),
+                onValueChange = { onMinTrackDurationChange(it.roundToInt()) },
+                valueRange = 10f..60f,
+                valueText = { stringResource(R.string.seconds_short, it.roundToInt()) },
+            )
+            SliderRow(
+                title = stringResource(R.string.scrobble_delay_percent),
+                value = scrobbleDelayPercent,
+                onValueChange = { onScrobbleDelayPercentChange((it * 100).roundToInt() / 100f) },
+                valueRange = 0.3f..0.95f,
+                valueText = { "${(it * 100).roundToInt()}%" },
+            )
+            SliderRow(
+                title = stringResource(R.string.scrobble_delay_minutes),
+                value = scrobbleDelaySeconds.toFloat(),
+                onValueChange = { onScrobbleDelaySecondsChange(it.roundToInt()) },
+                valueRange = 30f..360f,
+                valueText = { stringResource(R.string.seconds_short, it.roundToInt()) },
             )
         }
-
-        PreferenceEntry(
-            title = { Text(stringResource(R.string.scrobble_delay_minutes)) },
-            description = "${scrobbleDelaySeconds}s",
-            onClick = { showScrobbleDelaySecondsDialog = true }
-        )
     }
-
-    TopAppBar(
-        modifier = Modifier.topBarScrim(),
-        colors = glassTopAppBarColors(),
-        title = { Text(stringResource(R.string.lastfm_integration)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = stringResource(R.string.back_button_desc),
-                )
-            }
-        }
-    )
 }

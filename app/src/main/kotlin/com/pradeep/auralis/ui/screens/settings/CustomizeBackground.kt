@@ -10,44 +10,41 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
-import android.net.Uri
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.pradeep.auralis.constants.PlayerBackgroundStyle
 import com.pradeep.auralis.R
+import com.pradeep.auralis.constants.PlayerCustomBlurKey
 import com.pradeep.auralis.constants.PlayerCustomBrightnessKey
 import com.pradeep.auralis.constants.PlayerCustomContrastKey
 import com.pradeep.auralis.constants.PlayerCustomImageUriKey
-import com.pradeep.auralis.constants.PlayerCustomBlurKey
+import com.pradeep.auralis.ui.component.PageHeader
 import com.pradeep.auralis.utils.rememberPreference
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,16 +72,7 @@ fun CustomizeBackground(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                modifier = Modifier.topBarScrim(),
-                colors = glassTopAppBarColors(),
-                title = { Text(stringResource(R.string.customize_background_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.back_button_desc))
-                    }
-                }
-            )
+            PageHeader(title = stringResource(R.string.customize_background_title), onBack = { navController.navigateUp() })
         },
     ) { innerPadding ->
         val screenHeightDp = LocalConfiguration.current.screenHeightDp.toFloat()

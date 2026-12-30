@@ -68,28 +68,31 @@ import com.pradeep.auralis.ui.screens.playlist.OnlinePlaylistScreen
 import com.pradeep.auralis.ui.screens.playlist.TopPlaylistScreen
 import com.pradeep.auralis.ui.screens.playlist.CachePlaylistScreen
 import com.pradeep.auralis.ui.screens.search.OnlineSearchResult
-import com.pradeep.auralis.ui.screens.settings.FeedbackScreen
 import com.pradeep.auralis.ui.screens.settings.AboutScreen
-import com.pradeep.auralis.ui.screens.settings.AppearanceSettings
-import com.pradeep.auralis.ui.screens.settings.CustomizeBackground
-import com.pradeep.auralis.ui.screens.settings.BackupAndRestore
-import com.pradeep.auralis.ui.screens.settings.AuralisSettingsScreen
+import com.pradeep.auralis.ui.screens.settings.AdvancedSettings
 import com.pradeep.auralis.ui.screens.settings.AuralisAccountSettingsScreen
+import com.pradeep.auralis.ui.screens.settings.BackupAndRestore
 import com.pradeep.auralis.ui.screens.settings.ChangelogScreen
 import com.pradeep.auralis.ui.screens.settings.ContentSettings
-import com.pradeep.auralis.ui.screens.settings.DarkMode
-import com.pradeep.auralis.ui.screens.settings.DebugSettings
+import com.pradeep.auralis.ui.screens.settings.CustomizeBackground
+import com.pradeep.auralis.ui.screens.settings.FeedbackScreen
+import com.pradeep.auralis.ui.screens.settings.HomeLibrarySettings
 import com.pradeep.auralis.ui.screens.settings.IntegrationScreen
 import com.pradeep.auralis.ui.screens.settings.LastFMSettings
+import com.pradeep.auralis.ui.screens.settings.LyricsSettings
 import com.pradeep.auralis.ui.screens.settings.MusicTogetherScreen
 import com.pradeep.auralis.ui.screens.settings.PalettePickerScreen
+import com.pradeep.auralis.ui.screens.settings.PlayerLookSettings
 import com.pradeep.auralis.ui.screens.settings.PlayerSettings
 import com.pradeep.auralis.ui.screens.settings.PoTokenScreen
 import com.pradeep.auralis.ui.screens.settings.PrivacySettings
 import com.pradeep.auralis.ui.screens.settings.SettingsScreen
+import com.pradeep.auralis.ui.screens.settings.SettingsSearch
+import com.pradeep.auralis.ui.screens.settings.SongBarSettings
 import com.pradeep.auralis.ui.screens.settings.SpotifyImportScreen
 import com.pradeep.auralis.ui.screens.settings.StorageSettings
 import com.pradeep.auralis.ui.screens.settings.ThemeCreatorScreen
+import com.pradeep.auralis.ui.screens.settings.ThemeSettings
 import com.pradeep.auralis.ui.utils.ShowMediaInfo
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
@@ -319,13 +322,16 @@ fun NavGraphBuilder.navigationBuilder(
         YouTubeBrowseScreen(navController)
     }
     composable("settings") {
-        AuralisSettingsScreen(navController)
+        SettingsScreen(navController)
+    }
+    composable("settings/search") {
+        SettingsSearch(navController)
     }
     composable("settings/account") {
         AuralisAccountSettingsScreen(navController)
     }
     composable("settings/appearance") {
-        AppearanceSettings(navController, scrollBehavior)
+        ThemeSettings(navController)
     }
     composable("settings/appearance/palette_picker") {
         PalettePickerScreen(navController)
@@ -333,20 +339,32 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/appearance/theme_creator") {
         ThemeCreatorScreen(navController)
     }
+    composable("settings/player_look") {
+        PlayerLookSettings(navController)
+    }
+    composable("settings/song_bar") {
+        SongBarSettings(navController)
+    }
+    composable("settings/home_library") {
+        HomeLibrarySettings(navController)
+    }
+    composable("settings/lyrics") {
+        LyricsSettings(navController)
+    }
     composable("settings/content") {
-        ContentSettings(navController, scrollBehavior)
+        ContentSettings(navController)
     }
     composable("settings/player") {
-        PlayerSettings(navController, scrollBehavior)
+        PlayerSettings(navController)
     }
     composable("settings/storage") {
-        StorageSettings(navController, scrollBehavior)
+        StorageSettings(navController)
     }
     composable("settings/privacy") {
-        PrivacySettings(navController, scrollBehavior)
+        PrivacySettings(navController)
     }
     composable("settings/backup_restore") {
-        BackupAndRestore(navController, scrollBehavior)
+        BackupAndRestore(navController)
     }
     composable("settings/spotify_import") {
         SpotifyImportScreen(navController)
@@ -355,23 +373,22 @@ fun NavGraphBuilder.navigationBuilder(
         FeedbackScreen(navController)
     }
     composable("settings/integration") {
-        IntegrationScreen(navController, scrollBehavior)
+        IntegrationScreen(navController)
     }
     composable("settings/lastfm") {
-        LastFMSettings(navController, scrollBehavior)
+        LastFMSettings(navController)
     }
-    composable("settings/misc") {
-        DebugSettings(navController)
+    composable("settings/advanced") {
+        AdvancedSettings(navController)
     }
-
     composable("settings/changelog") {
-        ChangelogScreen(navController, scrollBehavior)
+        ChangelogScreen(navController)
     }
     composable("settings/about") {
-        AboutScreen(navController, scrollBehavior)
+        AboutScreen(navController)
     }
     composable("settings/po_token") {
-        PoTokenScreen(navController, scrollBehavior)
+        PoTokenScreen(navController)
     }
     composable("customize_background") {
         CustomizeBackground(navController)

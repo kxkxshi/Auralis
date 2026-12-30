@@ -8,53 +8,27 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
 import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -75,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.InnerTubeCookieKey
 import com.pradeep.auralis.constants.PoTokenGvsKey
@@ -84,10 +56,12 @@ import com.pradeep.auralis.constants.PoTokenSourceUrlKey
 import com.pradeep.auralis.constants.UseVisitorDataKey
 import com.pradeep.auralis.constants.VisitorDataKey
 import com.pradeep.auralis.constants.WebClientPoTokenEnabledKey
-import com.pradeep.auralis.ui.component.IconButton
-import com.pradeep.auralis.ui.component.PreferenceGroupTitle
-import com.pradeep.auralis.ui.component.SwitchPreference
-import com.pradeep.auralis.ui.utils.backToMain
+import com.pradeep.auralis.ui.component.NoteRow
+import com.pradeep.auralis.ui.component.PreferenceEntry
+import com.pradeep.auralis.ui.component.RowWhen
+import com.pradeep.auralis.ui.component.SettingsGroup
+import com.pradeep.auralis.ui.component.SettingsPage
+import com.pradeep.auralis.ui.component.SwitchRow
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.PoTokenState
 import com.pradeep.auralis.viewmodels.PoTokenViewModel
@@ -98,11 +72,10 @@ private val SUPPORTED_CLIENTS = listOf(
     "web", "mweb", "web_safari", "web_embedded", "web_creator", "web_music"
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PoTokenScreen(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
     viewModel: PoTokenViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -259,235 +232,94 @@ fun PoTokenScreen(
         }
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                )
+    SettingsPage(title = stringResource(R.string.po_token_generation), navController = navController) {
+        SettingsGroup {
+            SwitchRow(
+                title = stringResource(R.string.web_client_po_token),
+                description = stringResource(R.string.web_client_po_token_desc),
+                checked = webClientPoTokenEnabled,
+                onCheckedChange = onWebClientPoTokenEnabledChange,
             )
-            .verticalScroll(rememberScrollState())
-            .animateContentSize(
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-            )
-    ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top)
-            )
-        )
+        }
 
-        SwitchPreference(
-            title = { Text(stringResource(R.string.web_client_po_token)) },
-            description = stringResource(R.string.web_client_po_token_desc),
-            icon = { Icon(painterResource(R.drawable.token), null) },
-            checked = webClientPoTokenEnabled,
-            onCheckedChange = onWebClientPoTokenEnabledChange,
-        )
-
-        AnimatedVisibility(
-            visible = webClientPoTokenEnabled,
-            enter = expandVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-            ) + fadeIn(),
-            exit = shrinkVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-            ) + fadeOut(),
-        ) {
-            Column {
-                PreferenceGroupTitle(
-                    title = stringResource(R.string.generated_tokens)
-                )
-
-                SelectableTokenCard(
+        RowWhen(webClientPoTokenEnabled) {
+            SettingsGroup(stringResource(R.string.generated_tokens)) {
+                TokenRow(
                     label = stringResource(R.string.po_token_gvs),
                     token = displayGvsToken,
                     onCopy = {
                         clipboardManager.setText(AnnotatedString(displayGvsToken))
                         Toast.makeText(context, R.string.token_copied, Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-
-                SelectableTokenCard(
+                TokenRow(
                     label = stringResource(R.string.po_token_player),
                     token = displayPlayerToken,
                     onCopy = {
                         clipboardManager.setText(AnnotatedString(displayPlayerToken))
                         Toast.makeText(context, R.string.token_copied, Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-
-                SelectableTokenCard(
+                TokenRow(
                     label = stringResource(R.string.visitor_data),
                     token = displayVisitorData,
                     onCopy = {
                         clipboardManager.setText(AnnotatedString(displayVisitorData))
                         Toast.makeText(context, R.string.token_copied, Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-
-                PreferenceGroupTitle(
-                    title = stringResource(R.string.supported_clients)
-                )
-
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    SUPPORTED_CLIENTS.forEach { client ->
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    text = client,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            ),
-                        )
-                    }
-                }
-
-                PreferenceGroupTitle(
-                    title = stringResource(R.string.token_settings)
-                )
-
-                SwitchPreference(
-                    title = { Text(stringResource(R.string.use_visitor_data)) },
+            }
+            SettingsGroup {
+                NoteRow(stringResource(R.string.supported_clients), SUPPORTED_CLIENTS.joinToString(", "))
+            }
+            SettingsGroup(stringResource(R.string.token_settings)) {
+                SwitchRow(
+                    title = stringResource(R.string.use_visitor_data),
                     description = stringResource(R.string.use_visitor_data_desc),
-                    icon = { Icon(painterResource(R.drawable.person), null) },
                     checked = useVisitorData,
                     onCheckedChange = { enabled ->
                         if (enabled && hasCookie) {
-                            Toast.makeText(
-                                context,
-                                R.string.cookies_must_be_disabled,
-                                Toast.LENGTH_LONG
-                            ).show()
+                            Toast.makeText(context, R.string.cookies_must_be_disabled, Toast.LENGTH_LONG).show()
                         } else {
                             onUseVisitorDataChange(enabled)
                         }
                     },
                 )
-
-                Spacer(Modifier.height(12.dp))
-
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        showRegenerateSheet = true
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = MaterialTheme.shapes.medium,
-                    icon = {
-                        Icon(
-                        painter = painterResource(R.drawable.sync),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.regenerate),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    },
-                )
-
-                Spacer(Modifier.height(24.dp))
             }
+            WideGlassButton(
+                text = stringResource(R.string.regenerate),
+                icon = R.drawable.sync,
+                onClick = { showRegenerateSheet = true },
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 20.dp),
+            )
         }
     }
-
-    TopAppBar(
-        modifier = Modifier.topBarScrim(),
-        colors = glassTopAppBarColors(),
-        title = { Text(stringResource(R.string.po_token_generation)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = stringResource(R.string.back_button_desc)
-                )
-            }
-        }
-    )
 }
 
 @Composable
-private fun SelectableTokenCard(
+private fun TokenRow(
     label: String,
     token: String,
     onCopy: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 2.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-            ) {
+    PreferenceEntry(
+        title = { Text(label) },
+        content = {
+            SelectionContainer {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = token.ifBlank { "—" },
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(6.dp))
-                SelectionContainer {
-                    Text(
-                        text = token.ifBlank { "—" },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                        ),
-                        color = if (token.isBlank()) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
-
+        },
+        trailingContent = {
             if (token.isNotBlank()) {
-                Spacer(Modifier.width(8.dp))
-                IconButton(
-                    onClick = onCopy,
-                    onLongClick = onCopy,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.copy),
-                        contentDescription = stringResource(R.string.copy),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Icon(painterResource(R.drawable.copy), stringResource(R.string.copy), Modifier.size(20.dp))
             }
-        }
-    }
+        },
+        onClick = if (token.isNotBlank()) onCopy else null,
+    )
 }

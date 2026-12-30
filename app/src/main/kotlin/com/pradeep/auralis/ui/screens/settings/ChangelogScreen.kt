@@ -10,10 +10,6 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import androidx.compose.ui.graphics.Color
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
-import com.pradeep.auralis.ui.component.AuralisLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,27 +18,26 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.launch
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
-import com.pradeep.auralis.ui.component.IconButton
+import com.pradeep.auralis.ui.component.AuralisLoader
 import com.pradeep.auralis.ui.component.MarkdownText
-import com.pradeep.auralis.ui.utils.backToMain
+import com.pradeep.auralis.ui.component.PageHeader
 import com.pradeep.auralis.utils.ReleaseInfo
 import com.pradeep.auralis.utils.Updater
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangelogScreen(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val coroutineScope = rememberCoroutineScope()
     var releases by remember { mutableStateOf<List<ReleaseInfo>>(emptyList()) }
@@ -73,23 +68,7 @@ fun ChangelogScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                modifier = Modifier.topBarScrim(),
-                colors = glassTopAppBarColors(),
-                title = { Text(stringResource(R.string.changelog)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.arrow_back),
-                            contentDescription = stringResource(R.string.back_button_desc),
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior
-            )
+            PageHeader(title = stringResource(R.string.changelog), onBack = { navController.navigateUp() })
         }
     ) { paddingValues ->
         Box(

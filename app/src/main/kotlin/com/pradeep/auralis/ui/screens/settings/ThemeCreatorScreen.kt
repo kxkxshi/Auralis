@@ -10,7 +10,6 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import com.pradeep.auralis.ui.component.AuralisLoader
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,9 +22,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -73,8 +72,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -101,20 +98,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.CustomThemeColorKey
 import com.pradeep.auralis.constants.DynamicThemeKey
-import com.pradeep.auralis.ui.component.IconButton
+import com.pradeep.auralis.ui.component.AuralisLoader
+import com.pradeep.auralis.ui.component.LiquidSwitch
+import com.pradeep.auralis.ui.component.PageHeader
 import com.pradeep.auralis.ui.theme.AuralisTheme
 import com.pradeep.auralis.ui.theme.ColorSaver
 import com.pradeep.auralis.ui.theme.ThemeSeedPalette
 import com.pradeep.auralis.ui.theme.ThemeSeedPaletteCodec
-import com.pradeep.auralis.ui.utils.backToMain
 import com.pradeep.auralis.utils.rememberPreference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class SeedRole {
     PRIMARY,
@@ -239,37 +237,18 @@ fun ThemeCreatorScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(R.string.theme_creator_title)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = stringResource(R.string.back_button_desc),
-                        )
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = {
-                            primary = ThemePalettes.Default.primary
-                            secondary = ThemePalettes.Default.secondary
-                            tertiary = ThemePalettes.Default.tertiary
-                            neutral = ThemePalettes.Default.neutral
-                            themeName = ""
-                        }
-                    ) {
-                        Text(text = stringResource(R.string.reset))
-                    }
-                    TextButton(onClick = { applyThemeToPrefs() }) {
-                        Text(text = stringResource(R.string.save))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
+            PageHeader(title = stringResource(R.string.theme_creator_title), onBack = { navController.navigateUp() }) {
+                TextButton(
+                    onClick = {
+                        primary = ThemePalettes.Default.primary
+                        secondary = ThemePalettes.Default.secondary
+                        tertiary = ThemePalettes.Default.tertiary
+                        neutral = ThemePalettes.Default.neutral
+                        themeName = ""
+                    },
+                ) { Text(text = stringResource(R.string.reset)) }
+                TextButton(onClick = { applyThemeToPrefs() }) { Text(text = stringResource(R.string.save)) }
+            }
         },
         floatingActionButton = {
             Row(
@@ -973,7 +952,7 @@ private fun ThemeRichPreview(
                                     Text("Switch", style = MaterialTheme.typography.labelLarge)
                                     Text("On/off states", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                androidx.compose.material3.Switch(
+                                LiquidSwitch(
                                     checked = switchOn,
                                     onCheckedChange = { switchOn = it },
                                 )

@@ -448,7 +448,7 @@ fun UpdateScreen(
 
             item {
                 EnumListPreference(
-                    title = { Text(stringResource(R.string.update_channel)) },
+                    title = stringResource(R.string.update_channel),
                     icon = { Icon(painterResource(R.drawable.tune), null) },
                     selectedValue = updateChannel,
                     valueText = { channel ->
