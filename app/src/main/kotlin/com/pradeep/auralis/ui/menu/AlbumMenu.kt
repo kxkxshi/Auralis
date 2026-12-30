@@ -568,7 +568,7 @@ fun AlbumMenu(
                     scope.launch(Dispatchers.IO) {
                         YouTube.album(album.id).onSuccess {
                             database.transaction {
-                                update(album.album, it, album.artists)
+                                update(album.album, it)
                             }
                         }
                     }

@@ -91,7 +91,7 @@ constructor(
                         if (album == null) {
                             insert(it)
                         } else {
-                            update(album.album, it, album.artists)
+                            update(album.album, it)
                         }
                     }
                     _fetchState.value = FetchState.Success
