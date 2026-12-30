@@ -8,26 +8,15 @@
 
 package com.pradeep.auralis.ui.screens.settings
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import com.pradeep.auralis.ui.component.AuralisLoader
+import androidx.compose.ui.unit.sp
+import com.pradeep.auralis.ui.component.PillButton
+import com.pradeep.auralis.ui.component.PageTitle
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,15 +39,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,24 +48,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
@@ -94,13 +74,13 @@ import com.pradeep.auralis.constants.TogetherDisplayNameKey
 import com.pradeep.auralis.constants.TogetherLastJoinLinkKey
 import com.pradeep.auralis.constants.TogetherRequireHostApprovalToJoinKey
 import com.pradeep.auralis.constants.TogetherWelcomeShownKey
+import com.pradeep.auralis.constants.UserNameKey
 import com.pradeep.auralis.together.TogetherChatState
 import com.pradeep.auralis.together.TogetherLink
 import com.pradeep.auralis.together.TogetherOnlineLink
 import com.pradeep.auralis.together.TogetherRole
 import com.pradeep.auralis.together.TogetherRoomSettings
 import com.pradeep.auralis.together.TogetherSessionState
-import com.pradeep.auralis.ui.component.IconButton as AtIconButton
 import com.pradeep.auralis.ui.component.LocalMainTab
 import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import com.pradeep.auralis.ui.component.TextFieldDialog
@@ -109,6 +89,8 @@ import com.pradeep.auralis.ui.component.TogetherChatSheet
 import com.pradeep.auralis.utils.RemoteFeature
 import com.pradeep.auralis.utils.RemoteSettings
 import com.pradeep.auralis.utils.rememberPreference
+import com.pradeep.auralis.utils.togetherDisplayName
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,11 +113,9 @@ fun MusicTogetherScreen(navController: NavController) {
         )
     }
 
-    val (displayName, setDisplayName) =
-        rememberPreference(
-            TogetherDisplayNameKey,
-            defaultValue = Build.MODEL?.takeIf { it.isNotBlank() } ?: context.getString(R.string.app_name),
-        )
+    val (chosenName, setChosenName) = rememberPreference(TogetherDisplayNameKey, defaultValue = "")
+    val userName by rememberPreference(UserNameKey, defaultValue = "")
+    val displayName = togetherDisplayName(chosenName, userName, Build.MODEL, stringResource(R.string.app_name))
     val (port, setPort) = rememberPreference(TogetherDefaultPortKey, defaultValue = 42117)
     val (allowAddTracks, setAllowAddTracksRaw) = rememberPreference(TogetherAllowGuestsToAddTracksKey, defaultValue = true)
     val (allowControlPlayback, setAllowControlPlaybackRaw) = rememberPreference(TogetherAllowGuestsToControlPlaybackKey, defaultValue = false)
@@ -180,7 +160,6 @@ fun MusicTogetherScreen(navController: NavController) {
             }
             else -> false
         }
-    val isJoinedAsAcceptedGuest = isJoinedAsGuest && !isWaitingApproval
     val disableJoinUi = isHostRole || isCreatingSessionLoading || isJoinedAsGuest
 
     var showNameDialog by rememberSaveable { mutableStateOf(false) }
@@ -233,9 +212,11 @@ fun MusicTogetherScreen(navController: NavController) {
     if (showNameDialog) {
         TextFieldDialog(
             title = { Text(text = stringResource(R.string.together_display_name)) },
-            placeholder = { Text(text = stringResource(R.string.together_display_name_placeholder)) },
-            isInputValid = { it.trim().isNotBlank() },
-            onDone = { setDisplayName(it.trim()) },
+            initialTextFieldValue = TextFieldValue(displayName, TextRange(displayName.length)),
+            // Without a name of its own, Listen Together uses the one from the rest of the app.
+            placeholder = { Text(text = togetherDisplayName(null, userName, Build.MODEL, stringResource(R.string.app_name))) },
+            isInputValid = { true },
+            onDone = { name -> setChosenName(name.trim().takeIf { it != userName }.orEmpty()) },
             onDismiss = { showNameDialog = false },
         )
     }
@@ -287,7 +268,6 @@ fun MusicTogetherScreen(navController: NavController) {
         AlertDialog(
             onDismissRequest = { confirmKickParticipantId = null },
             shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(text = stringResource(R.string.together_kick)) },
             text = {
                 Text(
@@ -324,7 +304,6 @@ fun MusicTogetherScreen(navController: NavController) {
         AlertDialog(
             onDismissRequest = { confirmBanParticipantId = null },
             shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(text = stringResource(R.string.together_ban)) },
             text = {
                 Text(
@@ -372,6 +351,25 @@ fun MusicTogetherScreen(navController: NavController) {
         )
     }
 
+    fun copy(@StringRes label: Int, value: String) {
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(label), value))
+        Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+
+    fun share(text: String) {
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+        context.startActivity(Intent.createChooser(intent, null))
+    }
+
+    val mediaMetadata by remember(playerConnection) {
+        playerConnection?.mediaMetadata ?: MutableStateFlow(null)
+    }.collectAsState()
+
     val scrollState = rememberScrollState()
     ScrollToTopEffect(navController) { scrollState.animateScrollTo(0) }
 
@@ -380,286 +378,163 @@ fun MusicTogetherScreen(navController: NavController) {
             .verticalScroll(scrollState)
             .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
     ) {
-        Text(
-            text = stringResource(R.string.listen_together),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        )
-
-        StatusCard(
-            state = sessionState,
-            onCopyText = { labelRes, value ->
-                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(
-                    android.content.ClipData.newPlainText(context.getString(labelRes), value),
+        PageTitle(stringResource(R.string.listen_together)) {
+            if (sessionState !is TogetherSessionState.Idle) {
+                PillButton(
+                    text = stringResource(R.string.leave),
+                    icon = R.drawable.leave,
+                    onClick = { service?.leaveTogether() },
                 )
-                Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
-            },
-            onShareLink = { link ->
-                val share =
-                    Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, link)
-                    }
-                context.startActivity(Intent.createChooser(share, null))
-            },
-            onLeave = { playerConnection?.service?.leaveTogether() },
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 12.dp),
-        )
+            }
+        }
+
+        val roomState =
+            when (val state = sessionState) {
+                is TogetherSessionState.Hosting -> state.roomState
+                is TogetherSessionState.HostingOnline -> state.roomState
+                is TogetherSessionState.Joined -> state.roomState.takeUnless { isWaitingApproval }
+                else -> null
+            }
+        val people = roomState?.participants.orEmpty().filter { !it.isPending && it.isConnected }
+        val song = mediaMetadata
+        if (song != null && people.isNotEmpty()) TogetherSongCard(song, people)
+
+        when (val state = sessionState) {
+            TogetherSessionState.Idle ->
+                Text(
+                    text = stringResource(R.string.together_welcome_body),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+
+            TogetherSessionState.StartingOnline ->
+                TogetherStatusPanel(stringResource(R.string.together_starting_online), isError = false)
+
+            is TogetherSessionState.Joining ->
+                TogetherStatusPanel(stringResource(R.string.together_joining), isError = false)
+
+            is TogetherSessionState.JoiningOnline ->
+                TogetherStatusPanel(stringResource(R.string.together_joining_online), isError = false)
+
+            is TogetherSessionState.Joined ->
+                if (isWaitingApproval) {
+                    TogetherStatusPanel(stringResource(R.string.together_waiting_approval), isError = false)
+                }
+
+            is TogetherSessionState.Error -> TogetherStatusPanel(state.message, isError = true)
+
+            is TogetherSessionState.Hosting ->
+                TogetherInvitePanel(
+                    label = stringResource(R.string.session_link),
+                    value = state.joinLink,
+                    isCode = false,
+                    onCopy = { copy(R.string.session_link, state.joinLink) },
+                    primaryText = stringResource(R.string.share_link),
+                    onPrimary = { share(state.joinLink) },
+                    secondaryText = stringResource(R.string.copy_link),
+                    onSecondary = { copy(R.string.session_link, state.joinLink) },
+                )
+
+            is TogetherSessionState.HostingOnline ->
+                TogetherInvitePanel(
+                    label = stringResource(R.string.session_code),
+                    value = state.code,
+                    isCode = true,
+                    onCopy = { copy(R.string.session_code, state.code) },
+                    primaryText = stringResource(R.string.share_link),
+                    onPrimary = { share(TogetherOnlineLink.encode(state.code)) },
+                    secondaryText = stringResource(R.string.share_code),
+                    onSecondary = { share(state.code) },
+                )
+        }
 
         if (canChat) {
             TogetherChatCard(
                 state = chatState,
                 onClick = { showChat = true },
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
 
-        if (hostingOnline?.roomState != null && isHostRole) {
-            OnlineParticipantsCard(
-                participants = hostingOnline.roomState.participants,
-                hostApprovalEnabled = hostingOnline.settings.requireHostApprovalToJoin,
-                onApprove = { participantId, approved ->
-                    playerConnection?.service?.approveTogetherParticipant(participantId, approved)
-                },
-                onKick = { participantId ->
-                    confirmKickParticipantId = participantId
-                },
-                onBan = { participantId ->
-                    confirmBanParticipantId = participantId
-                },
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 12.dp),
+        if (roomState != null) {
+            TogetherParticipantsPanel(
+                participants = roomState.participants,
+                canManage = hostingOnline != null && isHostRole,
+                needsApproval = roomState.settings.requireHostApprovalToJoin,
+                onApprove = { participantId, approved -> service?.approveTogetherParticipant(participantId, approved) },
+                onKick = { confirmKickParticipantId = it },
+                onBan = { confirmBanParticipantId = it },
             )
         }
 
         if (!isJoinedAsGuest) {
-            HostSectionCard(
-                hostModeOnline = hostModeOnline,
-                onHostModeChange = { hostModeOnline = it },
+            val canStart = !isJoining && !isHosting && sessionState !is TogetherSessionState.Joined
+            TogetherHostGroup(
+                isOnline = hostModeOnline,
+                onOnlineChange = { hostModeOnline = it },
+                canChangeMode = canStart,
                 displayName = displayName,
                 port = port,
                 allowAddTracks = allowAddTracks,
                 allowControlPlayback = allowControlPlayback,
                 requireApproval = requireApproval,
-                onShowNameDialog = { showNameDialog = true },
-                onShowPortDialog = { showPortDialog = true },
+                onNameClick = { showNameDialog = true },
+                onPortClick = { showPortDialog = true },
                 onAllowAddTracksChange = setAllowAddTracks,
                 onAllowControlPlaybackChange = setAllowControlPlayback,
                 onRequireApprovalChange = setRequireApproval,
-                isStartEnabled = !isCreatingSessionLoading && !isJoining && !isHosting && sessionState !is TogetherSessionState.Joined,
-                isLoading = isCreatingSessionLoading,
-                onStartSession = {
-                    val settings =
-                        TogetherRoomSettings(
-                            allowGuestsToAddTracks = allowAddTracks,
-                            allowGuestsToControlPlayback = allowControlPlayback,
-                            requireHostApprovalToJoin = requireApproval,
-                        )
-                    if (hostModeOnline) {
-                        playerConnection?.service?.startTogetherOnlineHost(
-                            displayName = displayName,
-                            settings = settings,
-                        )
+                startButton =
+                    if (!canStart) {
+                        null
                     } else {
-                        playerConnection?.service?.startTogetherHost(
-                            port = port,
-                            displayName = displayName,
-                            settings = settings,
-                        )
-                    }
-                },
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 12.dp),
+                        {
+                            PillButton(
+                                text = stringResource(if (isCreatingSessionLoading) R.string.loading else R.string.start_session),
+                                icon = R.drawable.fire,
+                                filled = !isCreatingSessionLoading,
+                                enabled = !isCreatingSessionLoading,
+                                onClick = {
+                                    val settings =
+                                        TogetherRoomSettings(
+                                            allowGuestsToAddTracks = allowAddTracks,
+                                            allowGuestsToControlPlayback = allowControlPlayback,
+                                            requireHostApprovalToJoin = requireApproval,
+                                        )
+                                    if (hostModeOnline) {
+                                        service?.startTogetherOnlineHost(displayName = displayName, settings = settings)
+                                    } else {
+                                        service?.startTogetherHost(port = port, displayName = displayName, settings = settings)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
             )
         }
 
-        JoinSectionCard(
-            joinModeOnline = joinModeOnline,
-            onJoinModeChange = { joinModeOnline = it },
-            joinInput = joinInput,
-            canJoin = canJoin,
-            disableJoinUi = disableJoinUi,
-            isJoined = isJoinedAsAcceptedGuest,
-            isWaitingApproval = isWaitingApproval,
-            isJoining = isJoining,
-            onShowJoinDialog = { showJoinDialog = true },
-            onJoin = {
-                val trimmed = joinInput.trim()
-                setLastJoinLink(trimmed)
-                if (joinModeOnline) {
-                    playerConnection?.service?.joinTogetherOnline(trimmed, displayName)
-                } else {
-                    playerConnection?.service?.joinTogether(trimmed, displayName)
-                }
-            },
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-        )
-    }
-}
-
-@Composable
-private fun OnlineParticipantsCard(
-    participants: List<com.pradeep.auralis.together.TogetherParticipant>,
-    hostApprovalEnabled: Boolean,
-    onApprove: (participantId: String, approved: Boolean) -> Unit,
-    onKick: (participantId: String) -> Unit,
-    onBan: (participantId: String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(modifier = Modifier.padding(vertical = 8.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f),
-                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.08f),
-                                ),
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.list),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.together_participants),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.together_connected_count, participants.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            participants.forEachIndexed { index, participant ->
-                key(participant.id) {
-                    if (index != 0) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 76.dp, end = 18.dp),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                        )
+        if (!disableJoinUi) {
+            TogetherJoinGroup(
+                isCode = joinModeOnline,
+                onCodeChange = { joinModeOnline = it },
+                input = joinInput,
+                canJoin = canJoin,
+                isJoining = isJoining,
+                onInputClick = { showJoinDialog = true },
+                onJoin = {
+                    val trimmed = joinInput.trim()
+                    setLastJoinLink(trimmed)
+                    if (joinModeOnline) {
+                        service?.joinTogetherOnline(trimmed, displayName)
+                    } else {
+                        service?.joinTogether(trimmed, displayName)
                     }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        val accent =
-                            if (participant.isHost) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(accent.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(if (participant.isHost) R.drawable.fire else R.drawable.person),
-                                contentDescription = null,
-                                tint = accent,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = participant.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val subtitle =
-                                when {
-                                    participant.isHost -> stringResource(R.string.together_role_host)
-                                    participant.isPending && hostApprovalEnabled -> stringResource(R.string.together_pending_approval)
-                                    else -> stringResource(R.string.together_role_guest)
-                                }
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        if (!participant.isHost) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (participant.isPending && hostApprovalEnabled) {
-                                    AtIconButton(
-                                        onClick = { onApprove(participant.id, true) },
-                                        onLongClick = {},
-                                    ) {
-                                        Icon(painterResource(R.drawable.check), null)
-                                    }
-                                    AtIconButton(
-                                        onClick = { onApprove(participant.id, false) },
-                                        onLongClick = {},
-                                    ) {
-                                        Icon(painterResource(R.drawable.close), null)
-                                    }
-                                }
-
-                                AtIconButton(
-                                    onClick = { onKick(participant.id) },
-                                    onLongClick = {},
-                                ) {
-                                    Icon(painterResource(R.drawable.kick), null)
-                                }
-                                AtIconButton(
-                                    onClick = { onBan(participant.id) },
-                                    onLongClick = {},
-                                ) {
-                                    Icon(painterResource(R.drawable.block), null)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                },
+            )
         }
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -831,686 +706,6 @@ private fun InstructionRow(
                 text = body,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HostSectionCard(
-    hostModeOnline: Boolean,
-    onHostModeChange: (Boolean) -> Unit,
-    displayName: String,
-    port: Int,
-    allowAddTracks: Boolean,
-    allowControlPlayback: Boolean,
-    requireApproval: Boolean,
-    onShowNameDialog: () -> Unit,
-    onShowPortDialog: () -> Unit,
-    onAllowAddTracksChange: (Boolean) -> Unit,
-    onAllowControlPlaybackChange: (Boolean) -> Unit,
-    onRequireApprovalChange: (Boolean) -> Unit,
-    isStartEnabled: Boolean,
-    isLoading: Boolean,
-    onStartSession: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.fire),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.together_host_section),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.together_display_name),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .padding(bottom = 8.dp),
-        ) {
-            SegmentedButton(
-                selected = !hostModeOnline,
-                onClick = { onHostModeChange(false) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                icon = {},
-            ) {
-                Text(text = stringResource(R.string.together_lan))
-            }
-            SegmentedButton(
-                selected = hostModeOnline,
-                onClick = { onHostModeChange(true) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                icon = {},
-            ) {
-                Text(text = stringResource(R.string.together_online))
-            }
-        }
-
-        SettingsItemRow(
-            icon = R.drawable.person,
-            title = stringResource(R.string.together_display_name),
-            subtitle = displayName,
-            onClick = onShowNameDialog,
-        )
-
-        AnimatedVisibility(
-            visible = !hostModeOnline,
-            enter = fadeIn(tween(200)) + expandVertically(tween(250)),
-            exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
-        ) {
-            SettingsItemRow(
-                icon = R.drawable.link,
-                title = stringResource(R.string.together_port),
-                subtitle = port.toString(),
-                onClick = onShowPortDialog,
-            )
-        }
-
-        ToggleRow(
-            icon = R.drawable.playlist_add,
-            title = stringResource(R.string.together_allow_guests_add),
-            checked = allowAddTracks,
-            onCheckedChange = onAllowAddTracksChange,
-        )
-
-        ToggleRow(
-            icon = R.drawable.play,
-            title = stringResource(R.string.together_allow_guests_control),
-            checked = allowControlPlayback,
-            onCheckedChange = onAllowControlPlaybackChange,
-        )
-
-        ToggleRow(
-            icon = R.drawable.lock,
-            title = stringResource(R.string.together_require_approval),
-            checked = requireApproval,
-            onCheckedChange = onRequireApprovalChange,
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val scale by animateFloatAsState(
-            targetValue = if (isPressed) 0.97f else 1f,
-            animationSpec = spring(stiffness = Spring.StiffnessMedium),
-            label = "host_btn_scale",
-        )
-
-        Button(
-            enabled = isStartEnabled,
-            onClick = onStartSession,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .padding(bottom = 10.dp)
-                .scale(scale),
-            shape = RoundedCornerShape(18.dp),
-            interactionSource = interactionSource,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-            ),
-        ) {
-            if (isLoading) {
-                AuralisLoader(size = 18.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.loading),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(R.drawable.fire),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.start_session),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun JoinSectionCard(
-    joinModeOnline: Boolean,
-    onJoinModeChange: (Boolean) -> Unit,
-    joinInput: String,
-    canJoin: Boolean,
-    disableJoinUi: Boolean,
-    isJoined: Boolean,
-    isWaitingApproval: Boolean,
-    isJoining: Boolean,
-    onShowJoinDialog: () -> Unit,
-    onJoin: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.multi_user),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.together_join_section),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.join_session),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .padding(bottom = 8.dp),
-        ) {
-            SegmentedButton(
-                selected = !joinModeOnline,
-                enabled = !disableJoinUi,
-                onClick = { onJoinModeChange(false) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                icon = {},
-            ) {
-                Text(text = stringResource(R.string.together_join_link))
-            }
-            SegmentedButton(
-                selected = joinModeOnline,
-                enabled = !disableJoinUi,
-                onClick = { onJoinModeChange(true) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                icon = {},
-            ) {
-                Text(text = stringResource(R.string.together_join_code))
-            }
-        }
-
-        val hint =
-            if (joinModeOnline) stringResource(R.string.together_join_code_hint)
-            else stringResource(R.string.together_join_link_hint)
-
-        SettingsItemRow(
-            icon = R.drawable.input,
-            title = stringResource(R.string.join_session),
-            subtitle = joinInput.trim().ifBlank { hint },
-            subtitleMaxLines = 2,
-            onClick = if (!disableJoinUi && !isJoining && !isJoined && !isWaitingApproval) onShowJoinDialog else null,
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val scale by animateFloatAsState(
-            targetValue = if (isPressed) 0.97f else 1f,
-            animationSpec = spring(stiffness = Spring.StiffnessMedium),
-            label = "join_btn_scale",
-        )
-
-        FilledTonalButton(
-            enabled = canJoin && !disableJoinUi && !isJoining && !isJoined && !isWaitingApproval,
-            onClick = onJoin,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .padding(bottom = 10.dp)
-                .scale(scale),
-            shape = RoundedCornerShape(18.dp),
-            interactionSource = interactionSource,
-        ) {
-            if (isJoining) {
-                AuralisLoader(size = 18.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.connecting),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            } else if (isWaitingApproval) {
-                AuralisLoader(size = 18.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.together_waiting_approval),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            } else if (isJoined) {
-                Icon(
-                    painter = painterResource(R.drawable.check),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.joined),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(R.drawable.join),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.join),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsItemRow(
-    icon: Int,
-    title: String,
-    subtitle: String,
-    subtitleMaxLines: Int = 1,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .padding(horizontal = 4.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-
-        Spacer(Modifier.width(20.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = subtitleMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        if (onClick != null) {
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                painter = painterResource(R.drawable.navigate_next),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    icon: Int,
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 4.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-
-        Spacer(Modifier.width(20.dp))
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            thumbContent = {
-                Icon(
-                    painter = painterResource(
-                        id = if (checked) R.drawable.check else R.drawable.close,
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            },
-        )
-    }
-}
-
-@Composable
-private fun StatusCard(
-    state: TogetherSessionState,
-    onCopyText: (Int, String) -> Unit,
-    onShareLink: (String) -> Unit,
-    onLeave: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isActive = state !is TogetherSessionState.Idle
-    val isError = state is TogetherSessionState.Error
-    val isWaitingApproval =
-        when (state) {
-            is TogetherSessionState.Joined -> {
-                state.role is TogetherRole.Guest &&
-                    state.roomState.participants
-                        .firstOrNull { it.id == state.selfParticipantId }
-                        ?.isPending == true
-            }
-            else -> false
-        }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(horizontal = 4.dp),
-            ) {
-                Icon(
-                    painter = painterResource(
-                        if (isError) R.drawable.error else R.drawable.fire,
-                    ),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.together_status),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Normal,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = when (state) {
-                            TogetherSessionState.Idle -> stringResource(R.string.together_idle)
-                            TogetherSessionState.StartingOnline -> stringResource(R.string.together_starting_online)
-                            is TogetherSessionState.Hosting -> stringResource(R.string.together_hosting)
-                            is TogetherSessionState.HostingOnline -> stringResource(R.string.together_hosting)
-                            is TogetherSessionState.Joining -> stringResource(R.string.together_joining)
-                            is TogetherSessionState.JoiningOnline -> stringResource(R.string.together_joining_online)
-                            is TogetherSessionState.Joined ->
-                                if (isWaitingApproval) {
-                                    stringResource(R.string.together_waiting_approval)
-                                } else {
-                                    stringResource(R.string.together_connected)
-                                }
-                            is TogetherSessionState.Error ->
-                                if (state.message == stringResource(R.string.together_host_left_session)) {
-                                    state.message
-                                } else {
-                                    stringResource(R.string.together_error_state)
-                                }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (isActive) {
-                    FilledTonalButton(
-                        onClick = onLeave,
-                        shape = RoundedCornerShape(14.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.leave),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.leave),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-
-            when (state) {
-                is TogetherSessionState.Hosting -> {
-                    SessionInfoCard(
-                        label = stringResource(R.string.session_link),
-                        value = state.joinLink,
-                        maxLines = 3,
-                        primaryAction = SessionAction(R.string.copy_link, R.drawable.copy) {
-                            onCopyText(R.string.session_link, state.joinLink)
-                        },
-                        secondaryAction = SessionAction(R.string.share, R.drawable.share) {
-                            onShareLink(state.joinLink)
-                        },
-                    )
-                }
-
-                is TogetherSessionState.HostingOnline -> {
-                    SessionInfoCard(
-                        label = stringResource(R.string.session_code),
-                        value = state.code,
-                        maxLines = 2,
-                        primaryAction = SessionAction(R.string.share_link, R.drawable.share) {
-                            onShareLink(TogetherOnlineLink.encode(state.code))
-                        },
-                        secondaryAction = SessionAction(R.string.share_code, R.drawable.share) {
-                            onShareLink(state.code)
-                        },
-                    )
-                }
-
-                is TogetherSessionState.Joined -> {
-                    if (!isWaitingApproval) {
-                        ParticipantsCard(participants = state.roomState.participants.map { it.name })
-                    }
-                }
-
-                is TogetherSessionState.Error -> {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    ) {
-                        Text(
-                            text = state.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(14.dp),
-                        )
-                    }
-                }
-
-                else -> Unit
-            }
-        }
-    }
-}
-
-private class SessionAction(
-    @StringRes val label: Int,
-    @DrawableRes val icon: Int,
-    val onClick: () -> Unit,
-)
-
-@Composable
-private fun SessionInfoCard(
-    label: String,
-    value: String,
-    maxLines: Int,
-    primaryAction: SessionAction,
-    secondaryAction: SessionAction,
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilledTonalButton(
-                    onClick = primaryAction.onClick,
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(primaryAction.icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(primaryAction.label))
-                }
-                TextButton(
-                    onClick = secondaryAction.onClick,
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(secondaryAction.icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(secondaryAction.label))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ParticipantsCard(
-    participants: List<String>,
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.person),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.participants),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            Text(
-                text = participants.joinToString(separator = " · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.pradeep.auralis.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,14 +19,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,7 +34,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,39 +64,28 @@ fun TogetherChatCard(
     modifier: Modifier = Modifier,
 ) {
     val last = state.messages.lastOrNull()
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = modifier.fillMaxWidth(),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .glassPanel(RoundedCornerShape(26.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(18.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.chat),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
+        SettingsIcon(R.drawable.chat)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(R.string.together_chat), fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+            Text(
+                text = last?.let { "${nameOf(it, state)}: ${it.text}" } ?: stringResource(R.string.together_chat_empty),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (last == null) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.together_chat),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = last?.let { "${nameOf(it, state)}: ${it.text}" } ?: stringResource(R.string.together_chat_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (last == null) 2 else 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            TabBadge(state.unread)
         }
+        TabBadge(state.unread)
     }
 }
 
@@ -122,7 +110,7 @@ fun TogetherChatSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = glassSheetColor(),
     ) {
         Column(modifier = Modifier.imePadding().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
             Text(
@@ -216,9 +204,14 @@ private fun ChatBubble(message: ChatMessage, name: String, isMine: Boolean, show
                 color = if (isMine) colorScheme.onPrimary else colorScheme.onSurface,
                 modifier = Modifier
                     .widthIn(max = 300.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (isMine) colorScheme.primary else colorScheme.surfaceContainerHighest)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .then(
+                        if (isMine) {
+                            Modifier.clip(RoundedCornerShape(22.dp)).background(colorScheme.primary)
+                        } else {
+                            Modifier.glassPanel(RoundedCornerShape(22.dp))
+                        },
+                    )
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
             )
         }
     }
@@ -241,6 +234,11 @@ private fun ChatInput(onSend: (String) -> Boolean) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { send() }),
             shape = RoundedCornerShape(26.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+                focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+            ),
             modifier = Modifier.weight(1f),
         )
         FilledIconButton(
