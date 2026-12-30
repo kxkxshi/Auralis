@@ -34,7 +34,6 @@ import com.pradeep.auralis.constants.ArtistSortDescendingKey
 import com.pradeep.auralis.constants.ArtistSortType
 import com.pradeep.auralis.constants.ArtistSortTypeKey
 import com.pradeep.auralis.constants.HideExplicitKey
-import com.pradeep.auralis.constants.HideVideoKey
 import com.pradeep.auralis.constants.LibraryFilter
 import com.pradeep.auralis.constants.PlaylistSortDescendingKey
 import com.pradeep.auralis.constants.PlaylistSortType
@@ -91,21 +90,20 @@ constructor(
     val allSongs =
         context.dataStore.data
             .map {
-                Triple(
+                Pair(
                     Triple(
                         it[SongFilterKey].toEnum(SongFilter.LIKED),
                         it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE),
                         (it[SongSortDescendingKey] ?: true),
                     ),
                     it[HideExplicitKey] ?: false,
-                    it[HideVideoKey] ?: false,
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (filterSort, hideExplicit, hideVideo) ->
+            .flatMapLatest { (filterSort, hideExplicit) ->
                 val (filter, sortType, descending) = filterSort
                 when (filter) {
-                    SongFilter.LIBRARY -> database.songs(sortType, descending, hideVideo).map { it.filterExplicit(hideExplicit) }
-                    SongFilter.LIKED -> database.likedSongs(sortType, descending, hideVideo).map { it.filterExplicit(hideExplicit) }
+                    SongFilter.LIBRARY -> database.songs(sortType, descending).map { it.filterExplicit(hideExplicit) }
+                    SongFilter.LIKED -> database.likedSongs(sortType, descending).map { it.filterExplicit(hideExplicit) }
                     SongFilter.DOWNLOADED ->
                         downloadUtil.downloads.flatMapLatest { downloads ->
                             database

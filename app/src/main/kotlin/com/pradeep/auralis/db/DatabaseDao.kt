@@ -96,32 +96,19 @@ interface DatabaseDao {
     fun songs(
         sortType: SongSortType,
         descending: Boolean,
-        filterVideo: Boolean = false,
     ) = when (sortType) {
         SongSortType.CREATE_DATE ->
-            if (filterVideo) {
-                songsByCreateDateAscNoVideo()
-            } else {
-                songsByCreateDateAsc()
-            }
+            songsByCreateDateAsc()
 
         SongSortType.NAME ->
-            (if (filterVideo) {
-                songsByNameAscNoVideo()
-            } else {
-                songsByNameAsc()
-            }).map { songs ->
+            songsByNameAsc().map { songs ->
                 val collator = Collator.getInstance(Locale.getDefault())
                 collator.strength = Collator.PRIMARY
                 songs.sortedWith(compareBy(collator) { it.song.title })
             }
 
         SongSortType.ARTIST ->
-            (if (filterVideo) {
-                songsByRowIdAscNoVideo()
-            } else {
-                songsByRowIdAsc()
-            }).map { songs ->
+            songsByRowIdAsc().map { songs ->
                 val collator = Collator.getInstance(Locale.getDefault())
                 collator.strength = Collator.PRIMARY
                 songs
@@ -143,54 +130,6 @@ interface DatabaseDao {
     }.map { it.reversed(descending) }
 
     @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE song.inLibrary IS NOT NULL AND set_video_id.setVideoId IS NULL
-        ORDER BY song.id
-        """,
-    )
-    fun songsByRowIdAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE song.inLibrary IS NOT NULL AND set_video_id.setVideoId IS NULL
-        ORDER BY inLibrary
-        """,
-    )
-    fun songsByCreateDateAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE song.inLibrary IS NOT NULL AND set_video_id.setVideoId IS NULL
-        ORDER BY title
-        """,
-    )
-    fun songsByNameAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE song.inLibrary IS NOT NULL AND set_video_id.setVideoId IS NULL
-        ORDER BY totalPlayTime
-        """,
-    )
-    fun songsByPlayTimeAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
     @Query("SELECT * FROM song WHERE liked ORDER BY rowId")
     fun likedSongsByRowIdAsc(): Flow<List<Song>>
 
@@ -209,32 +148,19 @@ interface DatabaseDao {
     fun likedSongs(
         sortType: SongSortType,
         descending: Boolean,
-        filterVideo: Boolean = false,
     ) = when (sortType) {
         SongSortType.CREATE_DATE ->
-            if (filterVideo) {
-                likedSongsByCreateDateAscNoVideo()
-            } else {
-                likedSongsByCreateDateAsc()
-            }
+            likedSongsByCreateDateAsc()
 
         SongSortType.NAME ->
-            (if (filterVideo) {
-                likedSongsByNameAscNoVideo()
-            } else {
-                likedSongsByNameAsc()
-            }).map { songs ->
+            likedSongsByNameAsc().map { songs ->
                 val collator = Collator.getInstance(Locale.getDefault())
                 collator.strength = Collator.PRIMARY
                 songs.sortedWith(compareBy(collator) { it.song.title })
             }
 
         SongSortType.ARTIST ->
-            (if (filterVideo) {
-                likedSongsByRowIdAscNoVideo()
-            } else {
-                likedSongsByRowIdAsc()
-            }).map { songs ->
+            likedSongsByRowIdAsc().map { songs ->
                 val collator = Collator.getInstance(Locale.getDefault())
                 collator.strength = Collator.PRIMARY
                 songs
@@ -254,54 +180,6 @@ interface DatabaseDao {
 
         SongSortType.PLAY_TIME -> likedSongsByPlayTimeAsc()
     }.map { it.reversed(descending) }
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE liked AND set_video_id.setVideoId IS NULL
-        ORDER BY song.rowid
-        """,
-    )
-    fun likedSongsByRowIdAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE liked AND set_video_id.setVideoId IS NULL
-        ORDER BY likedDate, song.rowid
-        """,
-    )
-    fun likedSongsByCreateDateAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE liked AND set_video_id.setVideoId IS NULL
-        ORDER BY title
-        """,
-    )
-    fun likedSongsByNameAscNoVideo(): Flow<List<Song>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        LEFT JOIN set_video_id ON set_video_id.videoId = song.id
-        WHERE liked AND set_video_id.setVideoId IS NULL
-        ORDER BY totalPlayTime
-        """,
-    )
-    fun likedSongsByPlayTimeAscNoVideo(): Flow<List<Song>>
 
     @Transaction
     @Query("SELECT COUNT(1) FROM song WHERE liked")
