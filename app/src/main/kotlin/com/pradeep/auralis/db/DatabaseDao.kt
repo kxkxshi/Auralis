@@ -725,14 +725,11 @@ interface DatabaseDao {
                 WHERE artistId = artist.id
                   AND song.inLibrary IS NOT NULL) AS songCount
         FROM artist
-                 JOIN(SELECT artistId, SUM(totalPlayTime) AS totalPlayTime
-                      FROM song_artist_map
-                               JOIN song
-                                    ON song_artist_map.songId = song.id
-                      GROUP BY artistId
-                      ORDER BY totalPlayTime)
-                     ON artist.id = artistId
         WHERE songCount > 0
+        ORDER BY (SELECT COALESCE(SUM(song.totalPlayTime), 0)
+                  FROM song_artist_map
+                           JOIN song ON song_artist_map.songId = song.id
+                  WHERE artistId = artist.id)
     """
     )
     fun artistsByPlayTimeAsc(): Flow<List<Artist>>
@@ -763,14 +760,11 @@ interface DatabaseDao {
                 WHERE artistId = artist.id
                   AND song.inLibrary IS NOT NULL) AS songCount
         FROM artist
-                 JOIN(SELECT artistId, SUM(totalPlayTime) AS totalPlayTime
-                      FROM song_artist_map
-                               JOIN song
-                                    ON song_artist_map.songId = song.id
-                      GROUP BY artistId
-                      ORDER BY totalPlayTime)
-                     ON artist.id = artistId
         WHERE bookmarkedAt IS NOT NULL
+        ORDER BY (SELECT COALESCE(SUM(song.totalPlayTime), 0)
+                  FROM song_artist_map
+                           JOIN song ON song_artist_map.songId = song.id
+                  WHERE artistId = artist.id)
     """
     )
     fun artistsBookmarkedByPlayTimeAsc(): Flow<List<Artist>>
