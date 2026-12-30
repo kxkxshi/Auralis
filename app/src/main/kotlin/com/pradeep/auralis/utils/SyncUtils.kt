@@ -449,7 +449,10 @@ class SyncUtils @Inject constructor(
                         database.insert(playlistEntity)
                         Timber.d("syncSavedPlaylists: Created new playlist ${playlist.title} (${playlist.id})")
                     } else {
-                        playlistEntity = existingPlaylist.playlist
+                        // One that you removed before and saved again on YouTube has to show up again.
+                        playlistEntity = existingPlaylist.playlist.let {
+                            it.copy(bookmarkedAt = it.bookmarkedAt ?: LocalDateTime.now())
+                        }
                         database.update(playlistEntity, playlist)
                         Timber.d("syncSavedPlaylists: Updated existing playlist ${playlist.title} (${playlist.id})")
                     }
