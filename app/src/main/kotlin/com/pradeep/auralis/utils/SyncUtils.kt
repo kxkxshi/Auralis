@@ -556,8 +556,8 @@ class SyncUtils @Inject constructor(
                 database.withTransaction {
                     if (!isSyncStillEnabled(gen)) return@withTransaction
                     database.clearPlaylist(playlistId)
+                    // From here on it has to finish, or the playlist would keep only some of its songs.
                     songs.forEachIndexed { idx, song ->
-                        if (!isSyncStillEnabled(gen)) return@withTransaction
                         if (song.id == null) return@forEachIndexed
                         if (database.song(song.id).firstOrNull() == null) {
                             database.insert(song)
