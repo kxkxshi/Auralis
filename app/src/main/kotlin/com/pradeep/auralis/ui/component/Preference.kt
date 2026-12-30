@@ -31,7 +31,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +49,15 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pradeep.auralis.R
@@ -60,6 +68,7 @@ fun PreferenceEntry(
     modifier: Modifier = Modifier,
     title: @Composable () -> Unit,
     description: String? = null,
+    value: String? = null,
     content: (@Composable () -> Unit)? = null,
     icon: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
@@ -71,35 +80,40 @@ fun PreferenceEntry(
         modifier =
         modifier
             .fillMaxWidth()
-            .clickable(
-                enabled = isEnabled && onClick != null,
-                onClick = onClick ?: {},
-            ).alpha(if (isEnabled) 1f else 0.5f)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .settingsRowLine()
+            .then(if (onClick != null) Modifier.clickable(enabled = isEnabled, onClick = onClick) else Modifier)
+            .alpha(if (isEnabled) 1f else 0.5f)
+            .heightIn(min = 62.dp)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
     ) {
         if (icon != null) {
-            Box(
-                modifier = Modifier.padding(horizontal = 4.dp),
-            ) {
-                icon()
-            }
+            icon()
 
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
         }
 
         Column(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.weight(1f),
         ) {
-            ProvideTextStyle(MaterialTheme.typography.titleMedium) {
+            ProvideTextStyle(LocalTextStyle.current.copy(fontSize = 15.5.sp, fontWeight = FontWeight.Medium)) {
                 title()
+            }
+
+            if (value != null) {
+                Text(
+                    text = value,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
 
             if (description != null) {
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -117,7 +131,7 @@ fun PreferenceEntry(
 @Composable
 fun <T> ListPreference(
     modifier: Modifier = Modifier,
-    title: @Composable () -> Unit,
+    title: String,
     icon: (@Composable () -> Unit)? = null,
     selectedValue: T,
     values: List<T>,
@@ -125,45 +139,16 @@ fun <T> ListPreference(
     onValueSelected: (T) -> Unit,
     isEnabled: Boolean = true,
 ) {
-    var showDialog by remember {
-        mutableStateOf(false)
-    }
-    if (showDialog) {
-        ListDialog(
-            onDismiss = { showDialog = false },
-        ) {
-            items(values) { value ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            showDialog = false
-                            onValueSelected(value)
-                        }.padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    RadioButton(
-                        selected = value == selectedValue,
-                        onClick = null,
-                    )
-
-                    Text(
-                        text = valueText(value),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(start = 16.dp),
-                    )
-                }
-            }
-        }
-    }
+    val menuState = LocalMenuState.current
+    val choices = values.map { Choice(it, valueText(it)) }
 
     PreferenceEntry(
         modifier = modifier,
-        title = title,
-        description = valueText(selectedValue),
+        title = { Text(title) },
+        value = valueText(selectedValue),
         icon = icon,
-        onClick = { showDialog = true },
+        trailingContent = { SettingsArrow() },
+        onClick = { menuState.showChoices(title, choices, selectedValue, onValueSelected) },
         isEnabled = isEnabled,
     )
 }
@@ -171,8 +156,8 @@ fun <T> ListPreference(
 @Composable
 inline fun <reified T : Enum<T>> EnumListPreference(
     modifier: Modifier = Modifier,
-    noinline title: @Composable () -> Unit,
-    noinline icon: (@Composable () -> Unit)?,
+    title: String,
+    noinline icon: (@Composable () -> Unit)? = null,
     selectedValue: T,
     noinline valueText: @Composable (T) -> String,
     noinline onValueSelected: (T) -> Unit,
@@ -201,36 +186,45 @@ fun SwitchPreference(
     isEnabled: Boolean = true,
 ) {
     PreferenceEntry(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        },
         title = title,
         description = description,
         icon = icon,
         trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = isEnabled,
-                thumbContent = {
-                    Icon(
-                        painter = painterResource(
-                            id = if (checked) R.drawable.check else R.drawable.close
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                }
-            )
+            LiquidSwitch(checked = checked, onCheckedChange = null, enabled = isEnabled)
         },
         onClick = { onCheckedChange(!checked) },
         isEnabled = isEnabled
     )
 }
 
+/** A switch with a plain title, for the settings pages. */
+@Composable
+fun SwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    enabled: Boolean = true,
+) = SwitchPreference(
+    modifier = modifier,
+    title = { Text(title) },
+    description = description,
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    isEnabled = enabled,
+)
+
 @Composable
 fun EditTextPreference(
     modifier: Modifier = Modifier,
-    title: @Composable () -> Unit,
+    title: String,
     icon: (@Composable () -> Unit)? = null,
+    description: String? = null,
     value: String,
     onValueChange: (String) -> Unit,
     singleLine: Boolean = true,
@@ -243,6 +237,7 @@ fun EditTextPreference(
 
     if (showDialog) {
         TextFieldDialog(
+            title = { Text(title) },
             initialTextFieldValue =
             TextFieldValue(
                 text = value,
@@ -257,266 +252,12 @@ fun EditTextPreference(
 
     PreferenceEntry(
         modifier = modifier,
-        title = title,
-        description = value,
+        title = { Text(title) },
+        description = description,
+        value = value.ifBlank { null },
         icon = icon,
+        trailingContent = { SettingsArrow() },
         onClick = { showDialog = true },
-        isEnabled = isEnabled,
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SliderPreference(
-    modifier: Modifier = Modifier,
-    title: @Composable () -> Unit,
-    icon: (@Composable () -> Unit)? = null,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    isEnabled: Boolean = true,
-) {
-    var showDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var sliderValue by remember {
-        mutableFloatStateOf(value)
-    }
-
-    if (showDialog) {
-        ActionPromptDialog(
-            titleBar = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.history_duration),
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                }
-            },
-            onDismiss = { showDialog = false },
-            onConfirm = {
-                showDialog = false
-                onValueChange.invoke(sliderValue)
-            },
-            onCancel = {
-                sliderValue = value
-                showDialog = false
-            },
-            onReset = {
-                sliderValue = 30f // Default value or any reset value you prefer
-            },
-            content = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.seconds,
-                            sliderValue.roundToInt(),
-                            sliderValue.roundToInt()
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Slider(
-                        value = sliderValue,
-                        onValueChange = { sliderValue = it },
-                        valueRange = 15f..60f,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        )
-    }
-
-    PreferenceEntry(
-        modifier = modifier,
-        title = title,
-        description = value.roundToInt().toString(),
-        icon = icon,
-        onClick = { showDialog = true },
-        isEnabled = isEnabled,
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CrossfadeSliderPreference(
-    modifier: Modifier = Modifier,
-    value: Int,
-    onValueChange: (Int) -> Unit,
-    isEnabled: Boolean = true,
-) {
-    var showDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var sliderValue by remember {
-        mutableFloatStateOf(value.toFloat())
-    }
-
-    if (showDialog) {
-        ActionPromptDialog(
-            titleBar = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.audio_crossfade_dialog_title),
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                }
-            },
-            onDismiss = { showDialog = false },
-            onConfirm = {
-                val rounded = sliderValue.roundToInt().coerceIn(0, 10)
-                sliderValue = rounded.toFloat()
-                showDialog = false
-                onValueChange.invoke(rounded)
-            },
-            onCancel = {
-                sliderValue = value.toFloat()
-                showDialog = false
-            },
-            onReset = {
-                sliderValue = 0f
-            },
-            content = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val rounded = sliderValue.roundToInt().coerceIn(0, 10)
-                    Text(
-                        text =
-                        if (rounded == 0) {
-                            stringResource(R.string.dark_theme_off)
-                        } else {
-                            pluralStringResource(
-                                R.plurals.seconds,
-                                rounded,
-                                rounded
-                            )
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        text = stringResource(R.string.audio_crossfade_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Slider(
-                        value = sliderValue,
-                        onValueChange = { sliderValue = it.coerceIn(0f, 10f) },
-                        valueRange = 0f..10f,
-                        steps = 9,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        )
-    }
-
-    val descriptionText =
-        if (value <= 0) {
-            stringResource(R.string.dark_theme_off)
-        } else {
-            pluralStringResource(R.plurals.seconds, value, value)
-        }
-
-    PreferenceEntry(
-        modifier = modifier,
-        title = { Text(stringResource(R.string.audio_crossfade_title)) },
-        description = descriptionText,
-        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-        onClick = { if (isEnabled) showDialog = true },
-        isEnabled = isEnabled,
-    )
-}
-
-@Composable
-fun NumberPickerPreference(
-    modifier: Modifier = Modifier,
-    title: @Composable () -> Unit,
-    icon: (@Composable () -> Unit)? = null,
-    value: Int,
-    onValueChange: (Int) -> Unit,
-    minValue: Int = 0,
-    maxValue: Int = 10,
-    valueText: (Int) -> String = { it.toString() },
-    isEnabled: Boolean = true,
-) {
-    var showDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var sliderValue by remember {
-        mutableFloatStateOf(value.toFloat())
-    }
-
-    if (showDialog) {
-        ActionPromptDialog(
-            titleBar = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    title()
-                }
-            },
-            onDismiss = { showDialog = false },
-            onConfirm = {
-                val rounded = sliderValue.roundToInt().coerceIn(minValue, maxValue)
-                sliderValue = rounded.toFloat()
-                showDialog = false
-                onValueChange.invoke(rounded)
-            },
-            onCancel = {
-                sliderValue = value.toFloat()
-                showDialog = false
-            },
-            onReset = {
-                sliderValue = minValue.toFloat()
-            },
-            content = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val rounded = sliderValue.roundToInt().coerceIn(minValue, maxValue)
-                    Text(
-                        text = valueText(rounded),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Slider(
-                        value = sliderValue,
-                        onValueChange = { sliderValue = it.coerceIn(minValue.toFloat(), maxValue.toFloat()) },
-                        valueRange = minValue.toFloat()..maxValue.toFloat(),
-                        steps = maxValue - minValue - 1,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        )
-    }
-
-    PreferenceEntry(
-        modifier = modifier,
-        title = title,
-        description = valueText(value),
-        icon = icon,
-        onClick = { if (isEnabled) showDialog = true },
         isEnabled = isEnabled,
     )
 }
@@ -527,9 +268,10 @@ fun PreferenceGroupTitle(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelLarge,
+        text = title,
+        fontSize = 17.sp,
+        fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(16.dp),
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
     )
 }

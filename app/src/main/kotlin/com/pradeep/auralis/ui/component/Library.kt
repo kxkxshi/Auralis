@@ -13,24 +13,21 @@ package com.pradeep.auralis.ui.component
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.pradeep.auralis.innertube.models.PlaylistItem
-import com.pradeep.auralis.innertube.models.WatchEndpoint
-import com.pradeep.auralis.R
 import com.pradeep.auralis.LocalDatabase
+import com.pradeep.auralis.R
 import com.pradeep.auralis.db.entities.Album
 import com.pradeep.auralis.db.entities.Artist
 import com.pradeep.auralis.db.entities.Playlist
+import com.pradeep.auralis.innertube.models.PlaylistItem
+import com.pradeep.auralis.innertube.models.WatchEndpoint
 import com.pradeep.auralis.ui.menu.AlbumMenu
 import com.pradeep.auralis.ui.menu.ArtistMenu
 import com.pradeep.auralis.ui.menu.PlaylistMenu
@@ -244,7 +241,6 @@ fun LibraryPlaylistListItem(
 
     val baseMod = modifier
         .fillMaxWidth()
-        .padding(bottom = 8.dp)
 
     val openPlaylist: () -> Unit = {
         if (

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -47,19 +48,21 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
 
 /**
  * The recorded screen content that [liquidGlass] refracts.
@@ -83,6 +86,8 @@ private val ColorScheme.isDark: Boolean
  * Floating glass: blurs and bends whatever scrolls behind it. Meant for the few surfaces that float
  * above the content (navigation bar, mini player, top bar buttons), not for list items.
  *
+ * [fill] replaces the theme's own tint, and must let what is behind it through.
+ *
  * Falls back to a solid surface on Android 11 and older, or when the effect is turned off.
  */
 @Composable
@@ -91,6 +96,7 @@ fun Modifier.liquidGlass(
     blurRadius: Dp = 10.dp,
     refractionHeight: Dp = 16.dp,
     refractionAmount: Dp = 32.dp,
+    fill: Brush? = null,
 ): Modifier {
     val colorScheme = MaterialTheme.colorScheme
     val backdrop = LocalGlassBackdrop.current
@@ -103,10 +109,17 @@ fun Modifier.liquidGlass(
     }
 
     val tint =
-        if (colorScheme.isDark) {
-            colorScheme.background.copy(alpha = 0.55f)
-        } else {
-            Color.White.copy(alpha = 0.6f)
+        fill ?: remember(colorScheme.background, colorScheme.primaryContainer) {
+            if (colorScheme.isDark) {
+                Brush.verticalGradient(
+                    listOf(
+                        lerp(colorScheme.background, colorScheme.primaryContainer, 0.65f).copy(alpha = 0.66f),
+                        lerp(colorScheme.background, colorScheme.primaryContainer, 0.2f).copy(alpha = 0.76f),
+                    ),
+                )
+            } else {
+                SolidColor(Color.White.copy(alpha = 0.6f))
+            }
         }
     return this
         .dropShadow(shape, FloatingShadow)
@@ -143,7 +156,7 @@ fun Modifier.glassPanel(
 ): Modifier {
     val fill =
         remember(base) {
-            Brush.verticalGradient(listOf(base.copy(alpha = 0.10f), base.copy(alpha = 0.05f)))
+            Brush.verticalGradient(listOf(base.copy(alpha = 0.13f), base.copy(alpha = 0.05f)))
         }
     return this
         .clip(shape)
@@ -182,19 +195,19 @@ fun Modifier.ambientBackground(pureBlack: Boolean): Modifier {
     val baseColor = animateColorAsState(base, fade, label = "ambientBase")
     val top =
         animateColorAsState(
-            if (isDark) colorScheme.primaryContainer.copy(alpha = 0.6f) else colorScheme.secondary.copy(alpha = 0.16f),
+            if (isDark) colorScheme.primaryContainer.copy(alpha = 0.95f) else colorScheme.secondary.copy(alpha = 0.16f),
             fade,
             label = "ambientTop",
         )
     val side =
         animateColorAsState(
-            colorScheme.primary.copy(alpha = if (isDark) 0.15f else 0.07f),
+            if (isDark) colorScheme.primaryContainer.copy(alpha = 0.6f) else colorScheme.primary.copy(alpha = 0.07f),
             fade,
             label = "ambientSide",
         )
     val bottom =
         animateColorAsState(
-            if (isDark) colorScheme.primaryContainer.copy(alpha = 0.45f) else colorScheme.tertiary.copy(alpha = 0.14f),
+            if (isDark) Color.Transparent else colorScheme.tertiary.copy(alpha = 0.14f),
             fade,
             label = "ambientBottom",
         )
@@ -213,7 +226,7 @@ fun Modifier.ambientBackground(pureBlack: Boolean): Modifier {
             drawRect(
                 Brush.radialGradient(
                     0f to color,
-                    0.5f to color.copy(alpha = color.alpha * 0.35f),
+                    0.5f to color.copy(alpha = color.alpha * 0.42f),
                     1f to color.copy(alpha = 0f),
                     center = Offset(size.width * x, size.height * y),
                     radius = size.maxDimension * radius,
@@ -222,8 +235,8 @@ fun Modifier.ambientBackground(pureBlack: Boolean): Modifier {
 
         CanvasDrawScope().draw(this, layoutDirection, Canvas(image), smallSize) {
             drawRect(baseColor.value)
-            drawPool(top.value, 0.05f, 0.0f, 0.55f)
-            drawPool(side.value, 1.05f, 0.28f, 0.42f)
+            drawPool(top.value, 1f, 0f, 0.46f)
+            drawPool(side.value, 0f, 0.62f, 0.44f)
             drawPool(bottom.value, 0.35f, 1.05f, 0.5f)
         }
         val fullSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
@@ -257,6 +270,8 @@ fun FrostedWhileCovered(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            // A screen reader must not wander behind an open menu.
+            .then(if (overlayVisible()) Modifier.clearAndSetSemantics { } else Modifier)
             .drawWithCache {
                 val radius = 24.dp.toPx() / FROST_DOWNSCALE
                 frosted.renderEffect = if (canFrost) BlurEffect(radius, radius, TileMode.Clamp) else null
@@ -324,6 +339,17 @@ fun FrostBehindDialog() {
     }
 }
 
+/** Covers the whole page with frosted glass, for something that opens on top of it. */
+@Composable
+fun Modifier.frostedPage(pureBlack: Boolean): Modifier {
+    if (pureBlack) return background(Color.Black)
+    val backdrop = LocalGlassBackdrop.current
+    if (!LocalLiquidGlassEnabled.current || backdrop == null || !supportsGlassBlur) return ambientBackground(false)
+    return this
+        .drawBlurredBackdrop(backdrop, blurRadius = 28.dp, refractionHeight = 0.dp, refractionAmount = 0.dp)
+        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f))
+}
+
 /** Clears a top app bar's own fill. Pair with [topBarScrim], which keeps the title readable. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -331,6 +357,7 @@ fun glassTopAppBarColors(): TopAppBarColors =
     TopAppBarDefaults.topAppBarColors(
         containerColor = Color.Transparent,
         scrolledContainerColor = Color.Transparent,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
     )
 
 /** Fades content out as it scrolls under a top app bar, instead of cutting it off at a hard edge. */

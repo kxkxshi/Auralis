@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.pradeep.auralis.constants.BottomSheetAnimationSpec
 import com.pradeep.auralis.constants.BottomSheetSoftAnimationSpec
 import com.pradeep.auralis.utils.rememberPreference
@@ -89,6 +90,7 @@ fun BottomSheet(
     backgroundAlpha: () -> Float = { 1f },
     onDismiss: (() -> Unit)? = null,
     keepContent: Boolean = false,
+    growsFrom: SheetCard? = null,
     collapsedContent: @Composable BoxScope.() -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -105,8 +107,23 @@ fun BottomSheet(
             }
             .bottomSheetDraggable(state, onDismiss)
             .graphicsLayer {
-                clip = true
-                shape = if (state.isExpanded) RectangleShape else SheetShape
+                when {
+                    state.isExpanded -> {
+                        clip = true
+                        shape = RectangleShape
+                    }
+
+                    growsFrom != null -> {
+                        // The closed card draws its own shadow outside its shape.
+                        clip = state.isOpen
+                        shape = growsFrom.shapeAt(state.progress.coerceIn(0f, 1f))
+                    }
+
+                    else -> {
+                        clip = true
+                        shape = SheetShape
+                    }
+                }
             }.drawBehind {
                 // Read here rather than while composing, so dragging the sheet only redraws it.
                 if (backgroundColor.isSpecified) {
@@ -132,7 +149,12 @@ fun BottomSheet(
                         }
                     }
                     .graphicsLayer {
-                        alpha = ((state.progress - 0.25f) * 4).coerceIn(0f, 1f)
+                        alpha =
+                            if (growsFrom != null) {
+                                ((state.progress - 0.1f) * 4).coerceIn(0f, 1f)
+                            } else {
+                                ((state.progress - 0.25f) * 4).coerceIn(0f, 1f)
+                            }
                         // Fade what is drawn directly, without a full-screen buffer in between.
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     },
@@ -165,6 +187,37 @@ fun BottomSheet(
             )
         }
     }
+}
+
+/**
+ * The closed card at the top of a sheet. While the sheet opens, its outline grows from this card to
+ * the whole screen, so that the card itself seems to become the content.
+ */
+data class SheetCard(
+    val margin: Dp,
+    val height: Dp,
+) {
+    internal fun shapeAt(progress: Float): Shape = GrowingShape(this, progress)
+}
+
+/** One evenly rounded rectangle, which the GPU can clip to by itself. */
+private data class GrowingShape(
+    val card: SheetCard,
+    val progress: Float,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline =
+        with(density) {
+            // The sides arrive first and the bottom follows the finger.
+            val widened = 1f - (1f - progress) * (1f - progress)
+            val margin = card.margin.toPx() * (1f - widened)
+            val height = lerp(card.height.toPx(), size.height, progress)
+            val radius = lerp(card.height.toPx() / 2, 30.dp.toPx(), widened)
+            Outline.Rounded(RoundRect(margin, 0f, size.width - margin, height, CornerRadius(radius)))
+        }
 }
 
 /**
