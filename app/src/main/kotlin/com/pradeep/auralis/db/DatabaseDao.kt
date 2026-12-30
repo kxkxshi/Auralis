@@ -437,10 +437,10 @@ interface DatabaseDao {
                      AND timestamp <= :toTimeStamp
                      GROUP BY songId
                      ORDER BY SUM(playTime) DESC
-                     LIMIT :limit)
+                     LIMIT :limit
+                     OFFSET :offset)
         ON song.id = songId
-        LIMIT :limit
-        OFFSET :offset
+        ORDER BY timeListened DESC
     """,
     )
     fun mostPlayedSongsStats(
@@ -470,10 +470,10 @@ interface DatabaseDao {
                      AND timestamp <= :toTimeStamp
                      GROUP BY songId
                      ORDER BY SUM(playTime) DESC
-                     LIMIT :limit)
+                     LIMIT :limit
+                     OFFSET :offset)
         ON song.id = songId
-        LIMIT :limit
-        OFFSET :offset
+        ORDER BY timeListened DESC
     """,
     )
     fun mostPlayedSongs(
@@ -512,6 +512,7 @@ interface DatabaseDao {
                       LIMIT :limit
                       OFFSET :offset)
                      ON artist.id = artistId
+        ORDER BY timeListened DESC
     """,
     )
     fun mostPlayedArtists(
