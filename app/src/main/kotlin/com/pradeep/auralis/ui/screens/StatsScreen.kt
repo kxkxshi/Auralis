@@ -493,7 +493,7 @@ fun StatsScreen(
                                     artist.songCount,
                                     artist.songCount
                                 ),
-                                makeTimeString(artist.timeListened?.toLong()),
+                                makeTimeString(artist.timeListened),
                             ),
                             thumbnailUrl = artist.artist.thumbnailUrl,
                             modifier = Modifier
@@ -546,7 +546,7 @@ fun StatsScreen(
                                         album.songCountListened!!,
                                         album.songCountListened
                                     ),
-                                    makeTimeString(album.timeListened?.toLong()),
+                                    makeTimeString(album.timeListened),
                                 ),
                                 thumbnailUrl = album.album.thumbnailUrl,
                                 isActive = album.id == mediaMetadata?.album?.id,
@@ -604,7 +604,7 @@ fun ArtistPieChart(
     artists: List<Artist>,
     modifier: Modifier = Modifier
 ) {
-    val totalTime = artists.sumOf { it.timeListened?.toLong() ?: 0L }
+    val totalTime = artists.sumOf { it.timeListened ?: 0L }
     if (totalTime == 0L) return
 
     Row(
@@ -620,7 +620,7 @@ fun ArtistPieChart(
             var startAngle = -90f
 
             artists.forEach { artist ->
-                val time = artist.timeListened?.toLong() ?: 0L
+                val time = artist.timeListened ?: 0L
                 val sweepAngle = (time.toFloat() / totalTime) * 360f
                 
                 // Only draw significant slices
@@ -709,7 +709,7 @@ fun StatsHighlightsSection(
             StatsHighlightCard(
                 title = "Your Favourite Artist",
                 mainText = topArtist.artist.name,
-                subText = "${topArtist.songCount} songs played • ${makeTimeString(topArtist.timeListened?.toLong())}",
+                subText = "${topArtist.songCount} songs played • ${makeTimeString(topArtist.timeListened)}",
                 imageUrl = topArtist.artist.thumbnailUrl,
                 onClick = { navController.navigate("artist/${topArtist.id}") }
             )

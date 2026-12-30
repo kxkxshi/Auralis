@@ -1521,7 +1521,7 @@ private fun PremiumTopArtistStoryCard(
                 )
                 StatChip(
                     icon = R.drawable.timer,
-                    value = makeTimeString(artist.timeListened?.toLong()),
+                    value = makeTimeString(artist.timeListened),
                     color = NeonGreen
                 )
             }
