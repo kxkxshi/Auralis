@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.extensions.sortedByText
+import com.pradeep.auralis.extensions.sortedByArtist
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -98,10 +100,8 @@ constructor(
                                         downloads[it.id]?.updateTimeMs ?: 0L
                                     }
 
-                                    SongSortType.NAME -> songs.sortedBy { it.song.title }
-                                    SongSortType.ARTIST -> songs.sortedBy { song ->
-                                        song.artists.joinToString(separator = "") { artist -> artist.name }
-                                    }
+                                    SongSortType.NAME -> songs.sortedByText { it.song.title }
+                                    SongSortType.ARTIST -> songs.sortedByArtist { it }
 
                                     SongSortType.PLAY_TIME -> songs.sortedBy { it.song.totalPlayTime }
                                 }.reversed(descending).filterExplicit(hideExplicit)

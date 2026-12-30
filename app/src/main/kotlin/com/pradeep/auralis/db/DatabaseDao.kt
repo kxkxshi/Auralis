@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.db
 
+import com.pradeep.auralis.extensions.sortedByArtist
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -108,23 +109,7 @@ interface DatabaseDao {
             }
 
         SongSortType.ARTIST ->
-            songsByRowIdAsc().map { songs ->
-                val collator = Collator.getInstance(Locale.getDefault())
-                collator.strength = Collator.PRIMARY
-                songs
-                    .sortedWith(
-                        compareBy(collator) { song ->
-                            song.artists.joinToString("") { artist -> artist.name }
-                        },
-                    ).groupBy { it.album?.title }
-                    .flatMap { (_, songsByAlbum) ->
-                        songsByAlbum.sortedBy { album ->
-                            album.artists.joinToString(
-                                "",
-                            ) { artist -> artist.name }
-                        }
-                    }
-            }
+            songsByRowIdAsc().map { songs -> songs.sortedByArtist { it } }
 
         SongSortType.PLAY_TIME -> songsByPlayTimeAsc()
     }.map { it.reversed(descending) }
@@ -160,23 +145,7 @@ interface DatabaseDao {
             }
 
         SongSortType.ARTIST ->
-            likedSongsByRowIdAsc().map { songs ->
-                val collator = Collator.getInstance(Locale.getDefault())
-                collator.strength = Collator.PRIMARY
-                songs
-                    .sortedWith(
-                        compareBy(collator) { song ->
-                            song.artists.joinToString("") { artist -> artist.name }
-                        },
-                    ).groupBy { it.album?.title }
-                    .flatMap { (_, songsByAlbum) ->
-                        songsByAlbum.sortedBy { album ->
-                            album.artists.joinToString(
-                                "",
-                            ) { artist -> artist.name }
-                        }
-                    }
-            }
+            likedSongsByRowIdAsc().map { songs -> songs.sortedByArtist { it } }
 
         SongSortType.PLAY_TIME -> likedSongsByPlayTimeAsc()
     }.map { it.reversed(descending) }

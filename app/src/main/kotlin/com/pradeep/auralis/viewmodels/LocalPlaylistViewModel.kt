@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.extensions.sortedByText
+import com.pradeep.auralis.extensions.sortedByArtist
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -60,8 +62,6 @@ import com.pradeep.auralis.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.pradeep.auralis.models.toMediaMetadata
-import java.text.Collator
-import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -90,19 +90,8 @@ constructor(
             when (sortType) {
                 PlaylistSongSortType.CUSTOM -> songs
                 PlaylistSongSortType.CREATE_DATE -> songs.sortedBy { it.map.id }
-                PlaylistSongSortType.NAME -> songs.sortedBy { it.song.song.title }
-                PlaylistSongSortType.ARTIST -> {
-                    val collator = Collator.getInstance(Locale.getDefault())
-                    collator.strength = Collator.PRIMARY
-                    songs
-                        .sortedWith(compareBy(collator) { song -> song.song.artists.joinToString("") { artist -> artist.name } })
-                        .groupBy { it.song.album?.title }
-                        .flatMap { (_, songsByAlbum) ->
-                            songsByAlbum.sortedBy { playlistSong ->
-                                playlistSong.song.artists.joinToString("") { artist -> artist.name }
-                            }
-                        }
-                }
+                PlaylistSongSortType.NAME -> songs.sortedByText { it.song.song.title }
+                PlaylistSongSortType.ARTIST -> songs.sortedByArtist { it.song }
 
                 PlaylistSongSortType.PLAY_TIME -> songs.sortedBy { it.song.song.totalPlayTime }
             }.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)

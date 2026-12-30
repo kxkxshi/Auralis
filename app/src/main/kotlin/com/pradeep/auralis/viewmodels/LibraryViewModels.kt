@@ -12,6 +12,8 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.extensions.sortedByText
+import com.pradeep.auralis.extensions.sortedByArtist
 import android.content.Context
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +71,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.Collator
 import java.time.Duration
 import java.time.LocalDateTime
-import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -119,25 +119,9 @@ constructor(
                                             downloads[song.id]?.updateTimeMs ?: 0L
                                         }
 
-                                        SongSortType.NAME -> songs.sortedBy { song: Song -> song.song.title }
-                                        SongSortType.ARTIST -> {
-                                            val collator =
-                                                Collator.getInstance(Locale.getDefault())
-                                            collator.strength = Collator.PRIMARY
-                                            songs
-                                                .sortedWith(
-                                                    compareBy(collator) { song: Song ->
-                                                        song.artists.joinToString("") { artist -> artist.name }
-                                                    },
-                                                ).groupBy { it.album?.title }
-                                                .flatMap { (_, songsByAlbum) ->
-                                                    songsByAlbum.sortedBy { album ->
-                                                        album.artists.joinToString(
-                                                            "",
-                                                        ) { artist -> artist.name }
-                                                    }
-                                                }
-                                        }
+                                        SongSortType.NAME -> songs.sortedByText { song: Song -> song.song.title }
+
+                                        SongSortType.ARTIST -> songs.sortedByArtist { song: Song -> song }
 
                                         SongSortType.PLAY_TIME -> songs.sortedBy { song: Song -> song.song.totalPlayTime }
                                     }.reversed(descending).filterExplicit(hideExplicit)
