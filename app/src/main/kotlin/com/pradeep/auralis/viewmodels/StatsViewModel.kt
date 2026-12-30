@@ -69,6 +69,12 @@ constructor(
                     )
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    val totalListeningTime =
+        combine(selectedOption, indexChips) { first, second -> Pair(first, second) }
+            .flatMapLatest { (selection, t) ->
+                database.listeningTime(statToPeriod(selection, t), endOfPeriod(selection, t))
+            }.stateIn(viewModelScope, SharingStarted.Lazily, 0L)
+
     val mostPlayedArtists =
         combine(
             selectedOption,
