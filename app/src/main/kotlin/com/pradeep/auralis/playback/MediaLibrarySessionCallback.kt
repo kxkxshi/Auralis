@@ -242,6 +242,36 @@ constructor(
         return items
     }
 
+    private suspend fun likedPlaylistItem(): MediaItem {
+        val likedSongCount = database.likedSongsCount().first()
+        return browsableMediaItem(
+            "${MusicService.PLAYLIST}/${PlaylistEntity.LIKED_PLAYLIST_ID}",
+            context.getString(R.string.liked_songs),
+            context.resources.getQuantityString(
+                R.plurals.n_song,
+                likedSongCount,
+                likedSongCount
+            ),
+            drawableUri(R.drawable.favorite),
+            MediaMetadata.MEDIA_TYPE_PLAYLIST,
+        )
+    }
+
+    private fun downloadedPlaylistItem(): MediaItem {
+        val downloadedSongCount = downloadUtil.downloads.value.values.count { it.state == Download.STATE_COMPLETED }
+        return browsableMediaItem(
+            "${MusicService.PLAYLIST}/${PlaylistEntity.DOWNLOADED_PLAYLIST_ID}",
+            context.getString(R.string.downloaded_songs),
+            context.resources.getQuantityString(
+                R.plurals.n_song,
+                downloadedSongCount,
+                downloadedSongCount
+            ),
+            drawableUri(R.drawable.download),
+            MediaMetadata.MEDIA_TYPE_PLAYLIST,
+        )
+    }
+
     override fun onGetChildren(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
@@ -317,33 +347,7 @@ constructor(
                         }
 
                     MusicService.PLAYLIST -> {
-                        val likedSongCount = database.likedSongsCount().first()
-                        val downloadedSongCount =
-                            downloadUtil.downloads.value.values.count { it.state == Download.STATE_COMPLETED }
-                        listOf(
-                            browsableMediaItem(
-                                "${MusicService.PLAYLIST}/${PlaylistEntity.LIKED_PLAYLIST_ID}",
-                                context.getString(R.string.liked_songs),
-                                context.resources.getQuantityString(
-                                    R.plurals.n_song,
-                                    likedSongCount,
-                                    likedSongCount
-                                ),
-                                drawableUri(R.drawable.favorite),
-                                MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                            ),
-                            browsableMediaItem(
-                                "${MusicService.PLAYLIST}/${PlaylistEntity.DOWNLOADED_PLAYLIST_ID}",
-                                context.getString(R.string.downloaded_songs),
-                                context.resources.getQuantityString(
-                                    R.plurals.n_song,
-                                    downloadedSongCount,
-                                    downloadedSongCount
-                                ),
-                                drawableUri(R.drawable.download),
-                                MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                            ),
-                        ) +
+                        listOf(likedPlaylistItem(), downloadedPlaylistItem()) +
                                 database.playlistsByCreateDateAsc().first().map { playlist ->
                                     browsableMediaItem(
                                         "${MusicService.PLAYLIST}/${playlist.id}",
@@ -521,6 +525,12 @@ constructor(
                             null,
                         )
                     } ?: LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+
+                mediaId == "${MusicService.PLAYLIST}/${PlaylistEntity.LIKED_PLAYLIST_ID}" ->
+                    LibraryResult.ofItem(likedPlaylistItem(), null)
+
+                mediaId == "${MusicService.PLAYLIST}/${PlaylistEntity.DOWNLOADED_PLAYLIST_ID}" ->
+                    LibraryResult.ofItem(downloadedPlaylistItem(), null)
 
                 mediaId.startsWith("${MusicService.PLAYLIST}/") ->
                     database.playlist(mediaId.removePrefix("${MusicService.PLAYLIST}/")).first()?.let { playlist ->
