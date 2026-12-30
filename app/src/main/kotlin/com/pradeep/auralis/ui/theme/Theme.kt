@@ -39,7 +39,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.abs
 import kotlin.math.min
 
-val DefaultThemeColor = AuralisColors.ChampagneGold
+/** Also the seed of the light theme when nothing else was picked. */
+val DefaultThemeColor = AuralisLook.Wine.base
 
 data class ThemeSeedPalette(
     val primary: Color,
@@ -54,6 +55,7 @@ fun AuralisTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
+    look: AuralisLook? = null,
     seedPalette: ThemeSeedPalette? = null,
     seasonalPalette: ThemeSeedPalette? = null,
     useSystemFont: Boolean = false,
@@ -64,16 +66,19 @@ fun AuralisTheme(
     }
 
     val appColorScheme =
-        remember(seasonalPalette, seedPalette, themeColor, darkTheme) {
+        remember(seasonalPalette, look, seedPalette, themeColor, darkTheme) {
             if (seasonalPalette != null) {
                 seasonalColorScheme(seasonalPalette, darkTheme)
+            } else if (look != null && darkTheme) {
+                lookColorScheme(look.accent, look.base)
             } else if (seedPalette != null) {
                 exactPaletteColorScheme(
                     palette = seedPalette,
                     isDark = darkTheme,
                 )
-            } else if (themeColor == DefaultThemeColor && darkTheme) {
-                auralisDarkColorScheme()
+            } else if (darkTheme) {
+                // The colour of the song that is playing.
+                lookColorScheme(accent = themeColor.atTone(82.0, maxChroma = 34.0), base = themeColor.atTone(28.0, maxChroma = 44.0))
             } else {
                 m3DynamicColorScheme(
                     seedPalette = null,
@@ -95,38 +100,6 @@ fun AuralisTheme(
         content = content
     )
 }
-
-private fun auralisDarkColorScheme() = darkColorScheme(
-    primary = AuralisColors.ChampagneGold,
-    onPrimary = AuralisColors.DeepNightBlack,
-    primaryContainer = AuralisColors.VelvetWine,
-    onPrimaryContainer = AuralisColors.WarmIvory,
-    secondary = AuralisColors.RoseAurora,
-    onSecondary = AuralisColors.DeepNightBlack,
-    secondaryContainer = AuralisColors.AuroraDark,
-    onSecondaryContainer = AuralisColors.WarmIvory,
-    tertiary = AuralisColors.VelvetWine,
-    onTertiary = AuralisColors.WarmIvory,
-    tertiaryContainer = AuralisColors.AuroraDark,
-    onTertiaryContainer = AuralisColors.WarmIvory,
-    background = AuralisColors.DeepNightBlack,
-    onBackground = AuralisColors.WarmIvory,
-    surface = AuralisColors.ElevatedCharcoal,
-    onSurface = AuralisColors.WarmIvory,
-    surfaceVariant = AuralisColors.AuroraDark,
-    onSurfaceVariant = AuralisColors.EtherealSilver,
-    surfaceTint = AuralisColors.ChampagneGold,
-    outline = AuralisColors.EtherealSilver,
-    outlineVariant = AuralisColors.EclipseBorder,
-    inverseSurface = AuralisColors.WarmIvory,
-    inverseOnSurface = AuralisColors.DeepNightBlack,
-    inversePrimary = AuralisColors.VelvetWine,
-    surfaceContainerLowest = AuralisColors.DeepNightBlack,
-    surfaceContainerLow = AuralisColors.ObsidianBlack,
-    surfaceContainer = AuralisColors.ElevatedCharcoal,
-    surfaceContainerHigh = AuralisColors.ElevatedCharcoal,
-    surfaceContainerHighest = AuralisColors.VelvetWine,
-)
 
 private fun exactPaletteColorScheme(
     palette: ThemeSeedPalette,

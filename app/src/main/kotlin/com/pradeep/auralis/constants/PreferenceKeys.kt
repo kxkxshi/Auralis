@@ -41,6 +41,30 @@ val SeekExtraSeconds = booleanPreferencesKey("seekExtraSeconds")
 val DisableBlurKey = booleanPreferencesKey("disableBlur")
 val LiquidGlassKey = booleanPreferencesKey("liquidGlass")
 
+/** Whether the northern lights of the Aurora theme move. */
+val AuroraMovesKey = booleanPreferencesKey("auroraMoves")
+
+val ShowDebugLogsKey = booleanPreferencesKey("dev_show_debug_logs")
+val ShowNerdStatsKey = booleanPreferencesKey("dev_show_nerd_stats")
+val ShowCodecOnPlayerKey = booleanPreferencesKey("show_codec_on_player")
+
+val SongBarStyleKey = stringPreferencesKey("songBarStyle")
+
+/** How the song's progress is shown in the [PlayerDesignStyle.COVER] player. */
+enum class SongBarStyle {
+    /** The cover itself fills with colour. */
+    COVER,
+
+    /** The glass panel fills like water. */
+    LIQUID,
+
+    /** A dial slides under a glass lens. */
+    LENS,
+
+    /** An ordinary bar, drawn as [SliderStyle]. */
+    CLASSIC,
+}
+
 enum class SliderStyle {
     Standard,
     Wavy,
@@ -66,6 +90,12 @@ val StreamBypassProxyKey = booleanPreferencesKey("streamBypassProxy")
 val YtmSyncKey = booleanPreferencesKey("ytmSync")
 val SelectedYtmPlaylistsKey = stringPreferencesKey("ytm_selected_playlists")
 
+/** What the app calls its user. Empty when they gave no name. */
+val UserNameKey = stringPreferencesKey("user_name")
+val IsUserNameAskedKey = booleanPreferencesKey("user_name_asked")
+val ShowGreetingKey = booleanPreferencesKey("show_greeting")
+
+/** Only set when it should differ from [UserNameKey]. */
 val TogetherDisplayNameKey = stringPreferencesKey("together_display_name")
 val TogetherClientIdKey = stringPreferencesKey("together_client_id")
 val TogetherDefaultPortKey = intPreferencesKey("together_default_port")
@@ -349,6 +379,8 @@ enum class PlayerButtonsStyle {
 }
 
 enum class PlayerDesignStyle {
+    /** The cover fills the screen, with everything else on one glass panel. */
+    COVER,
     V1,
     V2,
     V3,
