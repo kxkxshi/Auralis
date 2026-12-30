@@ -156,7 +156,12 @@ fun Modifier.glassPanel(
 ): Modifier {
     val fill =
         remember(base) {
-            Brush.verticalGradient(listOf(base.copy(alpha = 0.13f), base.copy(alpha = 0.05f)))
+            if (base.luminance() < 0.5f) {
+                // A light app: dark glass would only look dirty on it, so the glass is milky white.
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.58f)))
+            } else {
+                Brush.verticalGradient(listOf(base.copy(alpha = 0.13f), base.copy(alpha = 0.05f)))
+            }
         }
     return this
         .clip(shape)
@@ -165,17 +170,25 @@ fun Modifier.glassPanel(
         .border(glassBorder(base), shape)
 }
 
+/** The even fill of glass where many pieces must match, such as the rows of one panel. */
+@Composable
+fun glassFill(): Color {
+    val base = MaterialTheme.colorScheme.onSurface
+    return if (base.luminance() < 0.5f) Color.White.copy(alpha = 0.7f) else base.copy(alpha = 0.085f)
+}
+
 /** The lit edge of a glass surface: bright at the top left, fading, then catching light again. */
 @Composable
 fun glassBorder(base: Color = MaterialTheme.colorScheme.onSurface): BorderStroke =
     remember(base) {
+        val strength = if (base.luminance() < 0.5f) 0.5f else 1f
         BorderStroke(
             width = 0.8.dp,
             brush =
                 Brush.linearGradient(
-                    0f to base.copy(alpha = 0.30f),
-                    0.45f to base.copy(alpha = 0.06f),
-                    1f to base.copy(alpha = 0.16f),
+                    0f to base.copy(alpha = 0.30f * strength),
+                    0.45f to base.copy(alpha = 0.06f * strength),
+                    1f to base.copy(alpha = 0.16f * strength),
                 ),
         )
     }
@@ -319,8 +332,8 @@ fun GlassSheetTheme(content: @Composable () -> Unit) {
         colorScheme =
             colorScheme.copy(
                 surface = Color.Transparent,
-                surfaceVariant = onGlass.copy(alpha = 0.09f),
-                surfaceContainerLow = onGlass.copy(alpha = 0.07f),
+                surfaceVariant = if (colorScheme.isDark) onGlass.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.6f),
+                surfaceContainerLow = if (colorScheme.isDark) onGlass.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.6f),
             ),
         content = content,
     )

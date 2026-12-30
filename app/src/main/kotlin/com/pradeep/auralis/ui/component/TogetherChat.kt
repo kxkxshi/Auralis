@@ -235,8 +235,8 @@ private fun ChatInput(onSend: (String) -> Boolean) {
             keyboardActions = KeyboardActions(onSend = { send() }),
             shape = RoundedCornerShape(26.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
-                focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                unfocusedContainerColor = glassFill(),
+                focusedContainerColor = glassFill(),
                 unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
             ),
             modifier = Modifier.weight(1f),

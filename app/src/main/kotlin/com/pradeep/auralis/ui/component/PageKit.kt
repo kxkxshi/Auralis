@@ -5,7 +5,7 @@
 
 package com.pradeep.auralis.ui.component
 
-import com.pradeep.auralis.R
+import androidx.compose.ui.graphics.luminance
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pradeep.auralis.R
 
 private val PanelCorner = 26.dp
 
@@ -92,14 +93,14 @@ fun Modifier.panelRow(
     return fillMaxWidth()
         .padding(horizontal = 16.dp)
         .clip(shape)
-        .background(base.copy(alpha = 0.085f))
+        .background(glassFill())
         .drawWithCache {
             val radius = PanelCorner.toPx()
             val line = 0.8.dp.toPx()
             // The outline of the whole panel; the parts that belong to other rows fall outside this one.
             val top = if (isFirst) line / 2 else -radius * 2
             val bottom = if (isLast) size.height - line / 2 else size.height + radius * 2
-            val color = base.copy(alpha = 0.14f)
+            val color = base.copy(alpha = if (base.luminance() < 0.5f) 0.09f else 0.14f)
             onDrawWithContent {
                 drawContent()
                 clipRect {

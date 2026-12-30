@@ -62,7 +62,7 @@ fun <E> ChipsRow(
     currentValue: E,
     onValueUpdate: (E) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+    containerColor: Color = glassFill(),
     icons: Map<E, Int> = emptyMap(),
 ) {
     Row(
@@ -122,7 +122,7 @@ fun <Int> ChoiceChipsRow(
     currentValue: Int,
     onValueUpdate: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+    containerColor: Color = glassFill(),
 ) {
     var expandIconDegree by remember { mutableFloatStateOf(0f) }
     val rotationAnimation by animateFloatAsState(
