@@ -330,6 +330,12 @@ interface DatabaseDao {
         toTimeStamp: Long? = LocalDateTime.now().toInstant(ZoneOffset.UTC).toEpochMilli(),
     ): Flow<List<Song>>
 
+    @Query("SELECT COUNT(1) FROM event WHERE timestamp > :fromTimeStamp AND timestamp <= :toTimeStamp")
+    fun songsPlayed(fromTimeStamp: Long, toTimeStamp: Long): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(playTime), 0) FROM event WHERE timestamp > :fromTimeStamp AND timestamp <= :toTimeStamp")
+    fun listeningTime(fromTimeStamp: Long, toTimeStamp: Long): Flow<Long>
+
     @Transaction
     @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
     @Query(
