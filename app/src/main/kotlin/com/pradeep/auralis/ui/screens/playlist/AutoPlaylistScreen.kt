@@ -10,47 +10,43 @@
 
 package com.pradeep.auralis.ui.screens.playlist
 
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.pradeep.auralis.ui.component.AuralisLoader
+import com.pradeep.auralis.ui.component.CoverHeader
+import com.pradeep.auralis.ui.component.GlassIconButton
+import com.pradeep.auralis.ui.component.onCover
+import com.pradeep.auralis.ui.component.PillButton
+import com.pradeep.auralis.ui.component.panelRow
+import com.pradeep.auralis.ui.component.coverPagePadding
+import com.pradeep.auralis.utils.joinByBullet
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.isPastCover
+import com.pradeep.auralis.ui.component.topBarScrim
+import com.pradeep.auralis.ui.component.DownloadButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,57 +61,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastSumBy
-import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
-import androidx.palette.graphics.Palette
-import coil3.compose.AsyncImage
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
-import com.pradeep.auralis.ui.utils.selectAllLabel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.pradeep.auralis.LocalDownloadUtil
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
-import com.pradeep.auralis.constants.DisableBlurKey
-import com.pradeep.auralis.constants.HideExplicitKey
 import com.pradeep.auralis.constants.AutoPlaylistSongSortDescendingKey
 import com.pradeep.auralis.constants.AutoPlaylistSongSortType
 import com.pradeep.auralis.constants.AutoPlaylistSongSortTypeKey
+import com.pradeep.auralis.constants.HideExplicitKey
 import com.pradeep.auralis.constants.YtmSyncKey
 import com.pradeep.auralis.db.entities.Song
 import com.pradeep.auralis.extensions.toMediaItem
@@ -131,13 +105,15 @@ import com.pradeep.auralis.ui.component.SongListItem
 import com.pradeep.auralis.ui.component.SortHeader
 import com.pradeep.auralis.ui.menu.SelectionSongMenu
 import com.pradeep.auralis.ui.menu.SongMenu
-import com.pradeep.auralis.ui.theme.PlayerColorExtractor
 import com.pradeep.auralis.ui.utils.ItemWrapper
 import com.pradeep.auralis.ui.utils.backToMain
+import com.pradeep.auralis.ui.utils.selectAllLabel
 import com.pradeep.auralis.utils.makeTimeString
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.AutoPlaylistViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -171,8 +147,6 @@ fun AutoPlaylistScreen(
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
-    val (disableBlur) = rememberPreference(DisableBlurKey, false)
-
     val likeLength = remember(songs) {
         songs?.fastSumBy { it.song.duration } ?: 0
     }
@@ -290,73 +264,6 @@ fun AutoPlaylistScreen(
 
     val lazyListState = rememberLazyListState()
 
-    // Gradient colors state for playlist cover
-    var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
-
-    // Capture fallback color in composable context
-    val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
-    val surfaceColor = MaterialTheme.colorScheme.surface
-
-    // Extract gradient colors from playlist cover (first song thumbnail)
-    LaunchedEffect(songs) {
-        val thumbnailUrl = songs?.firstOrNull()?.song?.thumbnailUrl
-        if (thumbnailUrl != null) {
-            val request = ImageRequest.Builder(context)
-                .data(thumbnailUrl)
-                .size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE)
-                .allowHardware(false)
-                .build()
-
-            val result = runCatching {
-                context.imageLoader.execute(request)
-            }.getOrNull()
-
-            if (result != null) {
-                val bitmap = result.image?.toBitmap()
-                if (bitmap != null) {
-                    val palette = withContext(Dispatchers.Default) {
-                        Palette.from(bitmap)
-                            .maximumColorCount(PlayerColorExtractor.Config.MAX_COLOR_COUNT)
-                            .resizeBitmapArea(PlayerColorExtractor.Config.BITMAP_AREA)
-                            .generate()
-                    }
-
-                    val extractedColors = PlayerColorExtractor.extractGradientColors(
-                        palette = palette,
-                        fallbackColor = fallbackColor
-                    )
-                    gradientColors = extractedColors
-                }
-            }
-        } else {
-            gradientColors = emptyList()
-        }
-    }
-
-    // Calculate gradient opacity based on scroll position
-    val gradientAlpha by remember {
-        derivedStateOf {
-            if (lazyListState.firstVisibleItemIndex == 0) {
-                val offset = lazyListState.firstVisibleItemScrollOffset
-                (1f - (offset / 600f)).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-        }
-    }
-
-    val showTopBarTitle by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex > 0
-        }
-    }
-
-    val transparentAppBar by remember {
-        derivedStateOf {
-            !disableBlur && !selection && !showTopBarTitle
-        }
-    }
-
     val headerItems by remember {
         derivedStateOf {
             val currentSongs = songs
@@ -367,122 +274,17 @@ fun AutoPlaylistScreen(
     // System bars padding
     val systemBarsTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
 
+    val hasCover = !songs.isNullOrEmpty() && !isSearching
+    val showTopBarTitle by lazyListState.isPastCover()
+    val transparentAppBar = hasCover && !showTopBarTitle && !selection && !isSearching
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(surfaceColor),
     ) {
-        // Mesh gradient background layer
-        if (!disableBlur && gradientColors.isNotEmpty() && gradientAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val width = size.width
-                        val height = size.height * 0.55f
-
-                        if (gradientColors.size >= 3) {
-                            val c0 = gradientColors[0]
-                            val c1 = gradientColors[1]
-                            val c2 = gradientColors[2]
-                            val c3 = gradientColors.getOrElse(3) { c0 }
-                            val c4 = gradientColors.getOrElse(4) { c1 }
-                            // Primary color blob - top center
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c0.copy(alpha = gradientAlpha * 0.75f),
-                                        c0.copy(alpha = gradientAlpha * 0.4f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.5f, height * 0.15f),
-                                    radius = width * 0.8f
-                                )
-                            )
-
-                            // Secondary color blob - left side
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c1.copy(alpha = gradientAlpha * 0.55f),
-                                        c1.copy(alpha = gradientAlpha * 0.3f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.1f, height * 0.4f),
-                                    radius = width * 0.6f
-                                )
-                            )
-
-                            // Third color blob - right side
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c2.copy(alpha = gradientAlpha * 0.5f),
-                                        c2.copy(alpha = gradientAlpha * 0.25f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.9f, height * 0.35f),
-                                    radius = width * 0.55f
-                                )
-                            )
-
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c3.copy(alpha = gradientAlpha * 0.35f),
-                                        c3.copy(alpha = gradientAlpha * 0.18f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.25f, height * 0.65f),
-                                    radius = width * 0.75f
-                                )
-                            )
-
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c4.copy(alpha = gradientAlpha * 0.3f),
-                                        c4.copy(alpha = gradientAlpha * 0.15f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.55f, height * 0.85f),
-                                    radius = width * 0.9f
-                                )
-                            )
-                        } else if (gradientColors.isNotEmpty()) {
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        gradientColors[0].copy(alpha = gradientAlpha * 0.7f),
-                                        gradientColors[0].copy(alpha = gradientAlpha * 0.35f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.5f, height * 0.25f),
-                                    radius = width * 0.85f
-                                )
-                            )
-                        }
-
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    surfaceColor.copy(alpha = gradientAlpha * 0.22f),
-                                    surfaceColor.copy(alpha = gradientAlpha * 0.55f),
-                                    surfaceColor
-                                ),
-                                startY = size.height * 0.35f,
-                                endY = size.height
-                            )
-                        )
-                    }
-            )
-        }
-
         LazyColumn(
             state = lazyListState,
-            contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+            contentPadding = coverPagePadding(hasCover),
         ) {
             if (songs != null) {
                 if (songs!!.isEmpty()) {
@@ -496,167 +298,30 @@ fun AutoPlaylistScreen(
                     if (!isSearching) {
                         // Hero Header Item
                         item(key = "header") {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = systemBarsTopPadding + 48.dp)
-                                    .padding(horizontal = 24.dp)
-                                    .padding(bottom = 16.dp)
-                            ) {
-                                // Large centered artwork with shadow
-                                Box(
-                                    modifier = Modifier
-                                        .size(240.dp)
-                                        .shadow(
-                                            elevation = 24.dp,
-                                            shape = RoundedCornerShape(16.dp),
-                                            ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                                        )
-                                ) {
-                                    AsyncImage(
-                                        model = songs!!.firstOrNull()?.song?.thumbnailUrl,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(RoundedCornerShape(16.dp))
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(24.dp))
-
-                                // Playlist title
-                                Text(
-                                    text = playlist,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                // Metadata chips row
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    // Song count chip
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                                    ) {
-                                        Text(
-                                            text = pluralStringResource(
-                                                R.plurals.n_song,
-                                                songs!!.size,
-                                                songs!!.size
-                                            ),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
-                                    }
-
-                                    // Duration chip
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                                    ) {
-                                        Text(
-                                            text = makeTimeString(likeLength * 1000L),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(20.dp))
-
-                                // Action buttons row
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    // Download Button
-                                    Surface(
+                            CoverHeader(
+                                title = playlist,
+                                coverUrl = songs!!.firstOrNull()?.song?.thumbnailUrl,
+                                text = joinByBullet(
+                                    pluralStringResource(R.plurals.n_song, songs!!.size, songs!!.size),
+                                    makeTimeString(likeLength * 1000L),
+                                ),
+                                side = {
+                                    GlassIconButton(
+                                        icon = R.drawable.queue_music,
+                                        contentDescription = stringResource(R.string.add_to_queue),
                                         onClick = {
-                                            when (downloadState) {
-                                                Download.STATE_COMPLETED -> {
-                                                    showRemoveDownloadDialog = true
-                                                }
-                                                Download.STATE_DOWNLOADING -> {
-                                                    songs!!.forEach { song ->
-                                                        DownloadService.sendRemoveDownload(
-                                                            context,
-                                                            ExoDownloadService::class.java,
-                                                            song.song.id,
-                                                            false,
-                                                        )
-                                                    }
-                                                }
-                                                else -> {
-                                                    songs!!.forEach { song ->
-                                                        val downloadRequest =
-                                                            DownloadRequest
-                                                                .Builder(
-                                                                    song.song.id,
-                                                                    song.song.id.toUri(),
-                                                                )
-                                                                .setCustomCacheKey(song.song.id)
-                                                                .setData(song.song.title.toByteArray())
-                                                                .build()
-                                                        DownloadService.sendAddDownload(
-                                                            context,
-                                                            ExoDownloadService::class.java,
-                                                            downloadRequest,
-                                                            false,
-                                                        )
-                                                    }
-                                                }
-                                            }
+                                            playerConnection.addToQueue(
+                                                items = songs!!.map { it.toMediaItem() },
+                                            )
                                         },
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            when (downloadState) {
-                                                Download.STATE_COMPLETED -> {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.offline),
-                                                        contentDescription = stringResource(R.string.remove_download),
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                }
-                                                Download.STATE_DOWNLOADING -> {
-                                                    val cancelLabel = stringResource(R.string.cancel_download)
-                                                    AuralisLoader(
-                                                        modifier = Modifier.semantics { contentDescription = cancelLabel },
-                                                        size = 24.dp,
-                                                    )
-                                                }
-                                                else -> {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.download),
-                                                        contentDescription = stringResource(R.string.action_download),
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Play Button
-                                    Button(
+                                        size = 46.dp,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                },
+                                buttons = {
+                                    PillButton(
+                                        text = stringResource(R.string.play),
+                                        icon = R.drawable.play,
                                         onClick = {
                                             playerConnection.playQueue(
                                                 ListQueue(
@@ -665,20 +330,12 @@ fun AutoPlaylistScreen(
                                                 ),
                                             )
                                         },
-                                        shape = RoundedCornerShape(24.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.play),
-                                            contentDescription = stringResource(R.string.play),
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-
-                                    // Shuffle Button
-                                    Button(
+                                        filled = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    PillButton(
+                                        text = stringResource(R.string.shuffle),
+                                        icon = R.drawable.shuffle,
                                         onClick = {
                                             playerConnection.playQueue(
                                                 ListQueue(
@@ -687,45 +344,46 @@ fun AutoPlaylistScreen(
                                                 ),
                                             )
                                         },
-                                        shape = RoundedCornerShape(24.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.shuffle),
-                                            contentDescription = stringResource(R.string.shuffle),
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-
-                                    // Add to Queue Button
-                                    Surface(
-                                        onClick = {
-                                            playerConnection.addToQueue(
-                                                items = songs!!.map { it.toMediaItem() },
-                                            )
-                                        },
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.queue_music),
-                                                contentDescription = stringResource(R.string.add_to_queue),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(24.dp))
-                            }
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    DownloadButton(downloadState, onClick = {
+                                                                                when (downloadState) {
+                                                                                    Download.STATE_COMPLETED -> {
+                                                                                        showRemoveDownloadDialog = true
+                                                                                    }
+                                                                                    Download.STATE_DOWNLOADING -> {
+                                                                                        songs!!.forEach { song ->
+                                                                                            DownloadService.sendRemoveDownload(
+                                                                                                context,
+                                                                                                ExoDownloadService::class.java,
+                                                                                                song.song.id,
+                                                                                                false,
+                                                                                            )
+                                                                                        }
+                                                                                    }
+                                                                                    else -> {
+                                                                                        songs!!.forEach { song ->
+                                                                                            val downloadRequest =
+                                                                                                DownloadRequest
+                                                                                                    .Builder(
+                                                                                                        song.song.id,
+                                                                                                        song.song.id.toUri(),
+                                                                                                    )
+                                                                                                    .setCustomCacheKey(song.song.id)
+                                                                                                    .setData(song.song.title.toByteArray())
+                                                                                                    .build()
+                                                                                            DownloadService.sendAddDownload(
+                                                                                                context,
+                                                                                                ExoDownloadService::class.java,
+                                                                                                downloadRequest,
+                                                                                                false,
+                                                                                            )
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            })
+                                },
+                            )
                         }
                     }
 
@@ -783,7 +441,8 @@ fun AutoPlaylistScreen(
                             },
                             isSelected = songWrapper.isSelected && selection,
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .animateItem()
+                                .panelRow(isFirst = index == 0, isLast = index == filteredSongs.lastIndex)
                                 .combinedClickable(
                                     onClick = {
                                         if (!selection) {
@@ -811,7 +470,6 @@ fun AutoPlaylistScreen(
                                         }
                                     },
                                 )
-                                .animateItem()
                         )
                     }
                 }
@@ -830,10 +488,8 @@ fun AutoPlaylistScreen(
         )
 
         TopAppBar(
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = if (transparentAppBar) Color.Transparent else MaterialTheme.colorScheme.surface,
-                scrolledContainerColor = MaterialTheme.colorScheme.surface
-            ),
+            modifier = if (transparentAppBar) Modifier else Modifier.topBarScrim(),
+            colors = glassTopAppBarColors(),
             title = {
                 when {
                     selection -> {
@@ -897,7 +553,8 @@ fun AutoPlaylistScreen(
                         if (!isSearching && !selection) {
                             navController.backToMain()
                         }
-                    }
+                    },
+                    modifier = Modifier.onCover(),
                 ) {
                     Icon(
                         painter = painterResource(
@@ -918,7 +575,8 @@ fun AutoPlaylistScreen(
                                 wrappedSongs.forEach { it.isSelected = true }
                             }
                         },
-                    ) {
+                    modifier = Modifier.onCover(),
+                ) {
                         Icon(
                             painter = painterResource(
                                 if (count == wrappedSongs.size) R.drawable.deselect else R.drawable.select_all
@@ -938,7 +596,8 @@ fun AutoPlaylistScreen(
                                 )
                             }
                         },
-                    ) {
+                    modifier = Modifier.onCover(),
+                ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
                             contentDescription = stringResource(R.string.more_options)
@@ -946,8 +605,9 @@ fun AutoPlaylistScreen(
                     }
                 } else if (!isSearching) {
                     androidx.compose.material3.IconButton(
-                        onClick = { isSearching = true }
-                    ) {
+                        onClick = { isSearching = true },
+                    modifier = Modifier.onCover(),
+                ) {
                         Icon(
                             painter = painterResource(R.drawable.search),
                             contentDescription = stringResource(R.string.search)

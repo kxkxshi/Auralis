@@ -10,10 +10,8 @@
 
 package com.pradeep.auralis.ui.screens.library
 
-import com.pradeep.auralis.ui.component.OnTabShownEffect
-import com.pradeep.auralis.ui.component.ScrollToTopEffect
+import com.pradeep.auralis.ui.component.panelRow
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -69,18 +67,16 @@ import com.pradeep.auralis.constants.MixSortTypeKey
 import com.pradeep.auralis.constants.PlaylistSortType
 import com.pradeep.auralis.constants.PlaylistSortTypeKey
 import com.pradeep.auralis.constants.PlaylistTagsFilterKey
-import com.pradeep.auralis.constants.ShowLikedPlaylistKey
-import com.pradeep.auralis.constants.ShowDownloadedPlaylistKey
-import com.pradeep.auralis.constants.ShowTopPlaylistKey
 import com.pradeep.auralis.constants.ShowCachedPlaylistKey
+import com.pradeep.auralis.constants.ShowDownloadedPlaylistKey
+import com.pradeep.auralis.constants.ShowLikedPlaylistKey
+import com.pradeep.auralis.constants.ShowTopPlaylistKey
 import com.pradeep.auralis.constants.UseNewLibraryDesignKey
 import com.pradeep.auralis.constants.YtmSyncKey
 import com.pradeep.auralis.db.entities.Album
 import com.pradeep.auralis.db.entities.Artist
 import com.pradeep.auralis.db.entities.Playlist
-import com.pradeep.auralis.db.entities.PlaylistEntity
 import com.pradeep.auralis.extensions.move
-import com.pradeep.auralis.extensions.reversed
 import com.pradeep.auralis.ui.component.AlbumGridItem
 import com.pradeep.auralis.ui.component.AlbumListItem
 import com.pradeep.auralis.ui.component.ArtistGridItem
@@ -88,24 +84,21 @@ import com.pradeep.auralis.ui.component.ArtistListItem
 import com.pradeep.auralis.ui.component.LibraryPlaylistGridItem
 import com.pradeep.auralis.ui.component.LibraryPlaylistListItem
 import com.pradeep.auralis.ui.component.LocalMenuState
-import com.pradeep.auralis.ui.component.PlaylistGridItem
-import com.pradeep.auralis.ui.component.PlaylistListItem
+import com.pradeep.auralis.ui.component.OnTabShownEffect
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import com.pradeep.auralis.ui.component.SortHeader
 import com.pradeep.auralis.ui.menu.AlbumMenu
 import com.pradeep.auralis.ui.menu.ArtistMenu
-import com.pradeep.auralis.ui.menu.PlaylistMenu
 import com.pradeep.auralis.ui.utils.viewTypeLabel
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.LibraryMixViewModel
+import java.text.Collator
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import java.text.Collator
-import java.time.LocalDateTime
-import java.util.Locale
-import java.util.UUID
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -141,50 +134,11 @@ fun LibraryMixScreen(
     ).collectAsState(initial = emptyList())
 
     val topSize by viewModel.topValue.collectAsState(initial = 50)
-    val likedPlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.liked)
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val downloadPlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.offline)
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val topPlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.my_top) + " $topSize"
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val cachePlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.cached_playlist)
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
     val (showLiked) = rememberPreference(ShowLikedPlaylistKey, true)
     val (showDownloaded) = rememberPreference(ShowDownloadedPlaylistKey, true)
     val (showTop) = rememberPreference(ShowTopPlaylistKey, true)
     val (showCached) = rememberPreference(ShowCachedPlaylistKey, true)
+    val showTiles = showLiked || showDownloaded || showTop || showCached
     val (useNewLibraryDesign) = rememberPreference(UseNewLibraryDesignKey, false)
 
     val albums = viewModel.albums.collectAsState()
@@ -242,11 +196,7 @@ fun LibraryMixScreen(
     var reorderEnabled by rememberSaveable { mutableStateOf(false) }
     val canReorderPlaylists = canEnterReorderMode && reorderEnabled
     val listHeaderItems =
-        2 +
-            (if (showLiked) 1 else 0) +
-            (if (showDownloaded) 1 else 0) +
-            (if (showTop) 1 else 0) +
-            (if (showCached) 1 else 0)
+        2 + (if (showTiles) 1 else 0)
     val mutableVisiblePlaylists = remember { mutableStateListOf<Playlist>() }
     var dragInfo by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val reorderableState = rememberReorderableLazyListState(
@@ -357,6 +307,15 @@ fun LibraryMixScreen(
          }
     }
 
+    // The older look of the list draws a picture behind every row, so it has no panel.
+    val rowModifier: @Composable (Int, Int, Modifier) -> Modifier = { index, last, modifier ->
+        if (useNewLibraryDesign) {
+            modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        } else {
+            modifier.panelRow(isFirst = index == 0, isLast = index == last)
+        }
+    }
+
     val headerContent = @Composable {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -426,6 +385,22 @@ fun LibraryMixScreen(
                         filterContent()
                     }
 
+                    if (showTiles) {
+                        item(
+                            key = "tiles",
+                            contentType = CONTENT_TYPE_HEADER,
+                        ) {
+                            LibraryTiles(
+                                navController = navController,
+                                topSize = topSize,
+                                showLiked = showLiked,
+                                showDownloaded = showDownloaded,
+                                showTop = showTop,
+                                showCached = showCached,
+                            )
+                        }
+                    }
+
                     item(
                         key = "header",
                         contentType = CONTENT_TYPE_HEADER,
@@ -433,89 +408,15 @@ fun LibraryMixScreen(
                         headerContent()
                     }
 
-                    if (showLiked) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = likedPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("auto_playlist/liked")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloaded) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = downloadPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("auto_playlist/downloaded")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTop) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = topPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("top_playlist/$topSize")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCached) {
-                        item(
-                            key = "cachePlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = cachePlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("cache_playlist/cached")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
                     if (customPlaylistMode) {
+                        val otherRows = sortedOtherItems.distinctBy { it.id }
+                        val lastRow = visiblePlaylists.size + otherRows.size - 1
                         if (canReorderPlaylists) {
                             itemsIndexed(
                                 items = mutableVisiblePlaylists,
                                 key = { _, item -> item.id },
                                 contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
-                            ) { _, item ->
+                            ) { index, item ->
                                 ReorderableItem(
                                     state = reorderableState,
                                     key = item.id,
@@ -528,32 +429,33 @@ fun LibraryMixScreen(
                                         useNewDesign = useNewLibraryDesign,
                                         showDragHandle = true,
                                         dragHandleModifier = Modifier.draggableHandle(),
-                                        modifier = Modifier.animateItem(),
+                                        modifier = rowModifier(index, lastRow, Modifier.animateItem()),
                                     )
                                 }
                             }
                         } else {
-                            items(
+                            itemsIndexed(
                                 items = visiblePlaylists,
-                                key = { it.id },
-                                contentType = { CONTENT_TYPE_PLAYLIST },
-                            ) { item ->
+                                key = { _, item -> item.id },
+                                contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
+                            ) { index, item ->
                                 LibraryPlaylistListItem(
                                     navController = navController,
                                     menuState = menuState,
                                     coroutineScope = coroutineScope,
                                     playlist = item,
                                     useNewDesign = useNewLibraryDesign,
-                                    modifier = Modifier.animateItem(),
+                                    modifier = rowModifier(index, lastRow, Modifier.animateItem()),
                                 )
                             }
                         }
 
-                        items(
-                            items = sortedOtherItems.distinctBy { it.id },
-                            key = { it.id },
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) { item ->
+                        itemsIndexed(
+                            items = otherRows,
+                            key = { _, item -> item.id },
+                            contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
+                        ) { otherIndex, item ->
+                            val index = visiblePlaylists.size + otherIndex
                             when (item) {
                                 is Artist -> {
                                     ArtistListItem(
@@ -576,9 +478,7 @@ fun LibraryMixScreen(
                                                 )
                                             }
                                         },
-                                        modifier =
-                                        Modifier
-                                            .fillMaxWidth()
+                                        modifier = rowModifier(index, lastRow, Modifier.animateItem())
                                             .combinedClickable(
                                                 onClick = {
                                                     navController.navigate("artist/${item.id}")
@@ -593,8 +493,7 @@ fun LibraryMixScreen(
                                                         )
                                                     }
                                                 },
-                                            )
-                                            .animateItem(),
+                                            ),
                                     )
                                 }
 
@@ -621,9 +520,7 @@ fun LibraryMixScreen(
                                                 )
                                             }
                                         },
-                                        modifier =
-                                        Modifier
-                                            .fillMaxWidth()
+                                        modifier = rowModifier(index, lastRow, Modifier.animateItem())
                                             .combinedClickable(
                                                 onClick = {
                                                     navController.navigate("album/${item.id}")
@@ -638,8 +535,7 @@ fun LibraryMixScreen(
                                                         )
                                                     }
                                                 },
-                                            )
-                                            .animateItem(),
+                                            ),
                                     )
                                 }
 
@@ -647,11 +543,11 @@ fun LibraryMixScreen(
                             }
                         }
                     } else {
-                        items(
+                        itemsIndexed(
                             items = allItems,
-                            key = { it.id },
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) { item ->
+                            key = { _, item -> item.id },
+                            contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
+                        ) { index, item ->
                             when (item) {
                                 is Playlist -> {
                                     LibraryPlaylistListItem(
@@ -660,7 +556,7 @@ fun LibraryMixScreen(
                                         coroutineScope = coroutineScope,
                                         playlist = item,
                                         useNewDesign = useNewLibraryDesign,
-                                        modifier = Modifier.animateItem(),
+                                        modifier = rowModifier(index, allItems.lastIndex, Modifier.animateItem()),
                                     )
                                 }
 
@@ -685,9 +581,7 @@ fun LibraryMixScreen(
                                                 )
                                             }
                                         },
-                                        modifier =
-                                        Modifier
-                                            .fillMaxWidth()
+                                        modifier = rowModifier(index, allItems.lastIndex, Modifier.animateItem())
                                             .combinedClickable(
                                                 onClick = {
                                                     navController.navigate("artist/${item.id}")
@@ -702,8 +596,7 @@ fun LibraryMixScreen(
                                                         )
                                                     }
                                                 },
-                                            )
-                                            .animateItem(),
+                                            ),
                                     )
                                 }
 
@@ -730,9 +623,7 @@ fun LibraryMixScreen(
                                                 )
                                             }
                                         },
-                                        modifier =
-                                        Modifier
-                                            .fillMaxWidth()
+                                        modifier = rowModifier(index, allItems.lastIndex, Modifier.animateItem())
                                             .combinedClickable(
                                                 onClick = {
                                                     navController.navigate("album/${item.id}")
@@ -747,8 +638,7 @@ fun LibraryMixScreen(
                                                         )
                                                     }
                                                 },
-                                            )
-                                            .animateItem(),
+                                            ),
                                     )
                                 }
 
@@ -775,100 +665,29 @@ fun LibraryMixScreen(
                         filterContent()
                     }
 
+                    if (showTiles) {
+                        item(
+                            key = "tiles",
+                            span = { GridItemSpan(maxLineSpan) },
+                            contentType = CONTENT_TYPE_HEADER,
+                        ) {
+                            LibraryTiles(
+                                navController = navController,
+                                topSize = topSize,
+                                showLiked = showLiked,
+                                showDownloaded = showDownloaded,
+                                showTop = showTop,
+                                showCached = showCached,
+                            )
+                        }
+                    }
+
                     item(
                         key = "header",
                         span = { GridItemSpan(maxLineSpan) },
                         contentType = CONTENT_TYPE_HEADER,
                     ) {
                         headerContent()
-                    }
-
-                    if (showLiked) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = likedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("auto_playlist/liked")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloaded) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = downloadPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("auto_playlist/downloaded")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTop) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = topPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("top_playlist/$topSize")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCached) {
-                        item(
-                            key = "cachePlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = cachePlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("cache_playlist/cached")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
                     }
 
                     items(

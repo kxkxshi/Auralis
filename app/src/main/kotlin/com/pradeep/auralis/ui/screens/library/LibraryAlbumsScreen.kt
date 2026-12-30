@@ -10,8 +10,9 @@
 
 package com.pradeep.auralis.ui.screens.library
 
-import com.pradeep.auralis.ui.component.OnTabShownEffect
-import com.pradeep.auralis.ui.component.ScrollToTopEffect
+import com.pradeep.auralis.ui.component.panelRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -28,19 +28,15 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,6 +72,8 @@ import com.pradeep.auralis.ui.component.EmptyPlaceholder
 import com.pradeep.auralis.ui.component.LibraryAlbumGridItem
 import com.pradeep.auralis.ui.component.LibraryAlbumListItem
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.OnTabShownEffect
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import com.pradeep.auralis.ui.component.SortHeader
 import com.pradeep.auralis.ui.utils.viewTypeLabel
 import com.pradeep.auralis.utils.rememberEnumPreference
@@ -88,7 +86,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun LibraryAlbumsScreen(
     navController: NavController,
-    onDeselect: () -> Unit,
+    filterContent: @Composable () -> Unit,
     viewModel: LibraryAlbumsViewModel = hiltViewModel(),
 ) {
     val menuState = LocalMenuState.current
@@ -109,19 +107,9 @@ fun LibraryAlbumsScreen(
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
 
-    val filterContent = @Composable {
-        Row {
-            Spacer(Modifier.width(12.dp))
-            FilterChip(
-                label = { Text(stringResource(R.string.albums)) },
-                selected = true,
-                colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
-                onClick = onDeselect,
-                shape = RoundedCornerShape(16.dp),
-                leadingIcon = {
-                    Icon(painter = painterResource(R.drawable.close), contentDescription = "")
-                },
-            )
+    val ownFilterContent = @Composable {
+        Column {
+            filterContent()
             ChipsRow(
                 chips =
                 listOf(
@@ -134,7 +122,6 @@ fun LibraryAlbumsScreen(
                 onValueUpdate = {
                     filter = it
                 },
-                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -232,7 +219,7 @@ fun LibraryAlbumsScreen(
                         key = "filter",
                         contentType = CONTENT_TYPE_HEADER,
                     ) {
-                        filterContent()
+                        ownFilterContent()
                     }
 
                     item(
@@ -258,11 +245,12 @@ fun LibraryAlbumsScreen(
                         } else {
                             albums
                         }
-                        items(
-                            items = filteredAlbumsForList.distinctBy { it.id },
-                            key = { it.id },
-                            contentType = { CONTENT_TYPE_ALBUM },
-                        ) { album ->
+                        val rows = filteredAlbumsForList.distinctBy { it.id }
+                        itemsIndexed(
+                            items = rows,
+                            key = { _, album -> album.id },
+                            contentType = { _, _ -> CONTENT_TYPE_ALBUM },
+                        ) { index, album ->
                             LibraryAlbumListItem(
                                 navController = navController,
                                 menuState = menuState,
@@ -271,6 +259,7 @@ fun LibraryAlbumsScreen(
                                 isPlaying = isPlaying,
                                 modifier = Modifier
                                     .animateItem()
+                                    .panelRow(isFirst = index == 0, isLast = index == rows.lastIndex)
                             )
                         }
                     }
@@ -290,7 +279,7 @@ fun LibraryAlbumsScreen(
                         span = { GridItemSpan(maxLineSpan) },
                         contentType = CONTENT_TYPE_HEADER,
                     ) {
-                        filterContent()
+                        ownFilterContent()
                     }
 
                     item(

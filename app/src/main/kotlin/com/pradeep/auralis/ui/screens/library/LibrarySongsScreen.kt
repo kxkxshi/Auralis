@@ -10,8 +10,8 @@
 
 package com.pradeep.auralis.ui.screens.library
 
-import com.pradeep.auralis.ui.component.OnTabShownEffect
-import com.pradeep.auralis.ui.component.ScrollToTopEffect
+import androidx.compose.foundation.layout.Column
+import com.pradeep.auralis.ui.component.panelRow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -19,25 +19,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +66,8 @@ import com.pradeep.auralis.playback.queues.ListQueue
 import com.pradeep.auralis.ui.component.ChipsRow
 import com.pradeep.auralis.ui.component.HideOnScrollFAB
 import com.pradeep.auralis.ui.component.LocalMenuState
+import com.pradeep.auralis.ui.component.OnTabShownEffect
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import com.pradeep.auralis.ui.component.SongListItem
 import com.pradeep.auralis.ui.component.SortHeader
 import com.pradeep.auralis.ui.menu.SelectionSongMenu
@@ -86,7 +82,7 @@ import com.pradeep.auralis.viewmodels.LibrarySongsViewModel
 @Composable
 fun LibrarySongsScreen(
     navController: NavController,
-    onDeselect: () -> Unit,
+    filterContent: @Composable () -> Unit,
     viewModel: LibrarySongsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -120,7 +116,7 @@ fun LibrarySongsScreen(
         }
     }
 
-    val wrappedSongs = songs.map { item -> ItemWrapper(item) }.toMutableList()
+    val wrappedSongs = remember(songs) { songs.map { item -> ItemWrapper(item) } }
     var selection by remember {
         mutableStateOf(false)
     }
@@ -149,21 +145,8 @@ fun LibrarySongsScreen(
                 key = "filter",
                 contentType = CONTENT_TYPE_HEADER,
             ) {
-                Row {
-                    Spacer(Modifier.width(12.dp))
-                    FilterChip(
-                        label = { Text(stringResource(R.string.songs)) },
-                        selected = true,
-                        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
-                        onClick = onDeselect,
-                        shape = RoundedCornerShape(16.dp),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.close),
-                                contentDescription = ""
-                            )
-                        },
-                    )
+                Column {
+                    filterContent()
                     ChipsRow(
                         chips =
                         listOf(
@@ -175,7 +158,6 @@ fun LibrarySongsScreen(
                         onValueUpdate = {
                             filter = it
                         },
-                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -306,7 +288,8 @@ fun LibrarySongsScreen(
                     isSelected = songWrapper.isSelected && selection,
                     modifier =
                     Modifier
-                        .fillMaxWidth()
+                        .animateItem()
+                        .panelRow(isFirst = index == 0, isLast = index == filteredSongs.lastIndex)
                         .combinedClickable(
                             onClick = {
                                 if (!selection) {
@@ -335,8 +318,7 @@ fun LibrarySongsScreen(
                                 } // Clear previous selections
                                 songWrapper.isSelected = true // Select current item
                             },
-                        )
-                        .animateItem(),
+                        ),
                 )
             }
         }

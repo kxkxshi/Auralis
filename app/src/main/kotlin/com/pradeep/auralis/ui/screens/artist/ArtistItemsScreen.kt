@@ -10,9 +10,8 @@
 
 package com.pradeep.auralis.ui.screens.artist
 
-import androidx.compose.ui.res.stringResource
-import com.pradeep.auralis.ui.component.glassTopAppBarColors
-import com.pradeep.auralis.ui.component.topBarScrim
+import com.pradeep.auralis.ui.component.panelRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -41,28 +40,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.innertube.models.AlbumItem
-import com.pradeep.auralis.innertube.models.ArtistItem
-import com.pradeep.auralis.innertube.models.PlaylistItem
-import com.pradeep.auralis.innertube.models.SongItem
-import com.pradeep.auralis.innertube.models.WatchEndpoint
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.GridThumbnailHeight
 import com.pradeep.auralis.extensions.togglePlayPause
+import com.pradeep.auralis.innertube.models.AlbumItem
+import com.pradeep.auralis.innertube.models.ArtistItem
+import com.pradeep.auralis.innertube.models.PlaylistItem
+import com.pradeep.auralis.innertube.models.SongItem
+import com.pradeep.auralis.innertube.models.WatchEndpoint
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.YouTubeQueue
 import com.pradeep.auralis.ui.component.IconButton
 import com.pradeep.auralis.ui.component.LocalMenuState
 import com.pradeep.auralis.ui.component.YouTubeGridItem
 import com.pradeep.auralis.ui.component.YouTubeListItem
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
 import com.pradeep.auralis.ui.component.shimmer.GridItemPlaceHolder
 import com.pradeep.auralis.ui.component.shimmer.ListItemPlaceHolder
 import com.pradeep.auralis.ui.component.shimmer.ShimmerHost
+import com.pradeep.auralis.ui.component.topBarScrim
 import com.pradeep.auralis.ui.menu.YouTubeAlbumMenu
 import com.pradeep.auralis.ui.menu.YouTubeArtistMenu
 import com.pradeep.auralis.ui.menu.YouTubePlaylistMenu
@@ -123,10 +125,11 @@ fun ArtistItemsScreen(
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
         ) {
-            items(
-                items = itemsPage?.items.orEmpty().distinctBy { it.id },
-                key = { it.id },
-            ) { item ->
+            val found = itemsPage?.items.orEmpty().distinctBy { it.id }
+            itemsIndexed(
+                items = found,
+                key = { _, it -> it.id },
+            ) { index, item ->
                 YouTubeListItem(
                     item = item,
                     isActive =
@@ -179,6 +182,7 @@ fun ArtistItemsScreen(
                     },
                     modifier =
                     Modifier
+                        .panelRow(index == 0, index == found.lastIndex)
                         .clickable {
                             when (item) {
                                 is SongItem -> {

@@ -10,19 +10,13 @@
 
 package com.pradeep.auralis.ui.screens.library
 
-import com.pradeep.auralis.ui.component.OnTabShownEffect
-import com.pradeep.auralis.ui.component.ScrollToTopEffect
+import com.pradeep.auralis.ui.component.panelRow
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -33,52 +27,35 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import androidx.palette.graphics.Palette
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
-import com.pradeep.auralis.ui.theme.PlayerColorExtractor
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pradeep.auralis.innertube.utils.parseCookieString
+import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.R
 import com.pradeep.auralis.constants.CONTENT_TYPE_HEADER
@@ -91,34 +68,29 @@ import com.pradeep.auralis.constants.LibraryViewType
 import com.pradeep.auralis.constants.PlaylistSortDescendingKey
 import com.pradeep.auralis.constants.PlaylistSortType
 import com.pradeep.auralis.constants.PlaylistSortTypeKey
+import com.pradeep.auralis.constants.PlaylistTagsFilterKey
 import com.pradeep.auralis.constants.PlaylistViewTypeKey
-import com.pradeep.auralis.constants.ShowLikedPlaylistKey
-import com.pradeep.auralis.constants.ShowDownloadedPlaylistKey
-import com.pradeep.auralis.constants.ShowTopPlaylistKey
 import com.pradeep.auralis.constants.ShowCachedPlaylistKey
+import com.pradeep.auralis.constants.ShowDownloadedPlaylistKey
+import com.pradeep.auralis.constants.ShowLikedPlaylistKey
+import com.pradeep.auralis.constants.ShowTopPlaylistKey
 import com.pradeep.auralis.constants.UseNewLibraryDesignKey
 import com.pradeep.auralis.constants.YtmSyncKey
-import com.pradeep.auralis.constants.DisableBlurKey
-import com.pradeep.auralis.constants.PlaylistTagsFilterKey
 import com.pradeep.auralis.db.entities.Playlist
-import com.pradeep.auralis.db.entities.PlaylistEntity
-import com.pradeep.auralis.ui.component.CreatePlaylistDialog
-import com.pradeep.auralis.ui.component.HideOnScrollFAB
+import com.pradeep.auralis.extensions.move
+import com.pradeep.auralis.innertube.utils.parseCookieString
 import com.pradeep.auralis.ui.component.LibraryPlaylistGridItem
 import com.pradeep.auralis.ui.component.LibraryPlaylistListItem
 import com.pradeep.auralis.ui.component.LocalMenuState
-import com.pradeep.auralis.ui.component.PlaylistGridItem
-import com.pradeep.auralis.ui.component.PlaylistListItem
+import com.pradeep.auralis.ui.component.OnTabShownEffect
+import com.pradeep.auralis.ui.component.ScrollToTopEffect
 import com.pradeep.auralis.ui.component.SortHeader
 import com.pradeep.auralis.ui.utils.viewTypeLabel
 import com.pradeep.auralis.utils.rememberEnumPreference
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.LibraryPlaylistsViewModel
-import com.pradeep.auralis.LocalDatabase
-import com.pradeep.auralis.extensions.move
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.UUID
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -128,8 +100,6 @@ fun LibraryPlaylistsScreen(
     navController: NavController,
     filterContent: @Composable () -> Unit,
     viewModel: LibraryPlaylistsViewModel = hiltViewModel(),
-    initialTextFieldValue: String? = null,
-    allowSyncing: Boolean = true,
 ) {
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
@@ -170,50 +140,11 @@ fun LibraryPlaylistsScreen(
 
     val topSize by viewModel.topValue.collectAsState(initial = 50)
 
-    val likedPlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.liked)
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val downloadPlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.offline)
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val topPlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.my_top) + " $topSize"
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val cachePlaylist =
-        Playlist(
-            playlist = PlaylistEntity(
-                id = UUID.randomUUID().toString(),
-                name = stringResource(R.string.cached_playlist)
-            ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
     val (showLiked) = rememberPreference(ShowLikedPlaylistKey, true)
     val (showDownloaded) = rememberPreference(ShowDownloadedPlaylistKey, true)
     val (showTop) = rememberPreference(ShowTopPlaylistKey, true)
     val (showCached) = rememberPreference(ShowCachedPlaylistKey, true)
+    val showTiles = showLiked || showDownloaded || showTop || showCached
 
     val lazyListState = rememberLazyListState()
     val lazyGridState = rememberLazyGridState()
@@ -221,11 +152,7 @@ fun LibraryPlaylistsScreen(
     var reorderEnabled by rememberSaveable { mutableStateOf(false) }
     val canReorderPlaylists = canEnterReorderMode && reorderEnabled
     val listHeaderItems =
-        2 +
-            (if (showLiked) 1 else 0) +
-            (if (showDownloaded) 1 else 0) +
-            (if (showTop) 1 else 0) +
-            (if (showCached) 1 else 0)
+        2 + (if (showTiles) 1 else 0)
     val mutableVisiblePlaylists = remember { mutableStateListOf<Playlist>() }
     var dragInfo by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val reorderableState = rememberReorderableLazyListState(
@@ -288,7 +215,6 @@ fun LibraryPlaylistsScreen(
     }
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
-    val (disableBlur) = rememberPreference(DisableBlurKey, false)
 
     OnTabShownEffect {
         if (ytmSync) {
@@ -305,78 +231,13 @@ fun LibraryPlaylistsScreen(
         }
     }
 
-    // Gradient colors state for playlists page background
-    var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
-    val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    
-    // Extract gradient colors from the first playlist with thumbnails
-    LaunchedEffect(playlists) {
-        val firstPlaylistWithThumbs = playlists.firstOrNull { it.songThumbnails.isNotEmpty() }
-        val thumbnailUrl = firstPlaylistWithThumbs?.songThumbnails?.firstOrNull()
-        
-        if (thumbnailUrl != null) {
-            val request = ImageRequest.Builder(context)
-                .data(thumbnailUrl)
-                .size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE)
-                .allowHardware(false)
-                .build()
-
-            val result = runCatching {
-                withContext(Dispatchers.IO) { context.imageLoader.execute(request) }
-            }.getOrNull()
-            
-            if (result != null) {
-                val bitmap = result.image?.toBitmap()
-                if (bitmap != null) {
-                    val palette = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                        Palette.from(bitmap)
-                            .maximumColorCount(PlayerColorExtractor.Config.MAX_COLOR_COUNT)
-                            .resizeBitmapArea(PlayerColorExtractor.Config.BITMAP_AREA)
-                            .generate()
-                    }
-                
-                    val extractedColors = PlayerColorExtractor.extractGradientColors(
-                        palette = palette,
-                        fallbackColor = fallbackColor
-                    )
-                    gradientColors = extractedColors
-                }
-            }
+    // The older look of the list draws a picture behind every row, so it has no panel.
+    val rowModifier: @Composable (Int, Int, Modifier) -> Modifier = { index, last, modifier ->
+        if (useNewLibraryDesign) {
+            modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         } else {
-            gradientColors = emptyList()
+            modifier.panelRow(isFirst = index == 0, isLast = index == last)
         }
-    }
-    
-    // Calculate gradient opacity based on scroll position for both list and grid
-    val gradientAlpha by remember {
-        derivedStateOf {
-            val firstVisibleIndex = when (viewType) {
-                LibraryViewType.LIST -> lazyListState.firstVisibleItemIndex
-                LibraryViewType.GRID -> lazyGridState.firstVisibleItemIndex
-            }
-            val scrollOffset = when (viewType) {
-                LibraryViewType.LIST -> lazyListState.firstVisibleItemScrollOffset
-                LibraryViewType.GRID -> lazyGridState.firstVisibleItemScrollOffset
-            }
-            
-            if (firstVisibleIndex == 0) {
-                // Fade out over 900dp of scrolling
-                (1f - (scrollOffset / 900f)).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-        }
-    }
-
-    var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
-
-    if (showCreatePlaylistDialog) {
-        CreatePlaylistDialog(
-            onDismiss = { showCreatePlaylistDialog = false },
-            initialTextFieldValue = initialTextFieldValue,
-            allowSyncing = allowSyncing
-        )
     }
 
     val headerContent = @Composable {
@@ -450,139 +311,13 @@ fun LibraryPlaylistsScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(surfaceColor)
             .pullToRefresh(
                 state = pullRefreshState,
                 isRefreshing = isRefreshing,
                 onRefresh = { if (ytmSync) viewModel.sync() }
             ),
     ) {
-        // Mesh gradient background layer - behind everything
-        if (!disableBlur && gradientColors.isNotEmpty() && gradientAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxSize(0.7f) // Cover top 70% of screen
-                    .align(Alignment.TopCenter)
-                    .zIndex(-1f) // Place behind all content
-                    .drawBehind {
-                        val width = size.width
-                        val height = size.height
-                        
-                        // Create mesh gradient with 5 color blobs for variation
-                        if (gradientColors.size >= 3) {
-                            val c0 = gradientColors[0]
-                            val c1 = gradientColors[1]
-                            val c2 = gradientColors[2]
-                            val c3 = gradientColors.getOrElse(3) { c0 }
-                            val c4 = gradientColors.getOrElse(4) { c1 }
-                            // First color blob - top left
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c0.copy(alpha = gradientAlpha * 0.34f),
-                                        c0.copy(alpha = gradientAlpha * 0.2f),
-                                        c0.copy(alpha = gradientAlpha * 0.11f),
-                                        c0.copy(alpha = gradientAlpha * 0.05f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.15f, height * 0.1f),
-                                    radius = width * 0.55f
-                                )
-                            )
-                            
-                            // Second color blob - top right
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c1.copy(alpha = gradientAlpha * 0.32f),
-                                        c1.copy(alpha = gradientAlpha * 0.19f),
-                                        c1.copy(alpha = gradientAlpha * 0.1f),
-                                        c1.copy(alpha = gradientAlpha * 0.045f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.85f, height * 0.2f),
-                                    radius = width * 0.65f
-                                )
-                            )
-                            
-                            // Third color blob - middle left
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c2.copy(alpha = gradientAlpha * 0.28f),
-                                        c2.copy(alpha = gradientAlpha * 0.16f),
-                                        c2.copy(alpha = gradientAlpha * 0.085f),
-                                        c2.copy(alpha = gradientAlpha * 0.038f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.3f, height * 0.45f),
-                                    radius = width * 0.6f
-                                )
-                            )
-                            
-                            // Fourth color blob - middle right
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c3.copy(alpha = gradientAlpha * 0.24f),
-                                        c3.copy(alpha = gradientAlpha * 0.13f),
-                                        c3.copy(alpha = gradientAlpha * 0.075f),
-                                        c3.copy(alpha = gradientAlpha * 0.03f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.7f, height * 0.5f),
-                                    radius = width * 0.7f
-                                )
-                            )
-                            
-                            // Fifth color blob - bottom center
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c4.copy(alpha = gradientAlpha * 0.2f),
-                                        c4.copy(alpha = gradientAlpha * 0.11f),
-                                        c4.copy(alpha = gradientAlpha * 0.06f),
-                                        c4.copy(alpha = gradientAlpha * 0.022f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.5f, height * 0.75f),
-                                    radius = width * 0.8f
-                                )
-                            )
-                        } else {
-                            // Fallback: single radial gradient
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        gradientColors[0].copy(alpha = gradientAlpha * 0.34f),
-                                        gradientColors[0].copy(alpha = gradientAlpha * 0.2f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.5f, height * 0.3f),
-                                    radius = width * 0.7f
-                                )
-                            )
-                        }
-
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    surfaceColor.copy(alpha = gradientAlpha * 0.22f),
-                                    surfaceColor.copy(alpha = gradientAlpha * 0.55f),
-                                    surfaceColor
-                                ),
-                                startY = height * 0.4f,
-                                endY = height
-                            )
-                        )
-                    }
-            ) {}
-        }
-        
-        when (viewType) {
+when (viewType) {
             LibraryViewType.LIST -> {
                 LazyColumn(
                     state = lazyListState,
@@ -595,6 +330,22 @@ fun LibraryPlaylistsScreen(
                         filterContent()
                     }
 
+                    if (showTiles) {
+                        item(
+                            key = "tiles",
+                            contentType = CONTENT_TYPE_HEADER,
+                        ) {
+                            LibraryTiles(
+                                navController = navController,
+                                topSize = topSize,
+                                showLiked = showLiked,
+                                showDownloaded = showDownloaded,
+                                showTop = showTop,
+                                showCached = showCached,
+                            )
+                        }
+                    }
+
                     item(
                         key = "header",
                         contentType = CONTENT_TYPE_HEADER,
@@ -602,93 +353,12 @@ fun LibraryPlaylistsScreen(
                         headerContent()
                     }
 
-                    if (showLiked) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = likedPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("auto_playlist/liked")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloaded) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = downloadPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("auto_playlist/downloaded")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTop) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = topPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("top_playlist/$topSize")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCached) {
-                        item(
-                            key = "cachePlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = cachePlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("cache_playlist/cached")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (visiblePlaylists.isEmpty()) {
-                        item {
-                        }
-                    }
-
                     if (canReorderPlaylists) {
                         itemsIndexed(
                             items = mutableVisiblePlaylists,
                             key = { _, item -> item.id },
                             contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
-                        ) { _, playlist ->
+                        ) { index, playlist ->
                             ReorderableItem(
                                 state = reorderableState,
                                 key = playlist.id,
@@ -701,36 +371,27 @@ fun LibraryPlaylistsScreen(
                                     useNewDesign = useNewLibraryDesign,
                                     showDragHandle = true,
                                     dragHandleModifier = Modifier.draggableHandle(),
-                                    modifier = Modifier.animateItem(),
+                                    modifier = rowModifier(index, mutableVisiblePlaylists.lastIndex, Modifier.animateItem()),
                                 )
                             }
                         }
                     } else {
-                        items(
+                        itemsIndexed(
                             items = visiblePlaylists,
-                            key = { it.id },
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) { playlist ->
+                            key = { _, playlist -> playlist.id },
+                            contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
+                        ) { index, playlist ->
                             LibraryPlaylistListItem(
                                 navController = navController,
                                 menuState = menuState,
                                 coroutineScope = coroutineScope,
                                 playlist = playlist,
                                 useNewDesign = useNewLibraryDesign,
-                                modifier = Modifier.animateItem(),
+                                modifier = rowModifier(index, visiblePlaylists.lastIndex, Modifier.animateItem()),
                             )
                         }
                     }
                 }
-
-                HideOnScrollFAB(
-                    lazyListState = lazyListState,
-                    icon = R.drawable.add,
-                    contentDescription = stringResource(R.string.create_playlist),
-                    onClick = {
-                        showCreatePlaylistDialog = true
-                    },
-                )
             }
 
             LibraryViewType.GRID -> {
@@ -750,105 +411,29 @@ fun LibraryPlaylistsScreen(
                         filterContent()
                     }
 
+                    if (showTiles) {
+                        item(
+                            key = "tiles",
+                            span = { GridItemSpan(maxLineSpan) },
+                            contentType = CONTENT_TYPE_HEADER,
+                        ) {
+                            LibraryTiles(
+                                navController = navController,
+                                topSize = topSize,
+                                showLiked = showLiked,
+                                showDownloaded = showDownloaded,
+                                showTop = showTop,
+                                showCached = showCached,
+                            )
+                        }
+                    }
+
                     item(
                         key = "header",
                         span = { GridItemSpan(maxLineSpan) },
                         contentType = CONTENT_TYPE_HEADER,
                     ) {
                         headerContent()
-                    }
-
-                    if (showLiked) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = likedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("auto_playlist/liked")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloaded) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = downloadPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("auto_playlist/downloaded")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTop) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = topPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("top_playlist/$topSize")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCached) {
-                        item(
-                            key = "cachePlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = cachePlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("cache_playlist/cached")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (visiblePlaylists.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                        }
                     }
 
                     items(
@@ -865,15 +450,6 @@ fun LibraryPlaylistsScreen(
                         )
                     }
                 }
-
-                HideOnScrollFAB(
-                    lazyListState = lazyGridState,
-                    icon = R.drawable.add,
-                    contentDescription = stringResource(R.string.create_playlist),
-                    onClick = {
-                        showCreatePlaylistDialog = true
-                    },
-                )
             }
         }
 

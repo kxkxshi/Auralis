@@ -10,22 +10,31 @@
 
 package com.pradeep.auralis.ui.screens.artist
 
+import com.pradeep.auralis.ui.component.CoverHeader
+import androidx.compose.ui.unit.sp
+import com.pradeep.auralis.ui.component.GlassIconButton
+import com.pradeep.auralis.ui.component.onCover
+import com.pradeep.auralis.ui.component.PillButton
+import com.pradeep.auralis.ui.component.panelRow
+import com.pradeep.auralis.utils.joinByBullet
+import com.pradeep.auralis.ui.component.coverPagePadding
+import com.pradeep.auralis.ui.component.CoverHeaderPlaceholder
+import com.pradeep.auralis.ui.component.glassTopAppBarColors
+import com.pradeep.auralis.ui.component.isPastCover
+import com.pradeep.auralis.ui.component.topBarScrim
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -35,33 +44,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,47 +73,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.palette.graphics.Palette
-import coil3.compose.AsyncImage
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.size.Size
-import coil3.toBitmap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.pradeep.auralis.LocalDatabase
 import com.pradeep.auralis.LocalPlayerAwareWindowInsets
 import com.pradeep.auralis.LocalPlayerConnection
 import com.pradeep.auralis.R
-import com.pradeep.auralis.constants.AppBarHeight
-import com.pradeep.auralis.constants.DisableBlurKey
 import com.pradeep.auralis.constants.HideExplicitKey
 import com.pradeep.auralis.db.entities.ArtistEntity
-import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.extensions.toMediaItem
+import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.innertube.models.AlbumItem
 import com.pradeep.auralis.innertube.models.ArtistItem
 import com.pradeep.auralis.innertube.models.PlaylistItem
@@ -129,19 +110,15 @@ import com.pradeep.auralis.ui.component.NavigationTitle
 import com.pradeep.auralis.ui.component.SongListItem
 import com.pradeep.auralis.ui.component.YouTubeGridItem
 import com.pradeep.auralis.ui.component.YouTubeListItem
-import com.pradeep.auralis.ui.component.shimmer.ButtonPlaceholder
 import com.pradeep.auralis.ui.component.shimmer.ListItemPlaceHolder
 import com.pradeep.auralis.ui.component.shimmer.ShimmerHost
-import com.pradeep.auralis.ui.component.shimmer.TextPlaceholder
 import com.pradeep.auralis.ui.menu.AlbumMenu
 import com.pradeep.auralis.ui.menu.SongMenu
 import com.pradeep.auralis.ui.menu.YouTubeAlbumMenu
 import com.pradeep.auralis.ui.menu.YouTubeArtistMenu
 import com.pradeep.auralis.ui.menu.YouTubePlaylistMenu
 import com.pradeep.auralis.ui.menu.YouTubeSongMenu
-import com.pradeep.auralis.ui.theme.PlayerColorExtractor
 import com.pradeep.auralis.ui.utils.backToMain
-import com.pradeep.auralis.ui.utils.resize
 import com.pradeep.auralis.utils.rememberPreference
 import com.pradeep.auralis.viewmodels.ArtistViewModel
 import com.valentinilk.shimmer.shimmer
@@ -166,8 +143,6 @@ fun ArtistScreen(
     val librarySongs by viewModel.librarySongs.collectAsState()
     val libraryAlbums by viewModel.libraryAlbums.collectAsState()
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
-    val (disableBlur) = rememberPreference(DisableBlurKey, false)
-
     val lazyListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showLocal by rememberSaveable { mutableStateOf(false) }
@@ -176,272 +151,30 @@ fun ArtistScreen(
     // System bars padding
     val systemBarsTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
 
-    // Gradient colors for mesh background
-    var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
-    val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
-    val surfaceColor = MaterialTheme.colorScheme.surface
-
     // Get thumbnail URL
     val thumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
-
-    // Extract gradient colors from artist image
-    LaunchedEffect(thumbnail) {
-        if (thumbnail != null) {
-            val request = ImageRequest.Builder(context)
-                .data(thumbnail)
-                .size(Size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE))
-                .allowHardware(false)
-                .build()
-
-            val result = runCatching {
-                context.imageLoader.execute(request)
-            }.getOrNull()
-
-            if (result != null) {
-                val bitmap = result.image?.toBitmap()
-                if (bitmap != null) {
-                    val palette = withContext(Dispatchers.Default) {
-                        Palette.from(bitmap)
-                            .maximumColorCount(PlayerColorExtractor.Config.MAX_COLOR_COUNT)
-                            .resizeBitmapArea(PlayerColorExtractor.Config.BITMAP_AREA)
-                            .generate()
-                    }
-
-                    val extractedColors = PlayerColorExtractor.extractGradientColors(
-                        palette = palette,
-                        fallbackColor = fallbackColor
-                    )
-                    gradientColors = extractedColors
-                }
-            }
-        } else {
-            gradientColors = emptyList()
-        }
-    }
-
-    // Calculate gradient opacity based on scroll position
-    val gradientAlpha by remember {
-        derivedStateOf {
-            if (lazyListState.firstVisibleItemIndex == 0) {
-                val offset = lazyListState.firstVisibleItemScrollOffset
-                (1f - (offset / 800f)).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-        }
-    }
-
-    val transparentAppBar by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset < 100
-        }
-    }
 
     LaunchedEffect(libraryArtist) {
         showLocal = libraryArtist?.artist?.isLocal == true
     }
 
+    val showTopBarTitle by lazyListState.isPastCover()
+    val transparentAppBar = !showTopBarTitle
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(surfaceColor)
+
     ) {
-        // Mesh gradient background layer
-        if (!disableBlur && gradientColors.isNotEmpty() && gradientAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxSize(0.65f)
-                    .align(Alignment.TopCenter)
-                    .zIndex(-1f)
-                    .drawBehind {
-                        val width = size.width
-                        val height = size.height
-
-                        if (gradientColors.size >= 3) {
-                            val c0 = gradientColors[0]
-                            val c1 = gradientColors[1]
-                            val c2 = gradientColors[2]
-                            val c3 = gradientColors.getOrElse(3) { c0 }
-                            val c4 = gradientColors.getOrElse(4) { c1 }
-                            // Primary color blob - top center
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c0.copy(alpha = gradientAlpha * 0.72f),
-                                        c0.copy(alpha = gradientAlpha * 0.4f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.5f, height * 0.2f),
-                                    radius = width * 0.7f
-                                )
-                            )
-
-                            // Secondary color blob - top left
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c1.copy(alpha = gradientAlpha * 0.56f),
-                                        c1.copy(alpha = gradientAlpha * 0.3f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.15f, height * 0.35f),
-                                    radius = width * 0.6f
-                                )
-                            )
-
-                            // Third color blob - right side
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c2.copy(alpha = gradientAlpha * 0.52f),
-                                        c2.copy(alpha = gradientAlpha * 0.26f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.85f, height * 0.45f),
-                                    radius = width * 0.65f
-                                )
-                            )
-
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c3.copy(alpha = gradientAlpha * 0.34f),
-                                        c3.copy(alpha = gradientAlpha * 0.18f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.35f, height * 0.6f),
-                                    radius = width * 0.8f
-                                )
-                            )
-
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        c4.copy(alpha = gradientAlpha * 0.28f),
-                                        c4.copy(alpha = gradientAlpha * 0.14f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.55f, height * 0.85f),
-                                    radius = width * 0.95f
-                                )
-                            )
-                        } else if (gradientColors.isNotEmpty()) {
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        gradientColors[0].copy(alpha = gradientAlpha * 0.6f),
-                                        gradientColors[0].copy(alpha = gradientAlpha * 0.3f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(width * 0.5f, height * 0.3f),
-                                    radius = width * 0.8f
-                                )
-                            )
-                        }
-
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    surfaceColor.copy(alpha = gradientAlpha * 0.22f),
-                                    surfaceColor.copy(alpha = gradientAlpha * 0.55f),
-                                    surfaceColor
-                                ),
-                                startY = height * 0.4f,
-                                endY = height
-                            )
-                        )
-                    }
-            )
-        }
-
         LazyColumn(
             state = lazyListState,
-            contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+            contentPadding = coverPagePadding(hasCover = true),
         ) {
             if (artistPage == null && !showLocal) {
                 // Shimmer loading state
                 item(key = "shimmer") {
+                    CoverHeaderPlaceholder()
                     ShimmerHost {
-                        // Hero section placeholder
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = systemBarsTopPadding + AppBarHeight)
-                        ) {
-                            // Artist image placeholder - circular
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .size(210.dp)
-                                    .align(Alignment.CenterHorizontally)
-                                    .shimmer()
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.onSurface)
-                            )
-
-                            Spacer(modifier = Modifier.height(24.dp))
-
-                            // Artist name placeholder
-                            TextPlaceholder(
-                                height = 32.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth(0.5f)
-                                    .align(Alignment.CenterHorizontally)
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Stats placeholder
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 48.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly
-                            ) {
-                                repeat(3) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        TextPlaceholder(
-                                            height = 20.dp,
-                                            modifier = Modifier.width(40.dp)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        TextPlaceholder(
-                                            height = 14.dp,
-                                            modifier = Modifier.width(50.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(24.dp))
-
-                            // Buttons placeholder
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
-                            ) {
-                                ButtonPlaceholder(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                )
-                                ButtonPlaceholder(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(32.dp))
-                        }
-
                         // Songs list placeholder
                         repeat(5) {
                             ListItemPlaceHolder()
@@ -453,162 +186,111 @@ fun ArtistScreen(
                 item(key = "header") {
                     val artistName = artistPage?.artist?.title ?: libraryArtist?.artist?.name
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = systemBarsTopPadding + AppBarHeight),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Artist Image - Circular with shadow
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 8.dp, bottom = 16.dp)
-                        ) {
-                            if (thumbnail != null) {
-                                AsyncImage(
-                                    model = thumbnail.resize(600, 600),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(210.dp)
-                                        .clip(CircleShape)
-                                )
-                            } else {
-                                // Placeholder when no image
-                                Box(
-                                    modifier = Modifier
-                                        .size(200.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.person),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(80.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-
-                        // Artist Name
-                        Text(
-                            text = artistName ?: stringResource(R.string.unknown_artist),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 24.dp)
-                        )
-
-                        // Artist Description (expandable)
-                        val description = artistPage?.description
-                        if (!description.isNullOrBlank()) {
-                            var isExpanded by rememberSaveable { mutableStateOf(false) }
-                            val maxLines = if (isExpanded) Int.MAX_VALUE else 2
-                            
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp, vertical = 8.dp)
-                                    .combinedClickable(
-                                        onClick = { isExpanded = !isExpanded },
-                                        onLongClick = {}
-                                    ),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = if (!isExpanded && description.length > 100) {
-                                        description.take(100).trimEnd() + "…"
-                                    } else {
-                                        description
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = maxLines,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                
-                                if (!isExpanded && description.length > 100) {
-                                    Text(
-                                        text = stringResource(R.string.more),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Stats Row
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp, horizontal = 32.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            // Songs count - sum all SongItem instances across all sections
-                            val songSections = artistPage?.sections?.filter { section ->
-                                section.items.any { it is SongItem }
-                            }
-                            val songCount = if (showLocal) {
-                                librarySongs.size
-                            } else {
-                                songSections
-                                    ?.flatMap { it.items }
-                                    ?.filterIsInstance<SongItem>()
-                                    ?.distinctBy { it.id }
-                                    ?.size ?: librarySongs.size
-                            }
-                            // Check if any song section has moreEndpoint (meaning there are more songs)
-                            val hasMoreSongs = !showLocal && songSections?.any { it.moreEndpoint != null } == true
-
-                            if (songCount > 0) {
-                                StatItem(
-                                    value = if (hasMoreSongs) "$songCount+" else songCount.toString(),
-                                    label = stringResource(R.string.songs)
-                                )
-                            }
+                    // Songs count - sum all SongItem instances across all sections
+                    val songSections = artistPage?.sections?.filter { section ->
+                        section.items.any { it is SongItem }
+                    }
+                    val songCount = if (showLocal) {
+                        librarySongs.size
+                    } else {
+                        songSections
+                            ?.flatMap { it.items }
+                            ?.filterIsInstance<SongItem>()
+                            ?.distinctBy { it.id }
+                            ?.size ?: librarySongs.size
+                    }
+                    // Check if any song section has moreEndpoint (meaning there are more songs)
+                    val hasMoreSongs = !showLocal && songSections?.any { it.moreEndpoint != null } == true
 
                             // Albums count - sum all AlbumItem instances across all sections
-                            val albumSections = artistPage?.sections?.filter { section ->
-                                section.items.any { it is AlbumItem }
-                            }
-                            val albumCount = if (showLocal) {
-                                libraryAlbums.size
-                            } else {
-                                albumSections
-                                    ?.flatMap { it.items }
-                                    ?.filterIsInstance<AlbumItem>()
-                                    ?.distinctBy { it.id }
-                                    ?.size ?: libraryAlbums.size
-                            }
-                            // Check if any album section has moreEndpoint (meaning there are more albums)
-                            val hasMoreAlbums = !showLocal && albumSections?.any { it.moreEndpoint != null } == true
+                    val albumSections = artistPage?.sections?.filter { section ->
+                        section.items.any { it is AlbumItem }
+                    }
+                    val albumCount = if (showLocal) {
+                        libraryAlbums.size
+                    } else {
+                        albumSections
+                            ?.flatMap { it.items }
+                            ?.filterIsInstance<AlbumItem>()
+                            ?.distinctBy { it.id }
+                            ?.size ?: libraryAlbums.size
+                    }
+                    // Check if any album section has moreEndpoint (meaning there are more albums)
+                    val hasMoreAlbums = !showLocal && albumSections?.any { it.moreEndpoint != null } == true
 
-                            if (albumCount > 0) {
-                                StatItem(
-                                    value = if (hasMoreAlbums) "$albumCount+" else albumCount.toString(),
-                                    label = stringResource(R.string.albums)
-                                )
+                    CoverHeader(
+                        title = artistName ?: stringResource(R.string.unknown_artist),
+                        coverUrl = thumbnail,
+                        placeholderIcon = R.drawable.person,
+                        text = joinByBullet(
+                            if (songCount > 0) "$songCount${if (hasMoreSongs) "+" else ""} ${stringResource(R.string.songs).lowercase()}" else null,
+                            if (albumCount > 0) "$albumCount${if (hasMoreAlbums) "+" else ""} ${stringResource(R.string.albums).lowercase()}" else null,
+                        ),
+                        byline = {
+                            val description = artistPage?.description
+                            if (!description.isNullOrBlank()) {
+                                var isExpanded by rememberSaveable { mutableStateOf(false) }
+                                val maxLines = if (isExpanded) Int.MAX_VALUE else 2
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp)
+                                        .combinedClickable(
+                                            onClick = { isExpanded = !isExpanded },
+                                            onLongClick = {}
+                                        ),
+                                ) {
+                                    Text(
+                                        text = if (!isExpanded && description.length > 100) {
+                                            description.take(100).trimEnd() + "…"
+                                        } else {
+                                            description
+                                        },
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                            maxLines = maxLines,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                
+                                    if (!isExpanded && description.length > 100) {
+                                        Text(
+                                            text = stringResource(R.string.more),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
                             }
-                        }
-
-                        // Action Buttons
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
-                        ) {
-                            // Subscribe/Following Button
+                        },
+                        buttons = {
+                            PillButton(
+                                text = stringResource(R.string.shuffle),
+                                icon = R.drawable.shuffle,
+                                onClick = {
+                                    if (!showLocal) {
+                                        artistPage?.artist?.shuffleEndpoint?.let { shuffleEndpoint ->
+                                            playerConnection.playQueue(YouTubeQueue(shuffleEndpoint))
+                                        }
+                                    } else if (librarySongs.isNotEmpty()) {
+                                        val shuffledSongs = librarySongs.shuffled()
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = libraryArtist?.artist?.name ?: "Unknown Artist",
+                                                items = shuffledSongs.map { it.toMediaItem() }
+                                            )
+                                        )
+                                    }
+                                },
+                                filled = true,
+                                enabled = if (showLocal) librarySongs.isNotEmpty() else artistPage?.artist?.shuffleEndpoint != null,
+                                modifier = Modifier.weight(1f),
+                            )
                             val isSubscribed = libraryArtist?.artist?.bookmarkedAt != null
-
-                            FilledTonalButton(
+                            PillButton(
+                                text = stringResource(if (isSubscribed) R.string.subscribed else R.string.subscribe),
+                                icon = if (isSubscribed) R.drawable.done else R.drawable.add,
                                 onClick = {
                                     database.transaction {
                                         val artist = libraryArtist?.artist
@@ -628,99 +310,22 @@ fun ArtistScreen(
                                         }
                                     }
                                 },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = if (isSubscribed)
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    else
-                                        MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = if (isSubscribed)
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    else
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                shape = RoundedCornerShape(24.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isSubscribed) R.drawable.done else R.drawable.add
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(
-                                        if (isSubscribed) R.string.subscribed else R.string.subscribe
-                                    ),
-                                    maxLines = 1
-                                )
-                            }
-
-                            // Shuffle Button
-                            Button(
-                                onClick = {
-                                    if (!showLocal) {
-                                        artistPage?.artist?.shuffleEndpoint?.let { shuffleEndpoint ->
-                                            playerConnection.playQueue(YouTubeQueue(shuffleEndpoint))
-                                        }
-                                    } else if (librarySongs.isNotEmpty()) {
-                                        val shuffledSongs = librarySongs.shuffled()
-                                        playerConnection.playQueue(
-                                            ListQueue(
-                                                title = libraryArtist?.artist?.name ?: "Unknown Artist",
-                                                items = shuffledSongs.map { it.toMediaItem() }
-                                            )
-                                        )
-                                    }
-                                },
-                                enabled = if (showLocal) librarySongs.isNotEmpty() else artistPage?.artist?.shuffleEndpoint != null,
-                                shape = RoundedCornerShape(24.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.shuffle),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.shuffle),
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        // Radio Button (for YouTube artists)
-                        if (!showLocal) {
-                            artistPage?.artist?.radioEndpoint?.let { radioEndpoint ->
-                                OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                            )
+                            val radioEndpoint = artistPage?.artist?.radioEndpoint
+                            if (!showLocal && radioEndpoint != null) {
+                                GlassIconButton(
+                                    icon = R.drawable.radio,
+                                    contentDescription = stringResource(R.string.radio),
                                     onClick = {
                                         playerConnection.playQueue(YouTubeQueue(radioEndpoint))
                                     },
-                                    shape = RoundedCornerShape(24.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 24.dp, vertical = 8.dp)
-                                        .height(44.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.radio),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(text = stringResource(R.string.radio))
-                                }
+                                    size = 48.dp,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                        },
+                    )
                 }
 
                 // Content sections
@@ -771,7 +376,8 @@ fun ArtistScreen(
                                     }
                                 },
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .animateItem()
+                                    .panelRow(isFirst = index == 0, isLast = index == filteredLibrarySongs.take(5).lastIndex)
                                     .combinedClickable(
                                         onClick = {
                                             if (song.id == mediaMetadata?.id) {
@@ -796,8 +402,7 @@ fun ArtistScreen(
                                                 )
                                             }
                                         },
-                                    )
-                                    .animateItem(),
+                                    ),
                             )
                         }
 
@@ -875,7 +480,6 @@ fun ArtistScreen(
                                                     }
                                                 }
                                             )
-                                            .animateItem()
                                     )
                                 }
                             }
@@ -901,10 +505,11 @@ fun ArtistScreen(
 
                         if ((section.items.firstOrNull() as? SongItem)?.album != null) {
                             // Song items with album info - display as list
-                            items(
-                                items = section.items.distinctBy { it.id },
-                                key = { "youtube_song_${it.id}" },
-                            ) { song ->
+                            val sectionSongs = section.items.distinctBy { it.id }
+                            itemsIndexed(
+                                items = sectionSongs,
+                                key = { _, song -> "youtube_song_${song.id}" },
+                            ) { index, song ->
                                 YouTubeListItem(
                                     item = song as SongItem,
                                     isActive = mediaMetadata?.id == song.id,
@@ -929,6 +534,8 @@ fun ArtistScreen(
                                         }
                                     },
                                     modifier = Modifier
+                                        .animateItem()
+                                        .panelRow(isFirst = index == 0, isLast = index == sectionSongs.lastIndex)
                                         .combinedClickable(
                                             onClick = {
                                                 if (song.id == mediaMetadata?.id) {
@@ -952,8 +559,7 @@ fun ArtistScreen(
                                                     )
                                                 }
                                             },
-                                        )
-                                        .animateItem(),
+                                        ),
                                 )
                             }
                         } else {
@@ -1035,8 +641,7 @@ fun ArtistScreen(
                                                             }
                                                         }
                                                     },
-                                                )
-                                                .animateItem(),
+                                                ),
                                         )
                                     }
                                 }
@@ -1075,6 +680,7 @@ fun ArtistScreen(
 
     // Top App Bar
     TopAppBar(
+            modifier = if (transparentAppBar) Modifier else Modifier.topBarScrim(),
         title = {
             val animatedAlpha by animateFloatAsState(
                 targetValue = if (!transparentAppBar) 1f else 0f,
@@ -1092,7 +698,8 @@ fun ArtistScreen(
             IconButton(
                 onClick = navController::navigateUp,
                 onLongClick = navController::backToMain,
-            ) {
+                    modifier = Modifier.onCover(),
+                ) {
                 Icon(
                     painterResource(R.drawable.arrow_back),
                     contentDescription = stringResource(R.string.back_button_desc),
@@ -1111,7 +718,8 @@ fun ArtistScreen(
                     }
                 },
                 onLongClick = {},
-            ) {
+                    modifier = Modifier.onCover(),
+                ) {
                 Icon(
                     painterResource(R.drawable.link),
                     contentDescription = stringResource(R.string.copy_link),
@@ -1133,44 +741,15 @@ fun ArtistScreen(
                     context.startActivity(Intent.createChooser(shareIntent, null))
                 },
                 onLongClick = {},
-            ) {
+                    modifier = Modifier.onCover(),
+                ) {
                 Icon(
                     painter = painterResource(R.drawable.share),
                     contentDescription = stringResource(R.string.share)
                 )
             }
         },
-        colors = if (transparentAppBar) {
-            TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-        } else {
-            TopAppBarDefaults.topAppBarColors()
-        }
+        colors = glassTopAppBarColors(),
     )
 }
 
-/**
- * Stat item component for displaying statistics like subscriber count, songs, albums
- */
-@Composable
-private fun StatItem(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
