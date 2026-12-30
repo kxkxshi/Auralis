@@ -12,6 +12,7 @@ package com.pradeep.auralis.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pradeep.auralis.utils.MissingDetails
 import com.pradeep.auralis.db.MusicDatabase
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.utils.reportException
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import javax.inject.Inject
@@ -94,44 +94,38 @@ constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    val totalListeningTime = topSongsStats.map { songs ->
-        songs.sumOf { stat -> stat.timeListened ?: 0L }
+    val totalListeningTime = selectedYear.flatMapLatest { year ->
+        database.listeningTime(getYearStartTimestamp(year), getYearEndTimestamp(year))
     }.stateIn(viewModelScope, SharingStarted.Lazily, 0L)
 
-    val totalSongsPlayed = topSongsStats.map { songs ->
-        songs.sumOf { stat -> stat.songCountListened.toLong() }
+    val totalSongsPlayed = selectedYear.flatMapLatest { year ->
+        database.songsPlayed(getYearStartTimestamp(year), getYearEndTimestamp(year))
     }.stateIn(viewModelScope, SharingStarted.Lazily, 0L)
 
     init {
         viewModelScope.launch {
+            val missingDetails = MissingDetails()
             topArtists.collect { artists ->
-                artists
-                    .map { it.artist }
-                    .filter {
-                        it.thumbnailUrl == null || Duration.between(
-                            it.lastUpdateTime,
-                            LocalDateTime.now()
-                        ) > Duration.ofDays(10)
-                    }.forEach { artist ->
-                        YouTube.artist(artist.id).onSuccess { artistPage ->
-                            database.query {
-                                update(artist, artistPage)
-                            }
+                missingDetails.artistsIn(artists).forEach { artist ->
+                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                        database.query {
+                            update(artist, artistPage)
+                }
                         }
                     }
             }
         }
 
         viewModelScope.launch {
+            val missingDetails = MissingDetails()
             topAlbums.collect { albums ->
-                albums
-                    .filter { it.album.songCount == 0 }
+                missingDetails.albumsIn(albums)
                     .forEach { album ->
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
                                 database.query {
-                                    update(album.album, albumPage, album.artists)
+                                    update(album.album, albumPage)
                                 }
                             }.onFailure {
                                 reportException(it)

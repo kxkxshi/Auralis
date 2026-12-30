@@ -10,6 +10,8 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.extensions.sortedByText
+import com.pradeep.auralis.extensions.sortedByArtist
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -19,7 +21,6 @@ import com.pradeep.auralis.constants.AutoPlaylistSongSortDescendingKey
 import com.pradeep.auralis.constants.AutoPlaylistSongSortType
 import com.pradeep.auralis.constants.AutoPlaylistSongSortTypeKey
 import com.pradeep.auralis.constants.HideExplicitKey
-import com.pradeep.auralis.constants.HideVideoKey
 import com.pradeep.auralis.constants.SongSortType
 import com.pradeep.auralis.db.MusicDatabase
 import com.pradeep.auralis.extensions.filterExplicit
@@ -73,19 +74,18 @@ constructor(
     val likedSongs =
         context.dataStore.data
             .map {
-                Triple(
+                Pair(
                     it[AutoPlaylistSongSortTypeKey].toEnum(AutoPlaylistSongSortType.CREATE_DATE) to (it[AutoPlaylistSongSortDescendingKey]
                         ?: true),
                     it[HideExplicitKey] ?: false,
-                    it[HideVideoKey] ?: false,
                 )
             }
             .distinctUntilChanged()
-            .flatMapLatest { (sortDesc, hideExplicit, hideVideo) ->
+            .flatMapLatest { (sortDesc, hideExplicit) ->
                 val (sortType, descending) = sortDesc
                 val songSortType = sortType.toSongSortType()
                 when (playlist) {
-                    "liked" -> database.likedSongs(songSortType, descending, hideVideo).map { it.filterExplicit(hideExplicit) }
+                    "liked" -> database.likedSongs(songSortType, descending).map { it.filterExplicit(hideExplicit) }
                     "downloaded" -> downloadUtil.downloads.flatMapLatest { downloads ->
                         database.allSongs()
                             .flowOn(Dispatchers.IO)
@@ -100,10 +100,8 @@ constructor(
                                         downloads[it.id]?.updateTimeMs ?: 0L
                                     }
 
-                                    SongSortType.NAME -> songs.sortedBy { it.song.title }
-                                    SongSortType.ARTIST -> songs.sortedBy { song ->
-                                        song.artists.joinToString(separator = "") { artist -> artist.name }
-                                    }
+                                    SongSortType.NAME -> songs.sortedByText { it.song.title }
+                                    SongSortType.ARTIST -> songs.sortedByArtist { it }
 
                                     SongSortType.PLAY_TIME -> songs.sortedBy { it.song.totalPlayTime }
                                 }.reversed(descending).filterExplicit(hideExplicit)

@@ -238,7 +238,7 @@ class SyncUtils @Inject constructor(
             return@coroutineScope
         }
         val gen = syncGeneration.get()
-        YouTube.library("FEmusic_liked_videos").completed().onSuccess { page ->
+        YouTube.library("FEmusic_liked_videos").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
             if (remoteSongs.isEmpty()) {
@@ -284,7 +284,7 @@ class SyncUtils @Inject constructor(
             return@coroutineScope
         }
         val gen = syncGeneration.get()
-        YouTube.library("FEmusic_liked_albums").completed().onSuccess { page ->
+        YouTube.library("FEmusic_liked_albums").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remoteAlbums = page.items.filterIsInstance<AlbumItem>().reversed()
             if (remoteAlbums.isEmpty()) {
@@ -339,7 +339,7 @@ class SyncUtils @Inject constructor(
             return@coroutineScope
         }
         val gen = syncGeneration.get()
-        YouTube.library("FEmusic_library_corpus_artists").completed().onSuccess { page ->
+        YouTube.library("FEmusic_library_corpus_artists").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remoteArtists = page.items.filterIsInstance<ArtistItem>()
             if (remoteArtists.isEmpty()) {
@@ -405,7 +405,7 @@ class SyncUtils @Inject constructor(
         }
         val gen = syncGeneration.get()
         
-        YouTube.library("FEmusic_liked_playlists").completed().onSuccess { page ->
+        YouTube.library("FEmusic_liked_playlists").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remotePlaylists = page.items.filterIsInstance<PlaylistItem>()
                 .filterNot { it.id == "LM" || it.id == "SE" }
@@ -449,7 +449,10 @@ class SyncUtils @Inject constructor(
                         database.insert(playlistEntity)
                         Timber.d("syncSavedPlaylists: Created new playlist ${playlist.title} (${playlist.id})")
                     } else {
-                        playlistEntity = existingPlaylist.playlist
+                        // One that you removed before and saved again on YouTube has to show up again.
+                        playlistEntity = existingPlaylist.playlist.let {
+                            it.copy(bookmarkedAt = it.bookmarkedAt ?: LocalDateTime.now())
+                        }
                         database.update(playlistEntity, playlist)
                         Timber.d("syncSavedPlaylists: Updated existing playlist ${playlist.title} (${playlist.id})")
                     }
@@ -517,7 +520,7 @@ class SyncUtils @Inject constructor(
         if (!isSyncStillEnabled(gen)) return@coroutineScope
         Timber.d("syncPlaylist: Starting sync for browseId=$browseId, playlistId=$playlistId")
         
-        YouTube.playlist(browseId).completed().onSuccess { page ->
+        YouTube.playlist(browseId).completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val songs = page.songs.orEmpty().map(SongItem::toMediaMetadata)
             Timber.d("syncPlaylist: Fetched ${songs.size} songs from remote")
@@ -533,16 +536,20 @@ class SyncUtils @Inject constructor(
                 return@onSuccess
             }
 
-            val localIds = try {
+            val localSongs = try {
                 database.playlistSongs(playlistId).first()
                     .sortedBy { it.map.position }
-                    .map { it.song.id }
             } catch (e: Exception) {
                 Timber.w("syncPlaylist: Failed to fetch local songs", e)
                 emptyList()
             }
 
-            if (remoteIds == localIds) {
+            val localIds = localSongs.map { it.song.id }
+
+            // Without its setVideoId, a song can't be moved or removed on YouTube.
+            val lacksSetVideoIds = remoteIds == localIds &&
+                songs.zip(localSongs).any { (remote, local) -> remote.setVideoId != null && remote.setVideoId != local.map.setVideoId }
+            if (remoteIds == localIds && !lacksSetVideoIds) {
                 Timber.d("syncPlaylist: Local and remote are in sync, no changes needed")
                 return@onSuccess
             }
@@ -553,8 +560,8 @@ class SyncUtils @Inject constructor(
                 database.withTransaction {
                     if (!isSyncStillEnabled(gen)) return@withTransaction
                     database.clearPlaylist(playlistId)
+                    // From here on it has to finish, or the playlist would keep only some of its songs.
                     songs.forEachIndexed { idx, song ->
-                        if (!isSyncStillEnabled(gen)) return@withTransaction
                         if (song.id == null) return@forEachIndexed
                         if (database.song(song.id).firstOrNull() == null) {
                             database.insert(song)

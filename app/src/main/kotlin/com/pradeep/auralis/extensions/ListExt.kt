@@ -10,10 +10,26 @@
 
 package com.pradeep.auralis.extensions
 
+import java.text.Collator
+import java.util.Locale
 import com.pradeep.auralis.db.entities.Song
 import com.pradeep.auralis.db.entities.Album
 
 fun <T> List<T>.reversed(reversed: Boolean) = if (reversed) asReversed() else this
+
+private fun textCollator() = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
+
+/** Sorts the way people expect, so without putting "abc" after "Z". */
+fun <T> List<T>.sortedByText(text: (T) -> String): List<T> = sortedWith(compareBy(textCollator(), text))
+
+/** Sorts by artist, and keeps the songs of an album together within an artist. */
+fun <T> List<T>.sortedByArtist(song: (T) -> Song): List<T> {
+    val collator = textCollator()
+    return sortedWith(
+        compareBy<T, String>(collator) { item -> song(item).artists.joinToString("") { it.name } }
+            .thenBy(collator) { item -> song(item).album?.title.orEmpty() },
+    )
+}
 
 fun <T> MutableList<T>.move(
     fromIndex: Int,

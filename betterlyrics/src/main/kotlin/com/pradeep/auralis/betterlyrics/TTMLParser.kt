@@ -507,6 +507,15 @@ object TTMLParser {
                             // This is a leaf span with text
                             val wordText = getDirectTextContent(childElement)
                             if (wordText.isNotEmpty()) {
+                                // The space between two words can also be inside of a span.
+                                if (wordText.first().isWhitespace() && '\n' !in wordText.takeWhile(Char::isWhitespace)) {
+                                    words.lastOrNull()?.takeIf { !it.text.endsWith(" ") }?.let {
+                                        words[words.lastIndex] = it.copy(text = it.text + " ")
+                                    }
+                                }
+                                val endsWithSpace =
+                                    wordText.last().isWhitespace() && '\n' !in wordText.takeLastWhile(Char::isWhitespace)
+
                                 // Check if this span visually continues the previous word without a space
                                 val isSyllableContinuation = words.isNotEmpty() && !words.last().text.endsWith(" ")
 
@@ -533,8 +542,9 @@ object TTMLParser {
                                 ).coerceAtLeast(wordStartTime)
                                 
                                 val trimmedText = wordText.trim()
+                                val textWithSpace = if (endsWithSpace) "$trimmedText " else trimmedText
                                 val newWord = ParsedWord(
-                                    text = trimmedText,
+                                    text = textWithSpace,
                                     startTime = wordStartTime,
                                     endTime = wordEndTime,
                                     isBackground = isBgSpan
@@ -549,7 +559,7 @@ object TTMLParser {
                                 ) {
                                     // Merge non-CJK syllables into a single animated word to prevent visual tearing
                                     words[words.lastIndex] = lastWord.copy(
-                                        text = lastWord.text + trimmedText,
+                                        text = lastWord.text + textWithSpace,
                                         endTime = wordEndTime
                                     )
                                 } else if (trimmedText.isNotEmpty()) {

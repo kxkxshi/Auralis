@@ -45,7 +45,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.min
 
@@ -141,8 +143,14 @@ constructor(
         browser: MediaSession.ControllerInfo,
         query: String,
         params: MediaLibraryService.LibraryParams?,
-    ): ListenableFuture<LibraryResult<Void>> =
-        Futures.immediateFuture(LibraryResult.ofVoid(params))
+    ): ListenableFuture<LibraryResult<Void>> {
+        // The car asks for the results only after it is told that there are some.
+        scope.launch {
+            val count = withContext(Dispatchers.IO) { searchLibrary(query.trim(), MAX_SEARCH_RESULTS).size }
+            session.notifySearchResultChanged(browser, query, count, params)
+        }
+        return Futures.immediateFuture(LibraryResult.ofVoid(params))
+    }
 
     override fun onGetSearchResult(
         session: MediaLibrarySession,
@@ -159,66 +167,7 @@ constructor(
             }
 
             val requested = (page + 1) * pageSize
-            val items = ArrayList<MediaItem>(min(requested, 200))
-
-            val songs = database.searchSongs(q, previewSize = requested).first()
-            items += songs.map { it.toMediaItem(MusicService.SONG) }
-
-            if (items.size < requested) {
-                val remaining = requested - items.size
-
-                val artists = database.searchArtists(q, previewSize = remaining).first()
-                items +=
-                    artists.map { artist ->
-                        browsableMediaItem(
-                            "${MusicService.ARTIST}/${artist.id}",
-                            artist.title,
-                            context.resources.getQuantityString(
-                                R.plurals.n_song,
-                                artist.songCount,
-                                artist.songCount,
-                            ),
-                            artist.thumbnailUrl?.toUri(),
-                            MediaMetadata.MEDIA_TYPE_ARTIST,
-                        )
-                    }
-            }
-
-            if (items.size < requested) {
-                val remaining = requested - items.size
-
-                val albums = database.searchAlbums(q, previewSize = remaining).first()
-                items +=
-                    albums.map { album ->
-                        browsableMediaItem(
-                            "${MusicService.ALBUM}/${album.id}",
-                            album.title,
-                            album.artists.joinToString { it.name },
-                            album.thumbnailUrl?.toUri(),
-                            MediaMetadata.MEDIA_TYPE_ALBUM,
-                        )
-                    }
-            }
-
-            if (items.size < requested) {
-                val remaining = requested - items.size
-
-                val playlists = database.searchPlaylists(q, previewSize = remaining).first()
-                items +=
-                    playlists.map { playlist ->
-                        browsableMediaItem(
-                            "${MusicService.PLAYLIST}/${playlist.id}",
-                            playlist.title,
-                            context.resources.getQuantityString(
-                                R.plurals.n_song,
-                                playlist.songCount,
-                                playlist.songCount,
-                            ),
-                            playlist.thumbnails.firstOrNull()?.toUri(),
-                            MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                        )
-                    }
-            }
+            val items = searchLibrary(q, requested)
 
             val from = page * pageSize
             if (from >= items.size) return@future LibraryResult.ofItemList(emptyList(), params)
@@ -226,6 +175,72 @@ constructor(
 
             LibraryResult.ofItemList(items.subList(from, to), params)
         }
+
+    private suspend fun searchLibrary(q: String, requested: Int): List<MediaItem> {
+        if (q.isEmpty()) return emptyList()
+        val items = ArrayList<MediaItem>(min(requested, 200))
+
+        val songs = database.searchSongs(q, previewSize = requested).first()
+        items += songs.map { it.toMediaItem(MusicService.SONG) }
+
+        if (items.size < requested) {
+            val remaining = requested - items.size
+
+            val artists = database.searchArtists(q, previewSize = remaining).first()
+            items +=
+                artists.map { artist ->
+                    browsableMediaItem(
+                        "${MusicService.ARTIST}/${artist.id}",
+                        artist.title,
+                        context.resources.getQuantityString(
+                            R.plurals.n_song,
+                            artist.songCount,
+                            artist.songCount,
+                        ),
+                        artist.thumbnailUrl?.toUri(),
+                        MediaMetadata.MEDIA_TYPE_ARTIST,
+                    )
+                }
+        }
+
+        if (items.size < requested) {
+            val remaining = requested - items.size
+
+            val albums = database.searchAlbums(q, previewSize = remaining).first()
+            items +=
+                albums.map { album ->
+                    browsableMediaItem(
+                        "${MusicService.ALBUM}/${album.id}",
+                        album.title,
+                        album.artists.joinToString { it.name },
+                        album.thumbnailUrl?.toUri(),
+                        MediaMetadata.MEDIA_TYPE_ALBUM,
+                    )
+                }
+        }
+
+        if (items.size < requested) {
+            val remaining = requested - items.size
+
+            val playlists = database.searchPlaylists(q, previewSize = remaining).first()
+            items +=
+                playlists.map { playlist ->
+                    browsableMediaItem(
+                        "${MusicService.PLAYLIST}/${playlist.id}",
+                        playlist.title,
+                        context.resources.getQuantityString(
+                            R.plurals.n_song,
+                            playlist.songCount,
+                            playlist.songCount,
+                        ),
+                        playlist.thumbnails.firstOrNull()?.toUri(),
+                        MediaMetadata.MEDIA_TYPE_PLAYLIST,
+                    )
+                }
+        }
+
+        return items
+    }
 
     override fun onGetChildren(
         session: MediaLibrarySession,
@@ -686,6 +701,8 @@ constructor(
             ).build()
 
     companion object {
+        private const val MAX_SEARCH_RESULTS = 200
+
         private const val EXTRA_CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
         private const val EXTRA_CONTENT_STYLE_BROWSABLE_HINT =
             "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"

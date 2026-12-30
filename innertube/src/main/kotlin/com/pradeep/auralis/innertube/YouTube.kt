@@ -377,7 +377,8 @@ object YouTube {
                 songs += newSongs
             }
             
-            continuation = response.continuationContents?.musicPlaylistShelfContinuation?.continuations?.getContinuation()
+            continuation = response.onResponseReceivedActions?.firstOrNull()?.appendContinuationItemsAction?.continuationItems?.getContinuation()
+                ?: response.continuationContents?.musicPlaylistShelfContinuation?.continuations?.getContinuation()
         }
         songs
     }
@@ -1224,7 +1225,7 @@ object YouTube {
             val text = group.transcriptCueGroupRenderer.cues[0].transcriptCueRenderer.cue.simpleText
                 .trim('♪')
                 .trim(' ')
-            "[%02d:%02d.%03d]$text".format(time / 60000, (time / 1000) % 60, time % 1000)
+            "[%02d:%02d.%03d]".format(Locale.ROOT, time / 60000, (time / 1000) % 60, time % 1000) + text
         }!!
     }
 

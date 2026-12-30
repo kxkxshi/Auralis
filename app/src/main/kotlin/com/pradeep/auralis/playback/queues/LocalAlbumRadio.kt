@@ -52,10 +52,7 @@ class LocalAlbumRadio(
             val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
             continuation = nextResult.continuation
             firstTimeLoaded = true
-            return@withContext nextResult.items.subList(
-                albumWithSongs.songs.size,
-                nextResult.items.size
-            ).suggestionsFor(seedTitle).map { it.toMediaItem() }
+            return@withContext nextResult.items.drop(albumWithSongs.songs.size).suggestionsFor(seedTitle).map { it.toMediaItem() }
         }
         val nextResult = YouTube.next(endpoint, continuation).getOrThrow()
         continuation = nextResult.continuation

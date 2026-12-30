@@ -52,7 +52,7 @@ class YouTubeAlbumRadio(
         continuation = nextResult.continuation
         if (!firstTimeLoaded) {
             firstTimeLoaded = true
-            nextResult.items.subList(albumSongCount, nextResult.items.size).suggestionsFor(seedTitle).map { it.toMediaItem() }
+            nextResult.items.drop(albumSongCount).suggestionsFor(seedTitle).map { it.toMediaItem() }
         } else {
             nextResult.items.suggestionsFor(seedTitle).map { it.toMediaItem() }
         }

@@ -12,6 +12,7 @@ package com.pradeep.auralis.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pradeep.auralis.utils.MissingDetails
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.constants.statToPeriod
 import com.pradeep.auralis.db.MusicDatabase
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import javax.inject.Inject
@@ -141,34 +141,27 @@ constructor(
 
     init {
         viewModelScope.launch {
+            val missingDetails = MissingDetails()
             mostPlayedArtists.collect { artists ->
-                artists
-                    .map { it.artist }
-                    .filter {
-                        it.thumbnailUrl == null || Duration.between(
-                            it.lastUpdateTime,
-                            LocalDateTime.now()
-                        ) > Duration.ofDays(10)
-                    }.forEach { artist ->
-                        YouTube.artist(artist.id).onSuccess { artistPage ->
-                            database.query {
-                                update(artist, artistPage)
-                            }
+                missingDetails.artistsIn(artists).forEach { artist ->
+                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                        database.query {
+                            update(artist, artistPage)
+                }
                         }
                     }
             }
         }
         viewModelScope.launch {
+            val missingDetails = MissingDetails()
             mostPlayedAlbums.collect { albums ->
-                albums
-                    .filter {
-                        it.album.songCount == 0
-                    }.forEach { album ->
+                missingDetails.albumsIn(albums)
+                    .forEach { album ->
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
                                 database.query {
-                                    update(album.album, albumPage, album.artists)
+                                    update(album.album, albumPage)
                                 }
                             }.onFailure {
                                 reportException(it)

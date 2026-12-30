@@ -12,6 +12,9 @@
 
 package com.pradeep.auralis.viewmodels
 
+import com.pradeep.auralis.utils.MissingDetails
+import com.pradeep.auralis.extensions.sortedByText
+import com.pradeep.auralis.extensions.sortedByArtist
 import android.content.Context
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +37,6 @@ import com.pradeep.auralis.constants.ArtistSortDescendingKey
 import com.pradeep.auralis.constants.ArtistSortType
 import com.pradeep.auralis.constants.ArtistSortTypeKey
 import com.pradeep.auralis.constants.HideExplicitKey
-import com.pradeep.auralis.constants.HideVideoKey
 import com.pradeep.auralis.constants.LibraryFilter
 import com.pradeep.auralis.constants.PlaylistSortDescendingKey
 import com.pradeep.auralis.constants.PlaylistSortType
@@ -70,10 +72,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.Collator
-import java.time.Duration
-import java.time.LocalDateTime
-import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -91,21 +89,20 @@ constructor(
     val allSongs =
         context.dataStore.data
             .map {
-                Triple(
+                Pair(
                     Triple(
                         it[SongFilterKey].toEnum(SongFilter.LIKED),
                         it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE),
                         (it[SongSortDescendingKey] ?: true),
                     ),
                     it[HideExplicitKey] ?: false,
-                    it[HideVideoKey] ?: false,
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (filterSort, hideExplicit, hideVideo) ->
+            .flatMapLatest { (filterSort, hideExplicit) ->
                 val (filter, sortType, descending) = filterSort
                 when (filter) {
-                    SongFilter.LIBRARY -> database.songs(sortType, descending, hideVideo).map { it.filterExplicit(hideExplicit) }
-                    SongFilter.LIKED -> database.likedSongs(sortType, descending, hideVideo).map { it.filterExplicit(hideExplicit) }
+                    SongFilter.LIBRARY -> database.songs(sortType, descending).map { it.filterExplicit(hideExplicit) }
+                    SongFilter.LIKED -> database.likedSongs(sortType, descending).map { it.filterExplicit(hideExplicit) }
                     SongFilter.DOWNLOADED ->
                         downloadUtil.downloads.flatMapLatest { downloads ->
                             database
@@ -121,25 +118,9 @@ constructor(
                                             downloads[song.id]?.updateTimeMs ?: 0L
                                         }
 
-                                        SongSortType.NAME -> songs.sortedBy { song: Song -> song.song.title }
-                                        SongSortType.ARTIST -> {
-                                            val collator =
-                                                Collator.getInstance(Locale.getDefault())
-                                            collator.strength = Collator.PRIMARY
-                                            songs
-                                                .sortedWith(
-                                                    compareBy(collator) { song: Song ->
-                                                        song.artists.joinToString("") { artist -> artist.name }
-                                                    },
-                                                ).groupBy { it.album?.title }
-                                                .flatMap { (_, songsByAlbum) ->
-                                                    songsByAlbum.sortedBy { album ->
-                                                        album.artists.joinToString(
-                                                            "",
-                                                        ) { artist -> artist.name }
-                                                    }
-                                                }
-                                        }
+                                        SongSortType.NAME -> songs.sortedByText { song: Song -> song.song.title }
+
+                                        SongSortType.ARTIST -> songs.sortedByArtist { song: Song -> song }
 
                                         SongSortType.PLAY_TIME -> songs.sortedBy { song: Song -> song.song.totalPlayTime }
                                     }.reversed(descending).filterExplicit(hideExplicit)
@@ -223,19 +204,13 @@ constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             allArtists.collect { artists ->
-                artists
-                    .map { it.artist }
-                    .filter {
-                        it.thumbnailUrl == null || Duration.between(
-                            it.lastUpdateTime,
-                            LocalDateTime.now()
-                        ) > Duration.ofDays(10)
-                    }.forEach { artist ->
-                        YouTube.artist(artist.id).onSuccess { artistPage ->
-                            database.query {
-                                update(artist, artistPage)
-                            }
+                missingDetails.artistsIn(artists).forEach { artist ->
+                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                        database.query {
+                            update(artist, artistPage)
+                }
                         }
                     }
             }
@@ -332,16 +307,15 @@ constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             allAlbums.collect { albums ->
-                albums
-                    .filter {
-                        it.album.songCount == 0
-                    }.forEach { album ->
+                missingDetails.albumsIn(albums)
+                    .forEach { album ->
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
                                 database.query {
-                                    update(album.album, albumPage, album.artists)
+                                    update(album.album, albumPage)
                                 }
                             }.onFailure {
                                 reportException(it)
@@ -465,16 +439,15 @@ constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             albums.collect { albums ->
-                albums
-                    .filter {
-                        it.album.songCount == 0
-                    }.forEach { album ->
+                missingDetails.albumsIn(albums)
+                    .forEach { album ->
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
                                 database.query {
-                                    update(album.album, albumPage, album.artists)
+                                    update(album.album, albumPage)
                                 }
                             }.onFailure {
                                 reportException(it)
@@ -488,20 +461,13 @@ constructor(
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
+            val missingDetails = MissingDetails()
             artists.collect { artists ->
-                artists
-                    .map { it.artist }
-                    .filter {
-                        it.thumbnailUrl == null ||
-                                Duration.between(
-                                    it.lastUpdateTime,
-                                    LocalDateTime.now(),
-                                ) > Duration.ofDays(10)
-                    }.forEach { artist ->
-                        YouTube.artist(artist.id).onSuccess { artistPage ->
-                            database.query {
-                                update(artist, artistPage)
-                            }
+                missingDetails.artistsIn(artists).forEach { artist ->
+                    YouTube.artist(artist.id).onSuccess { artistPage ->
+                        database.query {
+                            update(artist, artistPage)
+                }
                         }
                     }
             }

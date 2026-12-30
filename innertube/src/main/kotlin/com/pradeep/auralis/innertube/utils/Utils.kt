@@ -13,16 +13,21 @@ package com.pradeep.auralis.innertube.utils
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.innertube.pages.LibraryPage
 import com.pradeep.auralis.innertube.pages.PlaylistPage
+import java.io.IOException
 import java.security.MessageDigest
 
+/** Far more pages than any library has. It only stops a list that never ends. */
+private const val MAX_PAGES_OF_WHOLE_LIST = 1000
+
+/** With [requireAll], this fails instead of returning only a part of the songs. */
 @JvmName("completedLibrary")
-suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching {
+suspend fun Result<PlaylistPage>.completed(requireAll: Boolean = false): Result<PlaylistPage> = runCatching {
     val page = getOrThrow()
     val songs = page.songs.toMutableList()
     var continuation = page.songsContinuation
     val seenContinuations = mutableSetOf<String>()
     var requestCount = 0
-    val maxRequests = 50
+    val maxRequests = if (requireAll) MAX_PAGES_OF_WHOLE_LIST else 50
     var consecutiveEmptyResponses = 0
     
     while (continuation != null && requestCount < maxRequests) {
@@ -32,7 +37,8 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
         seenContinuations.add(continuation)
         requestCount++
         
-        val continuationPage = YouTube.playlistContinuation(continuation).getOrNull() ?: break
+        val continuationPage = YouTube.playlistContinuation(continuation)
+            .getOrElse { if (requireAll) throw it else null } ?: break
         
         if (continuationPage.songs.isEmpty()) {
             consecutiveEmptyResponses++
@@ -44,6 +50,7 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
         
         continuation = continuationPage.continuation
     }
+    if (requireAll && continuation != null && requestCount >= maxRequests) throw IOException("The list has too many pages")
     PlaylistPage(
         playlist = page.playlist,
         songs = songs,
@@ -52,14 +59,15 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
     )
 }
 
+/** With [requireAll], this fails instead of returning only a part of the items. */
 @JvmName("completedPlaylist")
-suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> = runCatching {
+suspend fun Result<LibraryPage>.completed(requireAll: Boolean = false): Result<LibraryPage> = runCatching {
     val page = getOrThrow()
     val items = page.items.toMutableList()
     var continuation = page.continuation
     val seenContinuations = mutableSetOf<String>()
     var requestCount = 0
-    val maxRequests = 50
+    val maxRequests = if (requireAll) MAX_PAGES_OF_WHOLE_LIST else 50
     var consecutiveEmptyResponses = 0
     
     while (continuation != null && requestCount < maxRequests) {
@@ -69,7 +77,8 @@ suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> = runCatching {
         seenContinuations.add(continuation)
         requestCount++
         
-        val continuationPage = YouTube.libraryContinuation(continuation).getOrNull() ?: break
+        val continuationPage = YouTube.libraryContinuation(continuation)
+            .getOrElse { if (requireAll) throw it else null } ?: break
         
         if (continuationPage.items.isEmpty()) {
             consecutiveEmptyResponses++
@@ -81,6 +90,7 @@ suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> = runCatching {
         
         continuation = continuationPage.continuation
     }
+    if (requireAll && continuation != null && requestCount >= maxRequests) throw IOException("The list has too many pages")
     LibraryPage(
         items = items,
         continuation = null
