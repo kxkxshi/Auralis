@@ -234,7 +234,8 @@ constructor(
     fun loadPlaylistSuggestions(forceReset: Boolean = false) {
         viewModelScope.launch {
             suggestionLoadMutex.withLock {
-                val currentSongs = playlistSongs.first()
+                // The songs on the screen may not have loaded yet.
+                val currentSongs = database.playlistSongs(playlistId).first()
                 val currentPlaylist = playlist.first() ?: return@withLock
                 
                 val shouldRefresh = forceReset || PlaylistSuggestionQueryBuilder.shouldRefreshSuggestions(
