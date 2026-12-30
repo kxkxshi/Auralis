@@ -1200,23 +1200,12 @@ interface DatabaseDao {
 
     @Transaction
     @Query(
-        "SELECT song.* FROM (SELECT * from related_song_map GROUP BY relatedSongId) map JOIN song ON song.id = map.relatedSongId where songId = :songId",
+        "SELECT * FROM song WHERE id IN (SELECT relatedSongId FROM related_song_map WHERE songId = :songId)",
     )
     fun getRelatedSongs(songId: String): Flow<List<Song>>
 
     @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM (SELECT *
-              FROM related_song_map
-              GROUP BY relatedSongId) map
-                 JOIN
-             song
-             ON song.id = map.relatedSongId
-        WHERE songId = :songId
-        """
-    )
+    @Query("SELECT * FROM song WHERE id IN (SELECT relatedSongId FROM related_song_map WHERE songId = :songId)")
     fun relatedSongs(songId: String): List<Song>
 
     @Transaction
