@@ -238,7 +238,7 @@ class SyncUtils @Inject constructor(
             return@coroutineScope
         }
         val gen = syncGeneration.get()
-        YouTube.library("FEmusic_liked_videos").completed().onSuccess { page ->
+        YouTube.library("FEmusic_liked_videos").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remoteSongs = page.items.filterIsInstance<SongItem>().reversed()
             if (remoteSongs.isEmpty()) {
@@ -284,7 +284,7 @@ class SyncUtils @Inject constructor(
             return@coroutineScope
         }
         val gen = syncGeneration.get()
-        YouTube.library("FEmusic_liked_albums").completed().onSuccess { page ->
+        YouTube.library("FEmusic_liked_albums").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remoteAlbums = page.items.filterIsInstance<AlbumItem>().reversed()
             if (remoteAlbums.isEmpty()) {
@@ -339,7 +339,7 @@ class SyncUtils @Inject constructor(
             return@coroutineScope
         }
         val gen = syncGeneration.get()
-        YouTube.library("FEmusic_library_corpus_artists").completed().onSuccess { page ->
+        YouTube.library("FEmusic_library_corpus_artists").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remoteArtists = page.items.filterIsInstance<ArtistItem>()
             if (remoteArtists.isEmpty()) {
@@ -405,7 +405,7 @@ class SyncUtils @Inject constructor(
         }
         val gen = syncGeneration.get()
         
-        YouTube.library("FEmusic_liked_playlists").completed().onSuccess { page ->
+        YouTube.library("FEmusic_liked_playlists").completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val remotePlaylists = page.items.filterIsInstance<PlaylistItem>()
                 .filterNot { it.id == "LM" || it.id == "SE" }
@@ -520,7 +520,7 @@ class SyncUtils @Inject constructor(
         if (!isSyncStillEnabled(gen)) return@coroutineScope
         Timber.d("syncPlaylist: Starting sync for browseId=$browseId, playlistId=$playlistId")
         
-        YouTube.playlist(browseId).completed().onSuccess { page ->
+        YouTube.playlist(browseId).completed(requireAll = true).onSuccess { page ->
             if (!isSyncStillEnabled(gen)) return@onSuccess
             val songs = page.songs.orEmpty().map(SongItem::toMediaMetadata)
             Timber.d("syncPlaylist: Fetched ${songs.size} songs from remote")
