@@ -544,6 +544,7 @@ fun YouTubePlaylistMenu(
                                                 thumbnailUrl = playlist.thumbnail,
                                                 isEditable = false,
                                                 isAutoSync = newValue,
+                                                bookmarkedAt = java.time.LocalDateTime.now(),
                                                 remoteSongCount = songCountOf(playlist.songCountText),
                                                 playEndpointParams = playlist.playEndpoint?.params,
                                                 shuffleEndpointParams = playlist.shuffleEndpoint?.params,
@@ -571,8 +572,15 @@ fun YouTubePlaylistMenu(
                                         }
                                     } else {
                                         val existing = currentDbPlaylist.playlist
-                                        database.query {
-                                            update(existing.copy(isAutoSync = newValue))
+                                        database.withTransaction {
+                                            update(
+                                                existing.copy(
+                                                    isAutoSync = newValue,
+                                                    // Only playlists in the library are synced.
+                                                    bookmarkedAt = existing.bookmarkedAt
+                                                        ?: if (newValue) java.time.LocalDateTime.now() else null,
+                                                ),
+                                            )
                                         }
                                         
                                         if (newValue) {
