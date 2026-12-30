@@ -536,16 +536,20 @@ class SyncUtils @Inject constructor(
                 return@onSuccess
             }
 
-            val localIds = try {
+            val localSongs = try {
                 database.playlistSongs(playlistId).first()
                     .sortedBy { it.map.position }
-                    .map { it.song.id }
             } catch (e: Exception) {
                 Timber.w("syncPlaylist: Failed to fetch local songs", e)
                 emptyList()
             }
 
-            if (remoteIds == localIds) {
+            val localIds = localSongs.map { it.song.id }
+
+            // Without its setVideoId, a song can't be moved or removed on YouTube.
+            val lacksSetVideoIds = remoteIds == localIds &&
+                songs.zip(localSongs).any { (remote, local) -> remote.setVideoId != null && remote.setVideoId != local.map.setVideoId }
+            if (remoteIds == localIds && !lacksSetVideoIds) {
                 Timber.d("syncPlaylist: Local and remote are in sync, no changes needed")
                 return@onSuccess
             }
