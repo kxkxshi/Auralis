@@ -10,6 +10,7 @@
 
 package com.pradeep.auralis.ui.menu
 
+import com.pradeep.auralis.ui.component.LiquidSwitch
 import com.pradeep.auralis.ui.component.AuralisLoader
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -18,15 +19,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.ui.platform.LocalConfiguration
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,7 +35,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.ListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -203,8 +198,6 @@ fun YouTubePlaylistMenu(
     )
     HorizontalDivider()
 
-    val configuration = LocalConfiguration.current
-    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
     var downloadState by remember {
         mutableStateOf(Download.STATE_STOPPED)
@@ -339,12 +332,11 @@ fun YouTubePlaylistMenu(
     }
 
     LazyColumn(
-        userScrollEnabled = !isPortrait,
         contentPadding = PaddingValues(
             start = 0.dp,
             top = 0.dp,
             end = 0.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            bottom = 8.dp,
         ),
     ) {
 
@@ -515,7 +507,7 @@ fun YouTubePlaylistMenu(
                 },
                 trailingContent = {
                     val checked = dbPlaylist?.playlist?.isAutoSync ?: false
-                    Switch(
+                    LiquidSwitch(
                         checked = checked,
                         onCheckedChange = { newValue ->
                             coroutineScope.launch(Dispatchers.IO) {

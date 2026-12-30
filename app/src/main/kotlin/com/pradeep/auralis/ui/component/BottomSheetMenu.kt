@@ -19,17 +19,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -73,15 +70,22 @@ fun BottomSheetMenu(
     background: Color = glassSheetColor(),
 ) {
     val focusManager = LocalFocusManager.current
+    val dismiss: () -> Unit = {
+        focusManager.clearFocus()
+        state.isVisible = false
+    }
 
-    // A new key gives the sheet a new state when a menu opens a full-height sheet in its place.
-    if (state.isVisible) key(state.isExpanded) {
+    // Ordinary menus grow out of the button. Content that needs the whole screen keeps a sheet.
+    GrowingMenu(
+        isVisible = state.isVisible && !state.isExpanded,
+        onDismiss = dismiss,
+        background = background,
+    ) { state.content(this) }
+
+    if (state.isVisible && state.isExpanded) {
         ModalBottomSheet(
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = state.isExpanded),
-            onDismissRequest = {
-                focusManager.clearFocus()
-                state.isVisible = false
-            },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            onDismissRequest = dismiss,
             containerColor = background,
             contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f),
