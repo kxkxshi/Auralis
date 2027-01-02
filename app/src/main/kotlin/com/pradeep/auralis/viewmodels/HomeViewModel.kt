@@ -45,6 +45,8 @@ import com.pradeep.auralis.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -152,13 +154,21 @@ class HomeViewModel @Inject constructor(
                 }
 
                 launch {
-                        YouTube.home().onSuccess { page ->
-                        homePage.value = page.copy(
-                            chips = filterHomeChips(page.chips),
-                            sections = page.sections.map { section ->
+                    YouTube.home().onSuccess { loaded ->
+                        val page = loaded.copy(
+                            chips = filterHomeChips(loaded.chips),
+                            sections = loaded.sections.map { section ->
                                 section.copy(items = section.items.filterExplicit(hideExplicit).filterVideo(hideVideo))
                             }
                         )
+                        val chip = selectedChip.value
+                        if (chip == null) {
+                            homePage.value = page
+                        } else {
+                            // A category is open: refresh that one, and keep this page for when it closes.
+                            previousHomePage.value = page
+                            loadChip(chip)
+                        }
                     }.onFailure { reportException(it) }
                 }
 
@@ -267,6 +277,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private var chipJob: Job? = null
     private val _isLoadingMore = MutableStateFlow(false)
     fun loadMoreYouTubeItems(continuation: String?) {
         if (continuation == null || _isLoadingMore.value) return
@@ -275,22 +286,27 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             _isLoadingMore.value = true
+            val page = homePage.value
             val nextSections = YouTube.home(continuation).getOrNull() ?: run {
                 _isLoadingMore.value = false
                 return@launch
             }
 
-            homePage.value = nextSections.copy(
-                chips = homePage.value?.chips,
-                sections = (homePage.value?.sections.orEmpty() + nextSections.sections).map { section ->
+            val longerPage = nextSections.copy(
+                chips = page?.chips,
+                sections = (page?.sections.orEmpty() + nextSections.sections).map { section ->
                     section.copy(items = section.items.filterExplicit(hideExplicit).filterVideo(hideVideo))
                 }
             )
+            // Another category may be open by now, and these sections don't belong to it.
+            homePage.compareAndSet(page, longerPage)
             _isLoadingMore.value = false
         }
     }
 
     fun toggleChip(chip: HomePage.Chip?) {
+        // The page of an earlier tap may still be loading. It must not replace the one you chose last.
+        chipJob?.cancel()
         if (chip == null || chip == selectedChip.value && previousHomePage.value != null) {
             homePage.value = previousHomePage.value
             previousHomePage.value = null
@@ -302,10 +318,16 @@ class HomeViewModel @Inject constructor(
             previousHomePage.value = homePage.value
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
+        loadChip(chip)
+    }
+
+    private fun loadChip(chip: HomePage.Chip) {
+        chipJob?.cancel()
+        chipJob = viewModelScope.launch(Dispatchers.IO) {
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideo = context.dataStore.get(HideVideoKey, false)
-            val nextSections = YouTube.home(params = chip?.endpoint?.params).getOrNull() ?: return@launch
+            val nextSections = YouTube.home(params = chip.endpoint?.params).getOrNull() ?: return@launch
+            ensureActive()
 
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,

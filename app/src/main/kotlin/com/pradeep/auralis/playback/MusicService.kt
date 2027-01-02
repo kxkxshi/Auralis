@@ -158,6 +158,7 @@ import com.pradeep.auralis.extensions.setOffloadEnabled
 import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.extensions.toPersistQueue
 import com.pradeep.auralis.extensions.toQueue
+import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.innertube.models.SongItem
 import com.pradeep.auralis.innertube.models.WatchEndpoint
@@ -165,6 +166,7 @@ import com.pradeep.auralis.lastfm.LastFM
 import com.pradeep.auralis.lyrics.LyricsHelper
 import com.pradeep.auralis.lyrics.LyricsPreloadManager
 import com.pradeep.auralis.models.PersistPlayerState
+import com.pradeep.auralis.models.UnfinishedPlay
 import com.pradeep.auralis.models.PersistQueue
 import com.pradeep.auralis.models.toMediaMetadata
 import com.pradeep.auralis.playback.queues.EmptyQueue
@@ -175,6 +177,7 @@ import com.pradeep.auralis.playback.queues.suggestionsFor
 import com.pradeep.auralis.playback.queues.filterExplicit
 import com.pradeep.auralis.playback.queues.filterVideo
 import com.pradeep.auralis.ui.screens.settings.ListenBrainzManager
+import com.pradeep.auralis.utils.ForYouSuggestionEngine
 import com.pradeep.auralis.utils.RemoteFeature
 import com.pradeep.auralis.utils.PersistentFile
 import com.pradeep.auralis.utils.RemoteSettings
@@ -243,6 +246,9 @@ class MusicService :
 
     @Inject
     lateinit var syncUtils: SyncUtils
+
+    @Inject
+    lateinit var forYouEngine: ForYouSuggestionEngine
 
     @Inject
     lateinit var mediaLibrarySessionCallback: MediaLibrarySessionCallback
@@ -319,8 +325,14 @@ class MusicService :
     }
 
     private var currentQueue: Queue = EmptyQueue
+    private var nextPageJob: Job? = null
+    private var nextPageQueue: Queue? = null
     var queueTitle: String? = null
     private val persistentStateLock = Any()
+    private val playbackStatsListener = PlaybackStatsListener(false, this)
+    private val unfinishedPlayLock = Any()
+    @Volatile
+    private var unfinishedPlay: UnfinishedPlay? = null
     @Volatile
     private var suppressAutoPlayback = false
     @Volatile
@@ -566,7 +578,7 @@ class MusicService :
                     sleepTimer = SleepTimer(scope, this)
                     addListener(sleepTimer)
                     addListener(ListeningTimeListener(applicationContext, scope))
-                    addAnalyticsListener(PlaybackStatsListener(false, this@MusicService))
+                    addAnalyticsListener(playbackStatsListener)
                     setOffloadEnabled(false)
                 }
 
@@ -896,9 +908,11 @@ class MusicService :
         }
 
         scope.launch {
+            withContext(Dispatchers.IO) { recordUnfinishedPlay() }
             while (isActive) {
                 val interval = if (player.isPlaying) 10.seconds else 30.seconds
                 delay(interval)
+                saveUnfinishedPlay()
                 val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
                 if (shouldSave) {
                     saveQueueToDisk()
@@ -1009,7 +1023,8 @@ class MusicService :
                 audioFocusVolumeFactor.value = 1f
                 wasPlayingBeforeAudioFocusLoss = false
 
-                if (player.isPlaying) {
+                // Also while a song is loading, or it would start over the other app.
+                if (player.playWhenReady) {
                     player.pause()
                 }
 
@@ -1021,9 +1036,11 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
                 audioFocusVolumeFactor.value = 1f
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
+                // A call can ask more than once, and the music is already paused the second time.
+                wasPlayingBeforeAudioFocusLoss = wasPlayingBeforeAudioFocusLoss || player.playWhenReady
 
-                if (player.isPlaying) {
+                // Also while a song is loading, or it would start during the call.
+                if (player.playWhenReady) {
                     player.pause()
                 }
 
@@ -1034,8 +1051,7 @@ class MusicService :
 
                 hasAudioFocus = false
 
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
-
+                // The music goes on, only quieter. Resuming it later would undo a pause from the meantime.
                 audioFocusVolumeFactor.value = 0.2f
 
                 lastAudioFocusState = focusChange
@@ -1069,6 +1085,7 @@ class MusicService :
         audioFocusRequest?.let { request ->
             val result = audioManager.requestAudioFocus(request)
             hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            if (hasAudioFocus) wasPlayingBeforeAudioFocusLoss = false
             return hasAudioFocus
         }
         return false
@@ -1411,6 +1428,8 @@ class MusicService :
                 withContext(Dispatchers.IO) {
                     queue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
                 }
+            // Another queue was started while this one was loading.
+            if (currentQueue !== queue) return@launch
             if (initialStatus.title != null) {
                 queueTitle = initialStatus.title
             }
@@ -1454,7 +1473,7 @@ class MusicService :
                     scope.launch(SilentHandler) {
                         try {
                             delay(2000)
-                            if (!isActive) return@launch
+                            if (!isActive || currentQueue !== queue) return@launch
 
                             if (windowStart > 0) {
                                 val startChunk = items.subList(0, windowStart)
@@ -1505,7 +1524,6 @@ class MusicService :
         suppressAutoPlayback = false
         val currentMediaMetadata = player.currentMetadata ?: return
 
-        val currentIndex = player.currentMediaItemIndex
         val currentMediaId = currentMediaMetadata.id
 
         scope.launch(SilentHandler) {
@@ -1515,6 +1533,10 @@ class MusicService :
             val initialStatus = withContext(Dispatchers.IO) {
                 radioQueue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
             }
+
+            // The song can have changed while the radio was loading. Then its songs don't belong here any more.
+            if (player.currentMediaItem?.mediaId != currentMediaId) return@launch
+            val currentIndex = player.currentMediaItemIndex
 
             if (initialStatus.title != null) {
                 queueTitle = initialStatus.title
@@ -1570,6 +1592,8 @@ class MusicService :
                                         it.items
                                             .suggestionsFor(player.currentMetadata?.title)
                                             .map { song -> song.toMediaItem() }
+                                            .filterExplicit(dataStore.get(HideExplicitKey, false))
+                                            .filterVideo(dataStore.get(HideVideoKey, false))
                                     automixSeedMediaId = currentSeed
                                 }
                             }
@@ -1582,10 +1606,9 @@ class MusicService :
         item: MediaItem,
         position: Int,
     ) {
-        automixItems.value =
-            automixItems.value.toMutableList().apply {
-                removeAt(position)
-            }
+        // The suggestions can have changed since the tap, so there may be another song or none at this position.
+        val index = if (automixItems.value.getOrNull(position) == item) position else automixItems.value.indexOf(item)
+        automixItems.value = automixItems.value.filterIndexed { i, _ -> i != index }
         addToQueue(listOf(item))
     }
 
@@ -1593,10 +1616,9 @@ class MusicService :
         item: MediaItem,
         position: Int,
     ) {
-        automixItems.value =
-            automixItems.value.toMutableList().apply {
-                removeAt(position)
-            }
+        // The suggestions can have changed since the tap, so there may be another song or none at this position.
+        val index = if (automixItems.value.getOrNull(position) == item) position else automixItems.value.indexOf(item)
+        automixItems.value = automixItems.value.filterIndexed { i, _ -> i != index }
         playNext(listOf(item))
     }
 
@@ -3351,6 +3373,22 @@ class MusicService :
         )
     }
 
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo,
+        newPosition: Player.PositionInfo,
+        reason: Int,
+    ) {
+        val songId = oldPosition.mediaItem?.mediaId ?: return
+        if (songId == newPosition.mediaItem?.mediaId) return
+        // In Listen Together the skip can be someone else's.
+        if (togetherSessionState.value !is com.pradeep.auralis.together.TogetherSessionState.Idle) return
+        if (!isSkip(reason, oldPosition.positionMs)) return
+
+        scope.launch(Dispatchers.IO + SilentHandler) {
+            if (!dataStore.get(PauseListenHistoryKey, false)) forYouEngine.recordSkip(songId)
+        }
+    }
+
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
     super.onMediaItemTransition(mediaItem, reason)
 
@@ -3431,12 +3469,16 @@ class MusicService :
         reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
         player.mediaItemCount - player.currentMediaItemIndex <= 5 &&
         currentQueue.hasNextPage() &&
-        player.repeatMode == REPEAT_MODE_OFF
+        player.repeatMode == REPEAT_MODE_OFF &&
+        // Skipping quickly would ask again before the first answer, and add the same songs twice.
+        !(nextPageJob?.isActive == true && nextPageQueue === currentQueue)
     ) {
-        scope.launch(SilentHandler) {
+        val queue = currentQueue
+        nextPageQueue = queue
+        nextPageJob = scope.launch(SilentHandler) {
             val mediaItems =
-                currentQueue.nextPage().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
-            if (player.playbackState != STATE_IDLE) {
+                queue.nextPage().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
+            if (player.playbackState != STATE_IDLE && currentQueue === queue) {
                 player.addMediaItems(mediaItems.drop(1))
             }
         }
@@ -4160,12 +4202,10 @@ class MusicService :
     ) {
         val mediaItem = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
 
-        if (playbackStats.totalPlayTimeMs >= (
-                dataStore[HistoryDuration]?.times(1000f)
-                    ?: 30000f
-            ) &&
-            !dataStore.get(PauseListenHistoryKey, false)
-        ) {
+        // From here on this is a finished play. Keeping both would count it twice.
+        forgetUnfinishedPlay()
+
+        if (isInHistory(playbackStats.totalPlayTimeMs)) {
             database.query {
                 incrementTotalPlayTime(mediaItem.mediaId, playbackStats.totalPlayTimeMs)
                 try {
@@ -4202,6 +4242,48 @@ class MusicService :
 
             CoroutineScope(Dispatchers.IO).launch {
                 runCatching { registerRemoteListeningHistory(mediaItem.mediaId) }
+            }
+        }
+    }
+
+    private fun isInHistory(playTimeMs: Long): Boolean =
+        playTimeMs >= (dataStore[HistoryDuration]?.times(1000f) ?: 30000f) && !dataStore.get(PauseListenHistoryKey, false)
+
+    /** Keeps the current play on the disk until [onPlaybackStatsReady] puts it into the history. */
+    private suspend fun saveUnfinishedPlay() {
+        val songId = player.currentMediaItem?.mediaId ?: return
+        val playTime = playbackStatsListener.playbackStats?.totalPlayTimeMs ?: return
+        val known = unfinishedPlay
+        if (known?.songId == songId && known.playTime == playTime) return
+
+        val play = UnfinishedPlay(songId, playTime, LocalDateTime.now())
+        unfinishedPlay = play
+        withContext(Dispatchers.IO) {
+            if (!isInHistory(playTime)) return@withContext
+            synchronized(unfinishedPlayLock) {
+                // It can have ended in the meantime, and would count twice then.
+                if (unfinishedPlay === play) writePersistentObject(UNFINISHED_PLAY_FILE, play)
+            }
+        }
+    }
+
+    private fun forgetUnfinishedPlay() {
+        synchronized(unfinishedPlayLock) {
+            if (unfinishedPlay == null) return
+            unfinishedPlay = null
+            filesDir.resolve(UNFINISHED_PLAY_FILE).delete()
+        }
+    }
+
+    /** Puts the play that Android cut off last time into the history. */
+    private fun recordUnfinishedPlay() {
+        val play = readPersistentObject<UnfinishedPlay>(UNFINISHED_PLAY_FILE) ?: return
+        filesDir.resolve(UNFINISHED_PLAY_FILE).delete()
+        database.query {
+            incrementTotalPlayTime(play.songId, play.playTime)
+            try {
+                insert(play.toEvent())
+            } catch (_: SQLException) {
             }
         }
     }
@@ -4490,11 +4572,7 @@ class MusicService :
                 }
             }
             "com.pradeep.auralis.ACTION_PLAY_PAUSE" -> {
-                if (player.isPlaying) {
-                    player.pause()
-                } else {
-                    player.play()
-                }
+                player.togglePlayPause()
             }
             "com.pradeep.auralis.ACTION_REWIND" -> {
                 // Jumps back exactly 10,000 milliseconds (10 seconds)
@@ -4503,8 +4581,9 @@ class MusicService :
             }
             "com.pradeep.auralis.ACTION_FORWARD" -> {
                 // Jumps forward 10 seconds, but won't go past the end of the song
-                val newPos = (player.currentPosition + 10000).coerceAtMost(player.duration)
-                player.seekTo(newPos)
+                val newPos = player.currentPosition + 10000
+                // The length is unknown while the song loads. It is a negative number then.
+                player.seekTo(if (player.duration > 0) newPos.coerceAtMost(player.duration) else newPos)
             }
         }
 
@@ -4525,6 +4604,13 @@ class MusicService :
     }
 
     companion object {
+        /**
+         * Whether leaving a song at this position says that you didn't want to hear it.
+         * In the first seconds you may only be passing it on the way to another song, or going back.
+         */
+        internal fun isSkip(reason: Int, positionMs: Long): Boolean =
+            reason == Player.DISCONTINUITY_REASON_SEEK && positionMs in 3_000L until 30_000L
+
         internal fun shouldStopServiceOnTaskRemoved(
             stopMusicOnTaskClearEnabled: Boolean,
             isHostSessionActive: Boolean,
@@ -4541,6 +4627,7 @@ class MusicService :
         const val NOTIFICATION_ID = 888
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 512 * 1024L
+        const val UNFINISHED_PLAY_FILE = "unfinished_play.data"
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"

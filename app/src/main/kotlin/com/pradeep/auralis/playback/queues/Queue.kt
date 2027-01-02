@@ -30,25 +30,23 @@ interface Queue {
         val mediaItemIndex: Int,
         val position: Long = 0L,
     ) {
-        fun filterExplicit(enabled: Boolean = true) =
-            if (enabled) {
-                copy(
-                    items = items.filterExplicit(),
-                )
-            } else {
-                this
-            }
+        /** Keeps the item to play, even if it is explicit, and [mediaItemIndex] pointing at it. */
+        fun filterExplicit(enabled: Boolean = true): Status = if (enabled) filterOthers { it.filterExplicit() } else this
 
         /** Keeps the item to play, even if it is a video, and [mediaItemIndex] pointing at it. */
-        fun filterVideo(enabled: Boolean = true): Status {
-            if (!enabled) return this
-            val before = items.take(mediaItemIndex).filterVideo()
-            return copy(
-                items = before + items.drop(mediaItemIndex).take(1) + items.drop(mediaItemIndex + 1).filterVideo(),
-                mediaItemIndex = before.size,
-            )
+        fun filterVideo(enabled: Boolean = true): Status = if (enabled) filterOthers { it.filterVideo() } else this
+
+        private fun filterOthers(filter: (List<MediaItem>) -> List<MediaItem>): Status {
+            val (kept, index) = items.filterAround(mediaItemIndex, filter)
+            return copy(items = kept, mediaItemIndex = index)
         }
     }
+}
+
+/** Filters all items but the one at [index]. Returns the rest with the new index of that one. */
+internal fun <T> List<T>.filterAround(index: Int, filter: (List<T>) -> List<T>): Pair<List<T>, Int> {
+    val before = filter(take(index))
+    return (before + drop(index).take(1) + filter(drop(index + 1))) to before.size
 }
 
 fun List<MediaItem>.filterExplicit(enabled: Boolean = true) =

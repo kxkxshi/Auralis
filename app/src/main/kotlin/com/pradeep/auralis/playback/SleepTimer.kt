@@ -60,7 +60,10 @@ class SleepTimer(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
-        if (pauseWhenSongEnd) {
+        // Skipping or choosing another song is not the end of a song, so the timer waits for the end of the new one.
+        val songEnded =
+            reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+        if (pauseWhenSongEnd && songEnded) {
             pauseWhenSongEnd = false
             player.pause()
         }

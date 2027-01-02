@@ -424,9 +424,9 @@ class SyncUtils @Inject constructor(
 
             val localPlaylists = database.playlistsByNameAsc().first()
             if (!isSyncStillEnabled(gen)) return@onSuccess
-            localPlaylists.filterNot { it.playlist.browseId in remoteIds }
-                .filterNot { it.playlist.browseId == null }
-                .forEach { database.update(it.playlist.localToggleLike()) }
+            localPlaylists.map { it.playlist }
+                .filter { it.isMissingFromAccount(remoteIds) }
+                .forEach { database.update(it.localToggleLike()) }
 
             for (playlist in playlistsToSync) {
                 if (!isSyncStillEnabled(gen)) return@onSuccess

@@ -42,6 +42,15 @@ class ForYouSuggestionEngine @Inject constructor(
         private const val LIKED_BONUS = 5.0f
         private const val RECENCY_BONUS = 1.5f
         private const val TIME_OF_DAY_BONUS = 1.3f
+
+        /** Counts in minutes, because next to milliseconds the likes and skips would not matter at all. */
+        internal fun baseScore(playMinutes: Float, skipCount: Float, isLiked: Boolean, isRecent: Boolean): Float {
+            var score = playMinutes * PLAY_WEIGHT - skipCount * SKIP_PENALTY
+            if (isLiked) score += LIKED_BONUS
+            if (isRecent) score += RECENCY_BONUS
+            return score
+        }
+
         private val MORNING = 6..11
         private val AFTERNOON = 12..17
         private val EVENING = 18..21
@@ -71,15 +80,12 @@ class ForYouSuggestionEngine @Inject constructor(
         recentIds: Set<String>,
         timeOfDay: String
     ): Float {
-        val playTime = song.song.totalPlayTime.toFloat()
+        val playMinutes = song.song.totalPlayTime / 60_000f
         val skipCount = skipMap[song.id]?.skipCount?.toFloat() ?: 0f
         val isLiked = song.id in likedIds
         val isRecent = song.id in recentIds
 
-        var score = playTime * PLAY_WEIGHT
-        score -= skipCount * SKIP_PENALTY
-        if (isLiked) score += LIKED_BONUS
-        if (isRecent) score += RECENCY_BONUS
+        var score = baseScore(playMinutes, skipCount, isLiked, isRecent)
 
         // Time of day boost — morning = upbeat, night = chill
         // We can't detect tempo from local data so we just boost

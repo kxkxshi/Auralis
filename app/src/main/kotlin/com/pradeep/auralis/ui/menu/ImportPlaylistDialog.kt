@@ -132,6 +132,7 @@ fun ImportPlaylistDialog(
                             name = finalName,
                             browseId = browseId,
                             bookmarkedAt = LocalDateTime.now(),
+                            isLocal = browseId != null,
                         )
                         database.withTransaction { insert(newPlaylist) }
 

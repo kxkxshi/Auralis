@@ -89,6 +89,18 @@ object LrcLib {
         }
     }
 
+    /** Lyrics without times, for when no one has synced ones. */
+    suspend fun getPlainLyrics(
+        title: String,
+        artist: String,
+        duration: Int,
+    ) = runCatching {
+        plainOf(queryLyrics(artist, title), title, artist, duration) ?: throw IllegalStateException("Lyrics unavailable")
+    }
+
+    internal fun plainOf(tracks: List<Track>, title: String, artist: String, duration: Int): String? =
+        tracks.filter { !it.plainLyrics.isNullOrBlank() }.bestMatchingFor(duration, title, artist)?.plainLyrics
+
     suspend fun getAllLyrics(
         title: String,
         artist: String,

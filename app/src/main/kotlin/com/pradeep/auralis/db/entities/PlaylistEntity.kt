@@ -39,6 +39,7 @@ data class PlaylistEntity(
     val shuffleEndpointParams: String? = null,
     val radioEndpointParams: String? = null,
     val customOrder: Int? = null,
+    /** A copy of someone's playlist, which the YouTube account doesn't have in its library. */
     @ColumnInfo(name = "isLocal", defaultValue = "0")
     val isLocal: Boolean = false,
     @ColumnInfo(name = "isAutoSync", defaultValue = "0")
@@ -61,6 +62,13 @@ data class PlaylistEntity(
     fun localToggleLike() = copy(
         bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now()
     )
+
+    /**
+     * Whether the playlist was removed on YouTube, when the account has [remoteIds].
+     * Ones that only this app keeps were never in the account, so there they are not missing.
+     */
+    fun isMissingFromAccount(remoteIds: Set<String>): Boolean =
+        browseId != null && browseId !in remoteIds && !isAutoSync && !isLocal
 
     fun toggleLike() = localToggleLike().also {
         CoroutineScope(Dispatchers.IO).launch {

@@ -32,11 +32,11 @@ class LocalMixQueue(
         val playlistSongEntities = database.playlistSongs(playlistId).first()
         val playlistSongIds = playlistSongEntities.map { it.map.songId }
 
-        val relatedSongs = playlistSongIds.flatMap { songId ->
-            database.relatedSongs(songId)
+        val inPlaylist = playlistSongIds.toSet()
+        val relatedSongs = playlistSongIds.shuffled().map { songId ->
+            database.relatedSongs(songId).filter { it.id !in inPlaylist }
         }
-        val uniqueRelated = relatedSongs.filter { song -> song.id !in playlistSongIds }.distinctBy { it.id }
-        val finalMix = uniqueRelated.take(maxMixSize)
+        val finalMix = mixOf(relatedSongs, maxMixSize) { it.id }
 
         Queue.Status(
             title = "Mix from Playlist",
@@ -47,4 +47,15 @@ class LocalMixQueue(
 
     override fun hasNextPage(): Boolean = false
     override suspend fun nextPage(): List<MediaItem> = emptyList()
+
+    companion object {
+        /** Takes one from each list in turn, so that every song of the playlist has a say and not only the first few. */
+        internal fun <T> mixOf(lists: List<List<T>>, size: Int, id: (T) -> String): List<T> =
+            (0 until (lists.maxOfOrNull { it.size } ?: 0))
+                .asSequence()
+                .flatMap { index -> lists.asSequence().mapNotNull { it.getOrNull(index) } }
+                .distinctBy(id)
+                .take(size)
+                .toList()
+    }
 }

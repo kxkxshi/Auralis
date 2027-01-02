@@ -37,11 +37,19 @@ class YouTubeLinkTest {
         assertEquals(YouTubeLink.Artist("UC1"), parse("https://music.youtube.com/browse/UC1"))
         assertEquals(YouTubeLink.Album("MPREb_1"), parse("https://music.youtube.com/browse/MPREb_1"))
         assertEquals(YouTubeLink.Artist("UC1"), parse("https://music.youtube.com/channel/UC1"))
+        assertEquals(YouTubeLink.Artist("UC1"), parse("https://www.youtube.com/channel/UC1/videos"))
     }
 
     @Test
     fun `search links search`() {
         assertEquals(YouTubeLink.Search("kesariya"), parse("https://music.youtube.com/search?q=kesariya"))
+    }
+
+    @Test
+    fun `links with the name of a channel search for it`() {
+        listOf("c/ArijitSingh", "user/ArijitSingh", "@ArijitSingh", "@ArijitSingh/videos").forEach {
+            assertEquals(it, YouTubeLink.Search("ArijitSingh"), parse("https://www.youtube.com/$it"))
+        }
     }
 
     @Test
