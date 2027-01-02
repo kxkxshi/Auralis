@@ -1036,8 +1036,7 @@ class MusicService :
 
                 hasAudioFocus = false
 
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
-
+                // The music goes on, only quieter. Resuming it later would undo a pause from the meantime.
                 audioFocusVolumeFactor.value = 0.2f
 
                 lastAudioFocusState = focusChange
