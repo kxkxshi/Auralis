@@ -319,6 +319,8 @@ class MusicService :
     }
 
     private var currentQueue: Queue = EmptyQueue
+    private var nextPageJob: Job? = null
+    private var nextPageQueue: Queue? = null
     var queueTitle: String? = null
     private val persistentStateLock = Any()
     @Volatile
@@ -3433,12 +3435,16 @@ class MusicService :
         reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
         player.mediaItemCount - player.currentMediaItemIndex <= 5 &&
         currentQueue.hasNextPage() &&
-        player.repeatMode == REPEAT_MODE_OFF
+        player.repeatMode == REPEAT_MODE_OFF &&
+        // Skipping quickly would ask again before the first answer, and add the same songs twice.
+        !(nextPageJob?.isActive == true && nextPageQueue === currentQueue)
     ) {
-        scope.launch(SilentHandler) {
+        val queue = currentQueue
+        nextPageQueue = queue
+        nextPageJob = scope.launch(SilentHandler) {
             val mediaItems =
-                currentQueue.nextPage().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
-            if (player.playbackState != STATE_IDLE) {
+                queue.nextPage().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
+            if (player.playbackState != STATE_IDLE && currentQueue === queue) {
                 player.addMediaItems(mediaItems.drop(1))
             }
         }
