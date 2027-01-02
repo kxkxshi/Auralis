@@ -3,10 +3,12 @@ package com.pradeep.auralis.utils
 import android.content.Context
 import android.os.SystemClock
 import com.pradeep.auralis.BuildConfig
+import com.pradeep.auralis.constants.UserNameKey
 import com.pradeep.auralis.together.TogetherOnlineEndpoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,8 +29,14 @@ internal data class UsageState(
     val id: String = UUID.randomUUID().toString(),
     val listenedMs: Long = 0,
 ) {
-    fun toReport(version: String): String =
-        """{"id":"$id","listenedSeconds":${listenedMs / 1000},"version":"$version"}"""
+    /** [name] is only there when the user chose to share it. */
+    fun toReport(version: String, name: String): String =
+        buildJsonObject {
+            put("id", id)
+            put("listenedSeconds", listenedMs / 1000)
+            put("version", version)
+            if (name.isNotBlank()) put("name", name)
+        }.toString()
 }
 
 /** Decides when to check in, at the pace that the server asks for. Times are in milliseconds. */
@@ -70,7 +78,8 @@ enum class FeedbackKind(val id: String) {
 
 /**
  * Tells the server that a phone is using the app, which version, and how long it has listened, but
- * not to what. It also passes on wishes and feedback that people send.
+ * not to what. The user's name goes along only if they gave it. It also passes on wishes and feedback
+ * that people send.
  */
 object UsageStats {
     private const val CONNECT_TIMEOUT_MS = 15_000
@@ -98,7 +107,7 @@ object UsageStats {
             try {
                 if (!plan.isDue(SystemClock.elapsedRealtime(), isEarly)) return@launch
                 val state = update(context) { it } ?: return@launch
-                val answer = post("/v1/usage", state.toReport(BuildConfig.VERSION_NAME))
+                val answer = post("/v1/usage", state.toReport(BuildConfig.VERSION_NAME, sharedName(context)))
                 plan.onCheckedIn(SystemClock.elapsedRealtime(), answer)
             } finally {
                 checkInMutex.unlock()
@@ -132,6 +141,13 @@ object UsageStats {
                 put("model", phoneModel())
             }
             post("/v1/feedback", feedback.toString()) != null
+        }
+
+    private suspend fun sharedName(context: Context): String =
+        try {
+            context.dataStore.data.first()[UserNameKey].orEmpty()
+        } catch (_: IOException) {
+            ""
         }
 
     internal suspend fun phoneId(context: Context): String? = update(context) { it }?.id

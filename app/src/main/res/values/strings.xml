@@ -501,8 +501,8 @@
     <string name="listen_together_turned_off">Listen Together is turned off for now. Please try again later.</string>
     <string name="special_themes">Special themes</string>
     <string name="special_themes_desc">Dresses the app up for days like Christmas, with effects like falling snow. Turn off to keep your own look.</string>
-    <string name="anonymous_usage_stats">Anonymous usage stats</string>
-    <string name="anonymous_usage_stats_desc">Shares when you use Auralis, which version you have and how long you listen, under a random number. It never includes your name, account, location or what you play.</string>
+    <string name="anonymous_usage_stats">Usage stats</string>
+    <string name="anonymous_usage_stats_desc">Shares when you use Auralis, which version you have and how long you listen. It never includes your account, location or what you play.</string>
     <string name="enable_lrclib">LrcLib</string>
     <string name="enable_kugou">KuGou</string>
     <string name="preload_queue_lyrics">Load lyrics early</string>

@@ -348,7 +348,7 @@
     <string name="greeting_with_name">%1$s, %2$s</string>
     <string name="name_question">What should we call you?</string>
     <string name="name_question_why">Auralis will greet you by name on Home.</string>
-    <string name="name_question_privacy">Friends see it too when you listen together. Otherwise it stays on this phone. You can change or remove it in Settings.</string>
+    <string name="name_question_privacy">Friends see it when you listen together. The maker of Auralis sees it with how long you listen, when you use the app and your app version, never what you play. You can skip this, or change or remove your name in Settings.</string>
     <string name="your_name">Your name</string>
     <string name="skip">Skip</string>
     <string name="continue_button">Continue</string>
@@ -406,7 +406,7 @@
     <string name="greeting">Greeting</string>
     <string name="greeting_on_home">Greeting on Home</string>
     <string name="greeting_on_home_desc">A short hello at the top, never a pop-up</string>
-    <string name="your_name_desc">Auralis greets you with it, and friends in Listen Together see it. Leave it empty to remove it.</string>
+    <string name="your_name_desc">Auralis greets you with it, friends in Listen Together see it, and the maker of Auralis sees it with how long you listen. Leave it empty to remove it.</string>
     <string name="swipe_songs">Swipe songs</string>
     <string name="lyrics_how_they_look">How they look</string>
     <string name="lyrics_how_they_work">How they work</string>

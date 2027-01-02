@@ -43,10 +43,14 @@ class UsageStatsTest {
     }
 
     @Test
-    fun reportHoldsOnlyTheIdTheListeningTimeAndTheVersion() {
+    fun reportHoldsTheNameOnlyWhenItWasGiven() {
         assertEquals(
             """{"id":"abc","listenedSeconds":61,"version":"1.2"}""",
-            UsageState(id = "abc", listenedMs = 61_900).toReport("1.2"),
+            UsageState(id = "abc", listenedMs = 61_900).toReport("1.2", name = ""),
+        )
+        assertEquals(
+            """{"id":"abc","listenedSeconds":61,"version":"1.2","name":"Asha \"A\""}""",
+            UsageState(id = "abc", listenedMs = 61_900).toReport("1.2", name = "Asha \"A\""),
         )
     }
 

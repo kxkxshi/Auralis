@@ -84,7 +84,7 @@ Only install APKs from sources you trust.
 
 ## Privacy
 
-Auralis has no ads. It shares anonymous usage stats: when a phone uses the app, its app version, and how long it has listened in total. A phone is only known by a random number. These stats never include your name, account, location or what you play, and they can't be switched off. The app says so under **Settings > Privacy**.
+Auralis has no ads. It shares usage stats: when a phone uses the app, its app version, and how long it has listened in total. A phone is only known by a random number, unless you choose to give your name, which the maker of Auralis then sees with them. You can skip that, and change or remove the name later under **Settings > Home and library**. These stats never include your account, location or what you play, and they can't be switched off. The app says so under **Settings > Privacy**.
 
 A few other things are sent to the Auralis server:
 
