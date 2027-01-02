@@ -46,6 +46,13 @@ class YouTubeLinkTest {
     }
 
     @Test
+    fun `links with the name of a channel search for it`() {
+        listOf("c/ArijitSingh", "user/ArijitSingh", "@ArijitSingh", "@ArijitSingh/videos").forEach {
+            assertEquals(it, YouTubeLink.Search("ArijitSingh"), parse("https://www.youtube.com/$it"))
+        }
+    }
+
+    @Test
     fun `other links open nothing`() {
         assertNull(parse("https://www.youtube.com/"))
         assertNull(parse("https://youtu.be/"))

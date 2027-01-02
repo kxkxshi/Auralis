@@ -26,7 +26,8 @@ sealed interface YouTubeLink {
                     "search" -> (parameter("q") ?: parameter("search_query"))?.ifBlank { null }?.let(::Search)
                     // A tab of the channel, such as "videos", can come after the id.
                     "channel" -> path.getOrNull(1)?.ifBlank { null }?.let(::Artist)
-                    "c" -> last?.takeIf { path.size > 1 }?.let(::Artist)
+                    // These hold a name instead of an id, so the search has to find the artist.
+                    "c", "user" -> path.getOrNull(1)?.ifBlank { null }?.let(::Search)
                     "browse" -> last?.takeIf { path.size > 1 }?.let {
                         when {
                             it.startsWith("VL") -> Playlist(it.removePrefix("VL"))
@@ -35,7 +36,7 @@ sealed interface YouTubeLink {
                             else -> null
                         }
                     }
-                    else -> null
+                    else -> path.firstOrNull()?.takeIf { it.startsWith("@") && it.length > 1 }?.let { Search(it.drop(1)) }
                 }
             }
         }
