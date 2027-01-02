@@ -4517,8 +4517,9 @@ class MusicService :
             }
             "com.pradeep.auralis.ACTION_FORWARD" -> {
                 // Jumps forward 10 seconds, but won't go past the end of the song
-                val newPos = (player.currentPosition + 10000).coerceAtMost(player.duration)
-                player.seekTo(newPos)
+                val newPos = player.currentPosition + 10000
+                // The length is unknown while the song loads. It is a negative number then.
+                player.seekTo(if (player.duration > 0) newPos.coerceAtMost(player.duration) else newPos)
             }
         }
 
