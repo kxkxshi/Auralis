@@ -385,6 +385,7 @@ fun Queue(
         val queueTitle by playerConnection.queueTitle.collectAsState()
         val queueWindows by playerConnection.queueWindows.collectAsState()
         val automix by playerConnection.service.automixItems.collectAsState()
+        val automixKeys = remember(automix) { uniqueKeys(automix.map { it.mediaId }) }
         val automixLoading by playerConnection.service.automixLoading.collectAsState()
         val automixError by playerConnection.service.automixError.collectAsState()
         val mutableQueueWindows = remember { mutableStateListOf<Timeline.Window>() }
@@ -803,7 +804,7 @@ fun Queue(
 
                     itemsIndexed(
                         items = automix,
-                        key = { _, it -> it.mediaId },
+                        key = { index, _ -> automixKeys[index] },
                     ) { index, item ->
                         Row(
                             horizontalArrangement = Arrangement.Center,

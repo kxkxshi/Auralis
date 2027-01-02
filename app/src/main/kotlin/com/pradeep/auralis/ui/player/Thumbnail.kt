@@ -79,6 +79,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.datasource.DefaultDataSource
@@ -314,39 +315,33 @@ fun Thumbnail(
     // Create a playlist using correct shuffle-aware logic
     val timeline = playerConnection.player.currentTimeline
     val currentIndex = playerConnection.player.currentMediaItemIndex
+    // Watched too, because moving between two copies of a song leaves mediaMetadata the same
+    val playingIndex by playerConnection.currentMediaItemIndex.collectAsState()
     val shuffleModeEnabled = playerConnection.player.shuffleModeEnabled
-    val previousMediaMetadata = if (swipeThumbnail && !timeline.isEmpty) {
-        val previousIndex = timeline.getPreviousWindowIndex(
+    val previousIndex = if (swipeThumbnail && !timeline.isEmpty) {
+        timeline.getPreviousWindowIndex(
             currentIndex,
             Player.REPEAT_MODE_OFF,
             shuffleModeEnabled
         )
-        if (previousIndex != C.INDEX_UNSET) {
-            try {
-                playerConnection.player.getMediaItemAt(previousIndex)
-            } catch (e: Exception) { null }
-        } else null
-    } else null
+    } else C.INDEX_UNSET
 
-    val nextMediaMetadata = if (swipeThumbnail && !timeline.isEmpty) {
-        val nextIndex = timeline.getNextWindowIndex(
+    val nextIndex = if (swipeThumbnail && !timeline.isEmpty) {
+        timeline.getNextWindowIndex(
             currentIndex,
             Player.REPEAT_MODE_OFF,
             shuffleModeEnabled
         )
-        if (nextIndex != C.INDEX_UNSET) {
-            try {
-                playerConnection.player.getMediaItemAt(nextIndex)
-            } catch (e: Exception) { null }
-        } else null
-    } else null
+    } else C.INDEX_UNSET
 
     val currentMediaItem = try {
         playerConnection.player.currentMediaItem
     } catch (e: Exception) { null }
 
-    val mediaItems = listOfNotNull(previousMediaMetadata, currentMediaItem, nextMediaMetadata)
-    val currentMediaIndex = mediaItems.indexOf(currentMediaItem)
+    val previousSong = timeline.queueSongAt(previousIndex)
+    val currentSong = timeline.queueSongAt(currentIndex)
+    val queueSongs = listOfNotNull(previousSong, currentSong, timeline.queueSongAt(nextIndex))
+    val currentMediaIndex = queueSongs.indexOf(currentSong)
 
     // OuterTune Snap behavior
     val horizontalLazyGridItemWidthFactor = 1f
@@ -378,7 +373,7 @@ fun Thumbnail(
     // Update position when song changes
     LaunchedEffect(mediaMetadata, canSkipPrevious, canSkipNext) {
         val index = maxOf(0, currentMediaIndex)
-        if (index >= 0 && index < mediaItems.size) {
+        if (index >= 0 && index < queueSongs.size) {
             try {
                 thumbnailLazyGridState.animateScrollToItem(index)
             } catch (e: Exception) {
@@ -387,8 +382,8 @@ fun Thumbnail(
         }
     }
 
-    LaunchedEffect(playerConnection.player.currentMediaItemIndex) {
-        val index = mediaItems.indexOf(currentMediaItem)
+    LaunchedEffect(playingIndex) {
+        val index = currentMediaIndex
         if (index >= 0 && index != currentItem) {
             thumbnailLazyGridState.scrollToItem(index)
         }
@@ -470,12 +465,9 @@ fun Thumbnail(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(
-                            items = mediaItems,
-                            key = { item -> 
-                                // Use mediaId with stable fallback to avoid recomposition issues
-                                item.mediaId.ifEmpty { "unknown_${item.hashCode()}" }
-                            }
-                        ) { item ->
+                            items = queueSongs,
+                            key = { it.key },
+                        ) { (_, item) ->
                             val incrementalSeekSkipEnabled by rememberPreference(SeekExtraSeconds, defaultValue = false)
                             var skipMultiplier by remember { mutableStateOf(1) }
                             var lastTapTime by remember { mutableLongStateOf(0L) }
