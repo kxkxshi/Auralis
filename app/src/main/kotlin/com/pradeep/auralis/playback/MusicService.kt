@@ -1509,7 +1509,6 @@ class MusicService :
         suppressAutoPlayback = false
         val currentMediaMetadata = player.currentMetadata ?: return
 
-        val currentIndex = player.currentMediaItemIndex
         val currentMediaId = currentMediaMetadata.id
 
         scope.launch(SilentHandler) {
@@ -1519,6 +1518,10 @@ class MusicService :
             val initialStatus = withContext(Dispatchers.IO) {
                 radioQueue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
             }
+
+            // The song can have changed while the radio was loading. Then its songs don't belong here any more.
+            if (player.currentMediaItem?.mediaId != currentMediaId) return@launch
+            val currentIndex = player.currentMediaItemIndex
 
             if (initialStatus.title != null) {
                 queueTitle = initialStatus.title
