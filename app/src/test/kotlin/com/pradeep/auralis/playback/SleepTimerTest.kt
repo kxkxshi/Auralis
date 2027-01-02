@@ -46,4 +46,15 @@ class SleepTimerTest {
         assertEquals(1, pauses)
         assertFalse(timer.isActive)
     }
+
+    @Test
+    fun `the timer for the end of the song waits when you skip`() {
+        timer.start(-1)
+        timer.onMediaItemTransition(MediaItem.EMPTY, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+        timer.onMediaItemTransition(MediaItem.EMPTY, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+        assertEquals(0, pauses)
+
+        timer.onMediaItemTransition(MediaItem.EMPTY, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+        assertEquals(1, pauses)
+    }
 }
