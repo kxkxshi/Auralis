@@ -278,17 +278,20 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             _isLoadingMore.value = true
+            val page = homePage.value
             val nextSections = YouTube.home(continuation).getOrNull() ?: run {
                 _isLoadingMore.value = false
                 return@launch
             }
 
-            homePage.value = nextSections.copy(
-                chips = homePage.value?.chips,
-                sections = (homePage.value?.sections.orEmpty() + nextSections.sections).map { section ->
+            val longerPage = nextSections.copy(
+                chips = page?.chips,
+                sections = (page?.sections.orEmpty() + nextSections.sections).map { section ->
                     section.copy(items = section.items.filterExplicit(hideExplicit).filterVideo(hideVideo))
                 }
             )
+            // Another category may be open by now, and these sections don't belong to it.
+            homePage.compareAndSet(page, longerPage)
             _isLoadingMore.value = false
         }
     }
