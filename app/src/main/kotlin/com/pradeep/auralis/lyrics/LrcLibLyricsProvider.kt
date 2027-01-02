@@ -40,3 +40,28 @@ object LrcLibLyricsProvider : LyricsProvider {
         LrcLib.getAllLyrics(title, artist, duration, null, callback)
     }
 }
+
+/** Comes last, so that plain lyrics never win against synced ones from someone else. */
+object LrcLibPlainLyricsProvider : LyricsProvider {
+    override val name = LrcLibLyricsProvider.name
+
+    override fun isEnabled(context: Context): Boolean = LrcLibLyricsProvider.isEnabled(context)
+
+    override suspend fun getLyrics(
+        id: String,
+        title: String,
+        artist: String,
+        album: String?,
+        duration: Int,
+    ): Result<String> = LrcLib.getPlainLyrics(title, artist, duration)
+
+    /** The list to choose from already has these from [LrcLibLyricsProvider]. */
+    override suspend fun getAllLyrics(
+        id: String,
+        title: String,
+        artist: String,
+        album: String?,
+        duration: Int,
+        callback: (String) -> Unit,
+    ) = Unit
+}
