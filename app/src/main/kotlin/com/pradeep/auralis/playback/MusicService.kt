@@ -1011,7 +1011,8 @@ class MusicService :
                 audioFocusVolumeFactor.value = 1f
                 wasPlayingBeforeAudioFocusLoss = false
 
-                if (player.isPlaying) {
+                // Also while a song is loading, or it would start over the other app.
+                if (player.playWhenReady) {
                     player.pause()
                 }
 
@@ -1023,9 +1024,11 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
                 audioFocusVolumeFactor.value = 1f
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
+                // A call can ask more than once, and the music is already paused the second time.
+                wasPlayingBeforeAudioFocusLoss = wasPlayingBeforeAudioFocusLoss || player.playWhenReady
 
-                if (player.isPlaying) {
+                // Also while a song is loading, or it would start during the call.
+                if (player.playWhenReady) {
                     player.pause()
                 }
 
@@ -1070,6 +1073,7 @@ class MusicService :
         audioFocusRequest?.let { request ->
             val result = audioManager.requestAudioFocus(request)
             hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            if (hasAudioFocus) wasPlayingBeforeAudioFocusLoss = false
             return hasAudioFocus
         }
         return false
