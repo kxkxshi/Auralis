@@ -1577,6 +1577,8 @@ class MusicService :
                                         it.items
                                             .suggestionsFor(player.currentMetadata?.title)
                                             .map { song -> song.toMediaItem() }
+                                            .filterExplicit(dataStore.get(HideExplicitKey, false))
+                                            .filterVideo(dataStore.get(HideVideoKey, false))
                                     automixSeedMediaId = currentSeed
                                 }
                             }
