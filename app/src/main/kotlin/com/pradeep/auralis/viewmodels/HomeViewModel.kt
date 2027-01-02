@@ -45,6 +45,8 @@ import com.pradeep.auralis.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -267,6 +269,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private var chipJob: Job? = null
     private val _isLoadingMore = MutableStateFlow(false)
     fun loadMoreYouTubeItems(continuation: String?) {
         if (continuation == null || _isLoadingMore.value) return
@@ -291,6 +294,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun toggleChip(chip: HomePage.Chip?) {
+        // The page of an earlier tap may still be loading. It must not replace the one you chose last.
+        chipJob?.cancel()
         if (chip == null || chip == selectedChip.value && previousHomePage.value != null) {
             homePage.value = previousHomePage.value
             previousHomePage.value = null
@@ -302,10 +307,11 @@ class HomeViewModel @Inject constructor(
             previousHomePage.value = homePage.value
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
+        chipJob = viewModelScope.launch(Dispatchers.IO) {
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideo = context.dataStore.get(HideVideoKey, false)
             val nextSections = YouTube.home(params = chip?.endpoint?.params).getOrNull() ?: return@launch
+            ensureActive()
 
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,
