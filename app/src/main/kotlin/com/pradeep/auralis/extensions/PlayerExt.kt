@@ -20,11 +20,16 @@ import androidx.media3.common.Timeline
 import com.pradeep.auralis.models.MediaMetadata
 import java.util.ArrayDeque
 
+/** Also starts again after the end of the queue or an error, and pauses a song that is still loading. */
 fun Player.togglePlayPause() {
-    if (!playWhenReady && playbackState == Player.STATE_IDLE) {
-        prepare()
+    val stopped = playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED
+    if (playWhenReady && !stopped) {
+        pause()
+        return
     }
-    playWhenReady = !playWhenReady
+    if (playbackState == Player.STATE_IDLE) prepare()
+    if (playbackState == Player.STATE_ENDED) seekToDefaultPosition()
+    play()
 }
 
 fun Player.toggleRepeatMode() {

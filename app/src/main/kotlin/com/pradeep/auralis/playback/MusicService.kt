@@ -158,6 +158,7 @@ import com.pradeep.auralis.extensions.setOffloadEnabled
 import com.pradeep.auralis.extensions.toMediaItem
 import com.pradeep.auralis.extensions.toPersistQueue
 import com.pradeep.auralis.extensions.toQueue
+import com.pradeep.auralis.extensions.togglePlayPause
 import com.pradeep.auralis.innertube.YouTube
 import com.pradeep.auralis.innertube.models.SongItem
 import com.pradeep.auralis.innertube.models.WatchEndpoint
@@ -4504,11 +4505,7 @@ class MusicService :
                 }
             }
             "com.pradeep.auralis.ACTION_PLAY_PAUSE" -> {
-                if (player.isPlaying) {
-                    player.pause()
-                } else {
-                    player.play()
-                }
+                player.togglePlayPause()
             }
             "com.pradeep.auralis.ACTION_REWIND" -> {
                 // Jumps back exactly 10,000 milliseconds (10 seconds)
