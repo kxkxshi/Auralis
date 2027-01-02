@@ -176,6 +176,7 @@ import com.pradeep.auralis.playback.queues.suggestionsFor
 import com.pradeep.auralis.playback.queues.filterExplicit
 import com.pradeep.auralis.playback.queues.filterVideo
 import com.pradeep.auralis.ui.screens.settings.ListenBrainzManager
+import com.pradeep.auralis.utils.ForYouSuggestionEngine
 import com.pradeep.auralis.utils.RemoteFeature
 import com.pradeep.auralis.utils.PersistentFile
 import com.pradeep.auralis.utils.RemoteSettings
@@ -244,6 +245,9 @@ class MusicService :
 
     @Inject
     lateinit var syncUtils: SyncUtils
+
+    @Inject
+    lateinit var forYouEngine: ForYouSuggestionEngine
 
     @Inject
     lateinit var mediaLibrarySessionCallback: MediaLibrarySessionCallback
@@ -3362,6 +3366,22 @@ class MusicService :
         )
     }
 
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo,
+        newPosition: Player.PositionInfo,
+        reason: Int,
+    ) {
+        val songId = oldPosition.mediaItem?.mediaId ?: return
+        if (songId == newPosition.mediaItem?.mediaId) return
+        // In Listen Together the skip can be someone else's.
+        if (togetherSessionState.value !is com.pradeep.auralis.together.TogetherSessionState.Idle) return
+        if (!isSkip(reason, oldPosition.positionMs)) return
+
+        scope.launch(Dispatchers.IO + SilentHandler) {
+            if (!dataStore.get(PauseListenHistoryKey, false)) forYouEngine.recordSkip(songId)
+        }
+    }
+
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
     super.onMediaItemTransition(mediaItem, reason)
 
@@ -4537,6 +4557,13 @@ class MusicService :
     }
 
     companion object {
+        /**
+         * Whether leaving a song at this position says that you didn't want to hear it.
+         * In the first seconds you may only be passing it on the way to another song, or going back.
+         */
+        internal fun isSkip(reason: Int, positionMs: Long): Boolean =
+            reason == Player.DISCONTINUITY_REASON_SEEK && positionMs in 3_000L until 30_000L
+
         internal fun shouldStopServiceOnTaskRemoved(
             stopMusicOnTaskClearEnabled: Boolean,
             isHostSessionActive: Boolean,
