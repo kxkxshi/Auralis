@@ -228,12 +228,13 @@ ${barsOf(items, labelOf(days[0].day), "Today")}
 </div>`;
 }
 
-/** A user's name, which opens a field to change it. */
-function userNameOf({ key, number, name }) {
+/** The name that the owner or else the user chose, which opens a field to change it. */
+function userNameOf({ key, number, name, ownName }) {
   const label = `User ${number}`;
-  return `<details class="rename"><summary>${escapeHtml(name || label)}</summary>
+  const shown = escapeHtml(name || ownName || label);
+  return `<details class="rename"><summary>${shown}</summary>
 <form method="post" action="/admin/user#users"><input type="hidden" name="user" value="${key}">
-<input name="name" value="${escapeHtml(name)}" placeholder="${label}" maxlength="${MAX_USER_NAME_LENGTH}" autocomplete="off" aria-label="New name for ${escapeHtml(name || label)}"><button>Save</button></form></details>${name ? `<small>${label}</small>` : ""}`;
+<input name="name" value="${escapeHtml(name)}" placeholder="${escapeHtml(ownName || label)}" maxlength="${MAX_USER_NAME_LENGTH}" autocomplete="off" aria-label="New name for ${shown}"><button>Save</button></form></details>${name || ownName ? `<small>${label}</small>` : ""}`;
 }
 
 function usersOf(users, today) {
@@ -247,7 +248,7 @@ function usersOf(users, today) {
   const more = users.length > MAX_ROWS ? `<p class="note">Showing the ${MAX_ROWS} who listened most.</p>` : "";
   return `<div class="card">
 <h2>Listening time by user</h2>
-<p>Tap a name to change it. Only this page shows the new name. Leave it empty to go back to the number.</p>
+<p>Tap a name to change it. Only this page shows the new name. Leave it empty to go back to the name from the app, or to the number.</p>
 <table class="users"><thead><tr><th scope="col">User</th><th scope="col">Listened</th><th scope="col">Last active</th></tr></thead><tbody>${rows}</tbody></table>
 ${more}</div>`;
 }
