@@ -154,13 +154,21 @@ class HomeViewModel @Inject constructor(
                 }
 
                 launch {
-                        YouTube.home().onSuccess { page ->
-                        homePage.value = page.copy(
-                            chips = filterHomeChips(page.chips),
-                            sections = page.sections.map { section ->
+                    YouTube.home().onSuccess { loaded ->
+                        val page = loaded.copy(
+                            chips = filterHomeChips(loaded.chips),
+                            sections = loaded.sections.map { section ->
                                 section.copy(items = section.items.filterExplicit(hideExplicit).filterVideo(hideVideo))
                             }
                         )
+                        val chip = selectedChip.value
+                        if (chip == null) {
+                            homePage.value = page
+                        } else {
+                            // A category is open: refresh that one, and keep this page for when it closes.
+                            previousHomePage.value = page
+                            loadChip(chip)
+                        }
                     }.onFailure { reportException(it) }
                 }
 
@@ -310,10 +318,15 @@ class HomeViewModel @Inject constructor(
             previousHomePage.value = homePage.value
         }
 
+        loadChip(chip)
+    }
+
+    private fun loadChip(chip: HomePage.Chip) {
+        chipJob?.cancel()
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideo = context.dataStore.get(HideVideoKey, false)
-            val nextSections = YouTube.home(params = chip?.endpoint?.params).getOrNull() ?: return@launch
+            val nextSections = YouTube.home(params = chip.endpoint?.params).getOrNull() ?: return@launch
             ensureActive()
 
             homePage.value = nextSections.copy(
