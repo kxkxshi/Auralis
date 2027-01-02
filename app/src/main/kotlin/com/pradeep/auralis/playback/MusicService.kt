@@ -1589,10 +1589,9 @@ class MusicService :
         item: MediaItem,
         position: Int,
     ) {
-        automixItems.value =
-            automixItems.value.toMutableList().apply {
-                removeAt(position)
-            }
+        // The suggestions can have changed since the tap, so there may be another song or none at this position.
+        val index = if (automixItems.value.getOrNull(position) == item) position else automixItems.value.indexOf(item)
+        automixItems.value = automixItems.value.filterIndexed { i, _ -> i != index }
         addToQueue(listOf(item))
     }
 
@@ -1600,10 +1599,9 @@ class MusicService :
         item: MediaItem,
         position: Int,
     ) {
-        automixItems.value =
-            automixItems.value.toMutableList().apply {
-                removeAt(position)
-            }
+        // The suggestions can have changed since the tap, so there may be another song or none at this position.
+        val index = if (automixItems.value.getOrNull(position) == item) position else automixItems.value.indexOf(item)
+        automixItems.value = automixItems.value.filterIndexed { i, _ -> i != index }
         playNext(listOf(item))
     }
 
