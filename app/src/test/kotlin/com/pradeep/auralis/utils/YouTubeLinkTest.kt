@@ -37,6 +37,7 @@ class YouTubeLinkTest {
         assertEquals(YouTubeLink.Artist("UC1"), parse("https://music.youtube.com/browse/UC1"))
         assertEquals(YouTubeLink.Album("MPREb_1"), parse("https://music.youtube.com/browse/MPREb_1"))
         assertEquals(YouTubeLink.Artist("UC1"), parse("https://music.youtube.com/channel/UC1"))
+        assertEquals(YouTubeLink.Artist("UC1"), parse("https://www.youtube.com/channel/UC1/videos"))
     }
 
     @Test

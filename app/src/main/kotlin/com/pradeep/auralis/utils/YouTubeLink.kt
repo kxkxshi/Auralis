@@ -24,7 +24,9 @@ sealed interface YouTubeLink {
                         if (path.getOrNull(1) == "videoseries") playlistId?.let(::Playlist) else video(path.getOrNull(1))
                     "playlist" -> playlistId?.let(::Playlist)
                     "search" -> (parameter("q") ?: parameter("search_query"))?.ifBlank { null }?.let(::Search)
-                    "channel", "c" -> last?.takeIf { path.size > 1 }?.let(::Artist)
+                    // A tab of the channel, such as "videos", can come after the id.
+                    "channel" -> path.getOrNull(1)?.ifBlank { null }?.let(::Artist)
+                    "c" -> last?.takeIf { path.size > 1 }?.let(::Artist)
                     "browse" -> last?.takeIf { path.size > 1 }?.let {
                         when {
                             it.startsWith("VL") -> Playlist(it.removePrefix("VL"))
