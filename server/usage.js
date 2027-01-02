@@ -32,15 +32,26 @@ function lastDays(count, now) {
 const activeKey = (day) => `active:${day}`;
 const hoursKey = (day) => `hours:${day}`;
 
-/** Returns null for anything but a random phone id, the seconds it has listened so far and its app version. */
+/** A name without extra spaces, or null when it is too long. */
+function cleanName(name) {
+  const trimmed = name.replace(/\s+/g, " ").trim();
+  return [...trimmed].length <= MAX_USER_NAME_LENGTH ? trimmed : null;
+}
+
+/**
+ * Returns null for anything but a random phone id, the seconds it has listened so far, its app version
+ * and, when the user gave one, their name.
+ */
 function parseReport(text) {
   try {
-    const { id, listenedSeconds, version } = JSON.parse(text);
+    const { id, listenedSeconds, version, name = "" } = JSON.parse(text);
+    const ownName = cleanName(name);
     const isValid =
       typeof id === "string" && PHONE_ID.test(id) &&
       typeof version === "string" && VERSION.test(version) &&
-      Number.isInteger(listenedSeconds) && listenedSeconds >= 0 && listenedSeconds <= MAX_LISTENED_SECONDS;
-    return isValid ? { id, listenedSeconds, version } : null;
+      Number.isInteger(listenedSeconds) && listenedSeconds >= 0 && listenedSeconds <= MAX_LISTENED_SECONDS &&
+      ownName !== null;
+    return isValid ? { id, listenedSeconds, version, ownName } : null;
   } catch {
     return null;
   }
@@ -73,7 +84,8 @@ function averageHours(days) {
 
 /**
  * Keeps track of which phones use the app, when, and how long they listen. A phone is only known by
- * a random id that it made itself, and the numbers handed out here never include the ids.
+ * a random id that it made itself and the name that its user chose to give, if any. What is handed
+ * out here never includes the ids.
  *
  * Who is online stays in memory. The rest is collected and saved every few minutes in a handful of
  * commands, however many phones there are, because the free database allows 500,000 a month.
@@ -101,7 +113,7 @@ function createUsage({ redis, now = Date.now }) {
       const hours = [...savedVisits.values()];
       const results = await redis([
         ["ZADD", FIRST_SEEN, "NX", ...[...savedPhones].flatMap(([id, phone]) => [phone.firstAt, id])],
-        ["HSET", USERS, ...[...savedPhones].flatMap(([id, phone]) => [id, [phone.seconds, phone.version, phone.at].join("|")])],
+        ["HSET", USERS, ...[...savedPhones].flatMap(([id, phone]) => [id, [phone.seconds, phone.version, phone.at, phone.ownName].join("|")])],
         // Each phone counts once per hour, also when the server restarts within that hour.
         ...hours.flatMap(({ day, hour, ids }) => [
           ["SADD", `hour:${day}:${hour}`, ...ids],
@@ -147,11 +159,11 @@ function createUsage({ redis, now = Date.now }) {
     flush,
 
     /** Returns after how many seconds the phone should check in again. */
-    checkIn({ id, listenedSeconds, version }) {
+    checkIn({ id, listenedSeconds, version, ownName }) {
       const at = now();
       const seconds = checkInSeconds(countOnline());
       online.set(id, at + seconds * 1000 + LATE_MS);
-      phones.set(id, { seconds: listenedSeconds, version, at, firstAt: phones.get(id)?.firstAt ?? at });
+      phones.set(id, { seconds: listenedSeconds, version, ownName, at, firstAt: phones.get(id)?.firstAt ?? at });
       const day = dayFormat.format(at);
       const hour = Number(hourFormat.format(at));
       const key = `${day} ${hour}`;
@@ -161,10 +173,10 @@ function createUsage({ redis, now = Date.now }) {
       return seconds;
     },
 
-    /** Changes the name that the owner sees for a user. An empty name brings the number back. Returns false when it can't. */
+    /** Changes the name that the owner sees for a user. An empty name brings back their own name or the number. Returns false when it can't. */
     async rename(key, name) {
-      const trimmed = name.replace(/\s+/g, " ").trim();
-      if ([...trimmed].length > MAX_USER_NAME_LENGTH) return false;
+      const trimmed = cleanName(name);
+      if (trimmed === null) return false;
       const [ids] = await redis([["ZRANGE", FIRST_SEEN, 0, -1]]);
       const id = ids.find((known) => keyOf(known) === key);
       if (!id) return false;
@@ -190,11 +202,13 @@ function createUsage({ redis, now = Date.now }) {
         hours: averageHours(daily.slice(days.length).map((hours) => mapOf(hours || []))),
         // Phones are numbered in the order they first appeared, so a number never changes.
         users: firstSeen.map((id, i) => {
-          const [seconds, version, at] = (userById.get(id) || "0|?|0").split("|");
+          // The name comes last because it may hold the separator too.
+          const [seconds, version, at, ...ownName] = (userById.get(id) || "0|?|0").split("|");
           return {
             key: keyOf(id),
             number: i + 1,
             name: nameById.get(id) || "",
+            ownName: ownName.join("|"),
             listenedSeconds: Number(seconds),
             lastDay: dayFormat.format(Number(at)),
             version,

@@ -106,8 +106,8 @@ async function start(options) {
 
 const startReady = () => start({ database: { url: databaseUrl, token: TOKEN }, password: PASSWORD });
 
-const report = (baseUrl, id, listenedSeconds = 0, version = "1.2") =>
-  fetch(`${baseUrl}/v1/usage`, { method: "POST", body: JSON.stringify({ id, listenedSeconds, version }) })
+const report = (baseUrl, id, listenedSeconds = 0, version = "1.2", name = undefined) =>
+  fetch(`${baseUrl}/v1/usage`, { method: "POST", body: JSON.stringify({ id, listenedSeconds, version, name }) })
     .then((response) => response.status);
 
 const signIn = (baseUrl, password) =>
@@ -197,6 +197,31 @@ test("a user can be renamed, and keeps the name after more check-ins", async () 
   assert.deepEqual(await names(), ["Asha &#60;3", "User 2"]);
   assert.equal(await rename(" "), 303);
   assert.deepEqual(await names(), ["User 1", "User 2"]);
+});
+
+test("a user shows with the name given in the app, unless the owner chose another", async () => {
+  const baseUrl = await startReady();
+  const id = randomUUID();
+  const headers = { cookie: await cookieFor(baseUrl) };
+  const names = async () => usersOf(await readPage(baseUrl)).map(([name]) => name);
+  const rename = async (name) => {
+    const [, user] = (await readPage(baseUrl)).match(/name="user" value="([^"]+)"/);
+    return post(baseUrl, "/admin/user", { user, name }, headers);
+  };
+
+  assert.equal(await report(baseUrl, id, 60, "1.4", " Asha |  <3 "), 200);
+  assert.deepEqual(await names(), ["Asha | &#60;3"]);
+  assert.ok((await readPage(baseUrl)).includes("<small>User 1</small>"));
+  await rename("Cousin");
+  assert.deepEqual(await names(), ["Cousin"]);
+  await rename("");
+  assert.deepEqual(await names(), ["Asha | &#60;3"]);
+
+  assert.equal(await report(baseUrl, id, 60, "1.4", "x".repeat(31)), 400);
+  assert.equal(await report(baseUrl, id, 60, "1.4", 5), 400);
+  // Someone who removes the name in the app is a number again.
+  assert.equal(await report(baseUrl, id, 60, "1.4"), 200);
+  assert.deepEqual(await names(), ["User 1"]);
 });
 
 test("the page works before anyone has reported", async () => {

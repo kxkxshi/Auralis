@@ -27,11 +27,11 @@ The app links to song pages, and to `/join/<code>` for Listen Together sessions,
 
 ## Usage stats and admin page
 
-While it is open or playing, the app checks in with `POST /v1/usage` every few minutes. A check-in holds a random id that the phone made itself, the total time it has listened and the app version. It has no name, account or location, and doesn't say what was played. The app says so under **Settings > Privacy**.
+While it is open or playing, the app checks in with `POST /v1/usage` every few minutes. A check-in holds a random id that the phone made itself, the total time it has listened and the app version. It can also hold the name that the user gave in the app. Only app versions that tell the user so send it. It has no account or location, and doesn't say what was played. The app says so under **Settings > Privacy**.
 
 The answer tells the phone when to check in again: after 5 minutes, or later when many people are online. Who is online is kept in memory. Everything else is collected there and saved about every 5 minutes, in the same few commands however many phones there are, to stay within the free database's 500,000 commands a month.
 
-The password-protected page at `/admin` shows the downloads, who is online now, the active users, the busiest hours of the day, the versions in use, the listening time of each user and the total. Users are shown as "User 1", "User 2" and so on, in the order they first appeared. Tap one to give it another name, which is saved with the phone's id and only shows on this page. Which phones were active on a day, and how many in each hour, is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
+The password-protected page at `/admin` shows the downloads, who is online now, the active users, the busiest hours of the day, the versions in use, the listening time of each user and the total. Users are shown with the name they gave in the app, or else as "User 1", "User 2" and so on, in the order they first appeared. When someone removes their name in the app, it goes away here with the next check-in. Tap a user to give them another name, which is saved with the phone's id and only shows on this page. Which phones were active on a day, and how many in each hour, is deleted after 60 days. The first use, last use, version and total listening time of each phone are kept.
 
 The downloads come from GitHub and add up all releases. The first 13, from before the app was shared, are left out of the main number and included in the total in brackets.
 
