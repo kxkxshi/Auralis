@@ -65,50 +65,114 @@ object TTMLParser {
             val doc = builder.parse(ttml.byteInputStream())
             val timingContext = readTimingContext(doc.documentElement)
             
-            // Find all elements ending with "div" which contain elements ending with "p"
-            val divElements = doc.getElementsByTagName("*") // Get all elements first
-            
-            for (divIdx in 0 until divElements.length) {
-                val divElement = divElements.item(divIdx) as? Element ?: continue
-                if (!divElement.tagName.endsWith("div", ignoreCase = true)) continue
-
-                // Get all child elements and check for "p" tag suffix
-                val pElements = divElement.getElementsByTagName("*")
+            // Every line once, however deep the divs around it are nested
+            val pElements = doc.getElementsByTagName("*")
+            for (pIdx in 0 until pElements.length) {
+                val pElement = pElements.item(pIdx) as? Element ?: continue
+                if (!pElement.tagName.endsWith("p", ignoreCase = true)) continue
                 
-                for (pIdx in 0 until pElements.length) {
-                    val pElement = pElements.item(pIdx) as? Element ?: continue
-                    if (!pElement.tagName.endsWith("p", ignoreCase = true)) continue
-                    
-                    val begin = pElement.getAttribute("begin")
-                    val end = pElement.getAttribute("end")
-                    val dur = pElement.getAttribute("dur")
-                    if (begin.isNullOrEmpty()) continue
-                    
-                    val startTime = parseTime(begin, timingContext)
-                    val endTime = when {
-                        end.isNotEmpty() -> parseTime(end, timingContext)
-                        dur.isNotEmpty() -> startTime + parseTime(dur, timingContext)
-                        else -> startTime + 5.0
+                val begin = pElement.getAttribute("begin")
+                val end = pElement.getAttribute("end")
+                val dur = pElement.getAttribute("dur")
+                if (begin.isNullOrEmpty()) continue
+                
+                val startTime = parseTime(begin, timingContext)
+                val endTime = when {
+                    end.isNotEmpty() -> parseTime(end, timingContext)
+                    dur.isNotEmpty() -> startTime + parseTime(dur, timingContext)
+                    else -> startTime + 5.0
+                }
+                
+                // Parse agent attribute (ttm:agent or similar)
+                val agent = pElement.getAttribute("ttm:agent").takeIf { it.isNotEmpty() }
+                    ?: pElement.attributes?.let { attrs ->
+                        (0 until attrs.length)
+                            .map { attrs.item(it) }
+                            .firstOrNull { it.nodeName.endsWith("agent", ignoreCase = true) }
+                            ?.nodeValue?.takeIf { it.isNotEmpty() }
+                    }
+                
+                val words = mutableListOf<ParsedWord>()
+                val lineText = StringBuilder()
+                
+                // Recursively parse all span elements including nested ones (for background vocals)
+                parseSpanElements(pElement, words, lineText, startTime, endTime, false, timingContext)
+                
+                // If words list is empty but we have text, we need to generate fallback word timings
+                if (words.isEmpty() && lineText.isNotEmpty()) {
+                    val directText = lineText.toString()
+                    val isCjkText = isCjk(directText)
+                    val splitWords = if (isCjkText) {
+                        val chars = mutableListOf<String>()
+                        var currentWord = StringBuilder()
+                        directText.forEach { char ->
+                            if (char.isWhitespace()) {
+                                if (currentWord.isNotEmpty()) {
+                                    chars.add(currentWord.toString())
+                                    currentWord.clear()
+                                }
+                                chars.add(char.toString())
+                            } else if (isCjk(char.toString())) {
+                                if (currentWord.isNotEmpty()) {
+                                    chars.add(currentWord.toString())
+                                    currentWord.clear()
+                                }
+                                chars.add(char.toString())
+                            } else {
+                                currentWord.append(char)
+                            }
+                        }
+                        if (currentWord.isNotEmpty()) {
+                            chars.add(currentWord.toString())
+                        }
+
+                        val groupedTokens = mutableListOf<String>()
+                        chars.forEach { c ->
+                            if (c.isBlank()) {
+                                if (groupedTokens.isNotEmpty()) {
+                                    groupedTokens[groupedTokens.lastIndex] = groupedTokens.last() + c
+                                }
+                            } else {
+                                groupedTokens.add(c)
+                            }
+                        }
+                        groupedTokens
+                    } else {
+                        directText.split(Regex("\\s+"))
                     }
                     
-                    // Parse agent attribute (ttm:agent or similar)
-                    val agent = pElement.getAttribute("ttm:agent").takeIf { it.isNotEmpty() }
-                        ?: pElement.attributes?.let { attrs ->
-                            (0 until attrs.length)
-                                .map { attrs.item(it) }
-                                .firstOrNull { it.nodeName.endsWith("agent", ignoreCase = true) }
-                                ?.nodeValue?.takeIf { it.isNotEmpty() }
+                    val totalDuration = endTime - startTime
+                    val totalLength = splitWords.sumOf { it.length }.toDouble()
+                    
+                    var currentWordStart = startTime
+                    
+                    splitWords.forEachIndexed { index, word ->
+                        val wordLen = word.length.toDouble()
+                        val wordDuration = if (totalLength > 0) {
+                            (wordLen / totalLength) * totalDuration
+                        } else {
+                            totalDuration / splitWords.size
                         }
-                    
-                    val words = mutableListOf<ParsedWord>()
-                    val lineText = StringBuilder()
-                    
-                    // Recursively parse all span elements including nested ones (for background vocals)
-                    parseSpanElements(pElement, words, lineText, startTime, endTime, false, timingContext)
-                    
-                    // If words list is empty but we have text, we need to generate fallback word timings
-                    if (words.isEmpty() && lineText.isNotEmpty()) {
-                        val directText = lineText.toString()
+                        
+                        val wordEnd = currentWordStart + wordDuration
+                        val wordText = if (index < splitWords.size - 1 && !isCjkText) "$word " else word
+                        
+                        words.add(
+                            ParsedWord(
+                                text = wordText,
+                                startTime = currentWordStart,
+                                endTime = wordEnd,
+                                isBackground = false
+                            )
+                        )
+                        currentWordStart = wordEnd
+                    }
+                } else if (lineText.isEmpty()) {
+                    // Original fallback for when parseSpanElements failed to find even text nodes (e.g. CDATA or just completely empty?)
+                    val directText = getDirectTextContent(pElement).trim()
+                    if (directText.isNotEmpty()) {
+                        lineText.append(directText)
+                        
                         val isCjkText = isCjk(directText)
                         val splitWords = if (isCjkText) {
                             val chars = mutableListOf<String>()
@@ -175,288 +239,20 @@ object TTMLParser {
                             )
                             currentWordStart = wordEnd
                         }
-                    } else if (lineText.isEmpty()) {
-                        // Original fallback for when parseSpanElements failed to find even text nodes (e.g. CDATA or just completely empty?)
-                        val directText = getDirectTextContent(pElement).trim()
-                        if (directText.isNotEmpty()) {
-                            lineText.append(directText)
-                            
-                            val isCjkText = isCjk(directText)
-                            val splitWords = if (isCjkText) {
-                                val chars = mutableListOf<String>()
-                                var currentWord = StringBuilder()
-                                directText.forEach { char ->
-                                    if (char.isWhitespace()) {
-                                        if (currentWord.isNotEmpty()) {
-                                            chars.add(currentWord.toString())
-                                            currentWord.clear()
-                                        }
-                                        chars.add(char.toString())
-                                    } else if (isCjk(char.toString())) {
-                                        if (currentWord.isNotEmpty()) {
-                                            chars.add(currentWord.toString())
-                                            currentWord.clear()
-                                        }
-                                        chars.add(char.toString())
-                                    } else {
-                                        currentWord.append(char)
-                                    }
-                                }
-                                if (currentWord.isNotEmpty()) {
-                                    chars.add(currentWord.toString())
-                                }
-
-                                val groupedTokens = mutableListOf<String>()
-                                chars.forEach { c ->
-                                    if (c.isBlank()) {
-                                        if (groupedTokens.isNotEmpty()) {
-                                            groupedTokens[groupedTokens.lastIndex] = groupedTokens.last() + c
-                                        }
-                                    } else {
-                                        groupedTokens.add(c)
-                                    }
-                                }
-                                groupedTokens
-                            } else {
-                                directText.split(Regex("\\s+"))
-                            }
-                            
-                            val totalDuration = endTime - startTime
-                            val totalLength = splitWords.sumOf { it.length }.toDouble()
-                            
-                            var currentWordStart = startTime
-                            
-                            splitWords.forEachIndexed { index, word ->
-                                val wordLen = word.length.toDouble()
-                                val wordDuration = if (totalLength > 0) {
-                                    (wordLen / totalLength) * totalDuration
-                                } else {
-                                    totalDuration / splitWords.size
-                                }
-                                
-                                val wordEnd = currentWordStart + wordDuration
-                                val wordText = if (index < splitWords.size - 1 && !isCjkText) "$word " else word
-                                
-                                words.add(
-                                    ParsedWord(
-                                        text = wordText,
-                                        startTime = currentWordStart,
-                                        endTime = wordEnd,
-                                        isBackground = false
-                                    )
-                                )
-                                currentWordStart = wordEnd
-                            }
-                        }
-                    }
-                    
-                    if (lineText.isNotEmpty()) {
-                        lines.add(
-                            ParsedLine(
-                                text = lineText.toString().trim(),
-                                startTime = startTime,
-                                endTime = endTime,
-                                words = words,
-                                isBackground = false,
-                                agent = agent,
-                            )
-                        )
                     }
                 }
-            }
-            
-            // Fallback: If no div elements found, try parsing p elements directly
-            if (lines.isEmpty()) {
-                val pElements = doc.getElementsByTagName("*")
                 
-                for (i in 0 until pElements.length) {
-                    val pElement = pElements.item(i) as? Element ?: continue
-                    if (!pElement.tagName.endsWith("p", ignoreCase = true)) continue
-                    
-                    val begin = pElement.getAttribute("begin")
-                    val end = pElement.getAttribute("end")
-                    val dur = pElement.getAttribute("dur")
-                    if (begin.isNullOrEmpty()) continue
-                    
-                    val startTime = parseTime(begin, timingContext)
-                    val endTime = when {
-                        end.isNotEmpty() -> parseTime(end, timingContext)
-                        dur.isNotEmpty() -> startTime + parseTime(dur, timingContext)
-                        else -> startTime + 5.0
-                    }
-                    
-                    // Parse agent attribute
-                    val agent = pElement.getAttribute("ttm:agent").takeIf { it.isNotEmpty() }
-                        ?: pElement.attributes?.let { attrs ->
-                            (0 until attrs.length)
-                                .map { attrs.item(it) }
-                                .firstOrNull { it.nodeName.endsWith("agent", ignoreCase = true) }
-                                ?.nodeValue?.takeIf { it.isNotEmpty() }
-                        }
-                    
-                    val words = mutableListOf<ParsedWord>()
-                    val lineText = StringBuilder()
-                    
-                    parseSpanElements(pElement, words, lineText, startTime, endTime, false, timingContext)
-                    
-                    if (words.isEmpty() && lineText.isNotEmpty()) {
-                        val directText = lineText.toString()
-                        
-                         val isCjkText = isCjk(directText)
-                            val splitWords = if (isCjkText) {
-                                val chars = mutableListOf<String>()
-                                var currentWord = StringBuilder()
-                                directText.forEach { char ->
-                                    if (char.isWhitespace()) {
-                                        if (currentWord.isNotEmpty()) {
-                                            chars.add(currentWord.toString())
-                                            currentWord.clear()
-                                        }
-                                        chars.add(char.toString())
-                                    } else if (isCjk(char.toString())) {
-                                        if (currentWord.isNotEmpty()) {
-                                            chars.add(currentWord.toString())
-                                            currentWord.clear()
-                                        }
-                                        chars.add(char.toString())
-                                    } else {
-                                        currentWord.append(char)
-                                    }
-                                }
-                                if (currentWord.isNotEmpty()) {
-                                    chars.add(currentWord.toString())
-                                }
-
-                                val groupedTokens = mutableListOf<String>()
-                                chars.forEach { c ->
-                                    if (c.isBlank()) {
-                                        if (groupedTokens.isNotEmpty()) {
-                                            groupedTokens[groupedTokens.lastIndex] = groupedTokens.last() + c
-                                        }
-                                    } else {
-                                        groupedTokens.add(c)
-                                    }
-                                }
-                                groupedTokens
-                            } else {
-                                directText.split(Regex("\\s+"))
-                            }
-                            
-                            val totalDuration = endTime - startTime
-                            val totalLength = splitWords.sumOf { it.length }.toDouble()
-                            
-                            var currentWordStart = startTime
-                            
-                            splitWords.forEachIndexed { index, word ->
-                                val wordLen = word.length.toDouble()
-                                val wordDuration = if (totalLength > 0) {
-                                    (wordLen / totalLength) * totalDuration
-                                } else {
-                                    totalDuration / splitWords.size
-                                }
-                                
-                                val wordEnd = currentWordStart + wordDuration
-                                
-                                val wordText = if (index < splitWords.size - 1 && !isCjkText) "$word " else word
-                                
-                                words.add(
-                                    ParsedWord(
-                                        text = wordText,
-                                        startTime = currentWordStart,
-                                        endTime = wordEnd,
-                                        isBackground = false
-                                    )
-                                )
-                                currentWordStart = wordEnd
-                            }
-                    } else if (lineText.isEmpty()) {
-                        val directText = getDirectTextContent(pElement).trim()
-                        if (directText.isNotEmpty()) {
-                            lineText.append(directText)
-                            
-                            // Split line into words and interpolate timing
-                            val isCjkText = isCjk(directText)
-                            val splitWords = if (isCjkText) {
-                                val chars = mutableListOf<String>()
-                                var currentWord = StringBuilder()
-                                directText.forEach { char ->
-                                    if (char.isWhitespace()) {
-                                        if (currentWord.isNotEmpty()) {
-                                            chars.add(currentWord.toString())
-                                            currentWord.clear()
-                                        }
-                                        chars.add(char.toString())
-                                    } else if (isCjk(char.toString())) {
-                                        if (currentWord.isNotEmpty()) {
-                                            chars.add(currentWord.toString())
-                                            currentWord.clear()
-                                        }
-                                        chars.add(char.toString())
-                                    } else {
-                                        currentWord.append(char)
-                                    }
-                                }
-                                if (currentWord.isNotEmpty()) {
-                                    chars.add(currentWord.toString())
-                                }
-
-                                val groupedTokens = mutableListOf<String>()
-                                chars.forEach { c ->
-                                    if (c.isBlank()) {
-                                        if (groupedTokens.isNotEmpty()) {
-                                            groupedTokens[groupedTokens.lastIndex] = groupedTokens.last() + c
-                                        }
-                                    } else {
-                                        groupedTokens.add(c)
-                                    }
-                                }
-                                groupedTokens
-                            } else {
-                                directText.split(Regex("\\s+"))
-                            }
-                            
-                            val totalDuration = endTime - startTime
-                            val totalLength = splitWords.sumOf { it.length }.toDouble()
-                            
-                            var currentWordStart = startTime
-                            
-                            splitWords.forEachIndexed { index, word ->
-                                val wordLen = word.length.toDouble()
-                                val wordDuration = if (totalLength > 0) {
-                                    (wordLen / totalLength) * totalDuration
-                                } else {
-                                    totalDuration / splitWords.size
-                                }
-                                
-                                val wordEnd = currentWordStart + wordDuration
-                                
-                                val wordText = if (index < splitWords.size - 1 && !isCjkText) "$word " else word
-                                
-                                words.add(
-                                    ParsedWord(
-                                        text = wordText,
-                                        startTime = currentWordStart,
-                                        endTime = wordEnd,
-                                        isBackground = false
-                                    )
-                                )
-                                currentWordStart = wordEnd
-                            }
-                        }
-                    }
-                    
-                    if (lineText.isNotEmpty()) {
-                        lines.add(
-                            ParsedLine(
-                                text = lineText.toString().trim(),
-                                startTime = startTime,
-                                endTime = endTime,
-                                words = words,
-                                isBackground = false,
-                                agent = agent,
-                            )
+                if (lineText.isNotEmpty()) {
+                    lines.add(
+                        ParsedLine(
+                            text = lineText.toString().trim(),
+                            startTime = startTime,
+                            endTime = endTime,
+                            words = words,
+                            isBackground = false,
+                            agent = agent,
                         )
-                    }
+                    )
                 }
             }
         } catch (e: Exception) {

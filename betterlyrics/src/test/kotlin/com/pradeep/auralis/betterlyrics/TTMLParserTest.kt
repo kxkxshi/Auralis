@@ -28,6 +28,14 @@ class TTMLParserTest {
     }
 
     @Test
+    fun `a line inside of nested divs comes once`() {
+        val line = """<p begin="1.0" end="4.0">Hello</p>"""
+        listOf("<div><div>$line</div></div>", "<div>$line</div>", line).forEach {
+            assertEquals(it, listOf("Hello"), TTMLParser.parseTTML("<tt><body>$it</body></tt>").map { line -> line.text })
+        }
+    }
+
+    @Test
     fun `syllables without a space stay one word`() {
         assertEquals(
             listOf("Hello ", "you"),
