@@ -1411,6 +1411,8 @@ class MusicService :
                 withContext(Dispatchers.IO) {
                     queue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
                 }
+            // Another queue was started while this one was loading.
+            if (currentQueue !== queue) return@launch
             if (initialStatus.title != null) {
                 queueTitle = initialStatus.title
             }
@@ -1454,7 +1456,7 @@ class MusicService :
                     scope.launch(SilentHandler) {
                         try {
                             delay(2000)
-                            if (!isActive) return@launch
+                            if (!isActive || currentQueue !== queue) return@launch
 
                             if (windowStart > 0) {
                                 val startChunk = items.subList(0, windowStart)
